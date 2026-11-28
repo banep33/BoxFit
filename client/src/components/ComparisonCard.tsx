@@ -131,13 +131,15 @@ export const ComparisonCard: React.FC<ComparisonCardProps> = ({
           <div className="pt-2">
             <div className="flex justify-between text-[11px] mb-1">
               <span className="text-slate-500">Void Space:</span>
-              <span className="font-semibold text-emerald-600">
+              <span className={`font-semibold ${optimizedBox.ppwrCompliant ? 'text-emerald-600' : 'text-rose-600'}`}>
                 {optimizedBox.emptySpacePct}%
               </span>
             </div>
             <div className="w-full bg-slate-200 h-2 rounded-full overflow-hidden relative">
               <div
-                className="h-full bg-emerald-500 transition-all duration-300"
+                className={`h-full transition-all duration-300 ${
+                  optimizedBox.ppwrCompliant ? 'bg-emerald-500' : 'bg-rose-500'
+                }`}
                 style={{ width: `${Math.min(100, optimizedBox.emptySpacePct)}%` }}
               />
               <div className="absolute top-0 bottom-0 left-1/2 w-0.5 bg-rose-700 z-10 opacity-75" title="EU PPWR 50% Limit" />

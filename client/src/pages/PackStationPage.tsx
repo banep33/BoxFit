@@ -39,14 +39,18 @@ import {
 interface PackStationPageProps {
   initialOrderItems?: OrderItemInput[];
   initialCarrierId?: string;
+  initialOrderId?: string;
   onClearInitialOrder?: () => void;
+  onBackToAudit?: () => void;
   onOpenMobileModal?: (orderId?: string, presetId?: string | null) => void;
 }
 
 export const PackStationPage: React.FC<PackStationPageProps> = ({
   initialOrderItems,
   initialCarrierId,
+  initialOrderId,
   onClearInitialOrder,
+  onBackToAudit,
   onOpenMobileModal
 }) => {
   const [products, setProducts] = useState<Product[]>([]);
@@ -61,7 +65,8 @@ export const PackStationPage: React.FC<PackStationPageProps> = ({
   const [leftTab, setLeftTab] = useState<'cart' | 'catalog'>('cart');
 
   // Scanner Simulator State
-  const [scannedOrderId, setScannedOrderId] = useState<string>('ORD-2026-0042');
+  const [scannedOrderId, setScannedOrderId] = useState<string>(initialOrderId || 'ORD-2026-0042');
+  const [inspectedFromAuditId, setInspectedFromAuditId] = useState<string | null>(initialOrderId || null);
   const [scanFlash, setScanFlash] = useState<boolean>(false);
 
   const [packResponse, setPackResponse] = useState<PackResponse | null>(null);
@@ -103,6 +108,10 @@ export const PackStationPage: React.FC<PackStationPageProps> = ({
         if (initialOrderItems && initialOrderItems.length > 0) {
           setOrderItems(initialOrderItems);
           setActivePresetId(null);
+          if (initialOrderId) {
+            setScannedOrderId(initialOrderId);
+            setInspectedFromAuditId(initialOrderId);
+          }
           triggerPack(initialOrderItems, initialCarrierId || catData.carriers[0].id, catData.carriers);
           if (onClearInitialOrder) onClearInitialOrder();
         } else if (presetsData.length > 0) {
@@ -201,24 +210,22 @@ export const PackStationPage: React.FC<PackStationPageProps> = ({
 
   const handleQuantityChange = (productId: string, delta: number) => {
     setActivePresetId(null);
-    setOrderItems(prev => {
-      const existing = prev.find(i => i.productId === productId);
-      let updated: OrderItemInput[];
-      if (!existing && delta > 0) {
-        updated = [...prev, { productId, quantity: delta }];
-      } else if (existing) {
-        const newQty = existing.quantity + delta;
-        if (newQty <= 0) {
-          updated = prev.filter(i => i.productId !== productId);
-        } else {
-          updated = prev.map(i => (i.productId === productId ? { ...i, quantity: newQty } : i));
-        }
+    const existing = orderItems.find(i => i.productId === productId);
+    let updated: OrderItemInput[];
+    if (!existing && delta > 0) {
+      updated = [...orderItems, { productId, quantity: delta }];
+    } else if (existing) {
+      const newQty = existing.quantity + delta;
+      if (newQty <= 0) {
+        updated = orderItems.filter(i => i.productId !== productId);
       } else {
-        updated = prev;
+        updated = orderItems.map(i => (i.productId === productId ? { ...i, quantity: newQty } : i));
       }
-      triggerPack(updated, selectedCarrierId);
-      return updated;
-    });
+    } else {
+      updated = orderItems;
+    }
+    setOrderItems(updated);
+    triggerPack(updated, selectedCarrierId);
   };
 
   const handleClearOrder = () => {
@@ -307,6 +314,15 @@ export const PackStationPage: React.FC<PackStationPageProps> = ({
       }`}>
         {/* Preset Chips */}
         <div className="flex flex-wrap items-center gap-1.5">
+          {inspectedFromAuditId && onBackToAudit && (
+            <button
+              onClick={onBackToAudit}
+              className="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 transition-colors flex items-center gap-1 mr-1 cursor-pointer"
+              title="Return to Batch Fleet Audit"
+            >
+              <span>← Fleet Audit ({inspectedFromAuditId})</span>
+            </button>
+          )}
           <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mr-1 hidden sm:inline">
             Presets:
           </span>

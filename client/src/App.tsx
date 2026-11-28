@@ -1,17 +1,20 @@
-import React, { useState, useEffect } from 'react';
-import { PackStationPage } from './pages/PackStationPage.js';
+import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { FleetAuditPage } from './pages/FleetAuditPage.js';
-import { CatalogPage } from './pages/CatalogPage.js';
 import { MobileTerminalModal } from './components/MobileTerminalModal.js';
 import { HandheldMobileView } from './components/HandheldMobileView.js';
 import { resetDemoData, packOrderApi, fetchCatalog, fetchPresets } from './api/client.js';
 import { OrderItemInput, PackResponse } from '@boxfit/shared';
 import { Box, Layers, BarChart3, Database, RotateCcw, Smartphone, QrCode } from 'lucide-react';
 
+// Lazy-load heavy pages to reduce initial bundle load & startup lag
+const PackStationPage = lazy(() => import('./pages/PackStationPage.js').then(m => ({ default: m.PackStationPage })));
+const CatalogPage = lazy(() => import('./pages/CatalogPage.js').then(m => ({ default: m.CatalogPage })));
+
 export function App() {
-  const [activeTab, setActiveTab] = useState<'pack' | 'audit' | 'catalog'>('pack');
+  const [activeTab, setActiveTab] = useState<'pack' | 'audit' | 'catalog'>('audit');
   const [inspectOrderItems, setInspectOrderItems] = useState<OrderItemInput[] | undefined>();
   const [inspectCarrierId, setInspectCarrierId] = useState<string | undefined>();
+  const [inspectOrderId, setInspectOrderId] = useState<string | undefined>();
   const [isResetting, setIsResetting] = useState<boolean>(false);
 
   // Mobile Handheld State
@@ -50,8 +53,9 @@ export function App() {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  // Pre-load a sample order for handheld mode based on URL params or presets
+  // Pre-load a sample order only when in handheld mode
   useEffect(() => {
+    if (!isHandheldMode) return;
     async function loadHandheldDefault() {
       try {
         const [cat, presets] = await Promise.all([fetchCatalog(), fetchPresets()]);
@@ -88,11 +92,12 @@ export function App() {
       } catch (e) {}
     }
     loadHandheldDefault();
-  }, []);
+  }, [isHandheldMode]);
 
-  const handleInspectIn3D = (items: OrderItemInput[], carrierId: string) => {
+  const handleInspectIn3D = (items: OrderItemInput[], carrierId: string, orderId?: string) => {
     setInspectOrderItems(items);
     setInspectCarrierId(carrierId);
+    setInspectOrderId(orderId);
     setActiveTab('pack');
   };
 
@@ -178,21 +183,9 @@ export function App() {
             </div>
           </div>
 
-          {/* Desktop Nav Tabs */}
+          {/* Desktop Nav Tabs — Fleet Audit first (primary landing) */}
           {!isHandheldMode && (
             <nav className="hidden md:flex items-center gap-1 bg-slate-100/90 p-1 rounded-xl border border-slate-200/80">
-              <button
-                onClick={() => setActiveTab('pack')}
-                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                  activeTab === 'pack'
-                    ? 'bg-white text-indigo-700 shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <Layers className="w-3.5 h-3.5" />
-                <span>3D Pack Station</span>
-              </button>
-
               <button
                 onClick={() => setActiveTab('audit')}
                 className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
@@ -203,6 +196,18 @@ export function App() {
               >
                 <BarChart3 className="w-3.5 h-3.5" />
                 <span>Batch Fleet Audit</span>
+              </button>
+
+              <button
+                onClick={() => setActiveTab('pack')}
+                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                  activeTab === 'pack'
+                    ? 'bg-white text-indigo-700 shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <Layers className="w-3.5 h-3.5" />
+                <span>3D Pack Station</span>
               </button>
 
               <button
@@ -247,25 +252,48 @@ export function App() {
 
       {/* Main Content Area */}
       <main className="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-5">
-        {activeTab === 'pack' && (
-          <PackStationPage
-            initialOrderItems={inspectOrderItems}
-            initialCarrierId={inspectCarrierId}
-            onClearInitialOrder={() => {
-              setInspectOrderItems(undefined);
-              setInspectCarrierId(undefined);
-            }}
-            onOpenMobileModal={(orderId, presetId) => {
-              if (orderId) setModalOrderId(orderId);
-              if (presetId !== undefined) setModalPresetId(presetId);
-              setIsMobileModalOpen(true);
-            }}
-          />
-        )}
         {activeTab === 'audit' && (
           <FleetAuditPage onInspectOrder={handleInspectIn3D} />
         )}
-        {activeTab === 'catalog' && <CatalogPage />}
+        {activeTab === 'pack' && (
+          <Suspense fallback={
+            <div className="flex items-center justify-center h-96 text-slate-400 text-sm font-medium">
+              <div className="flex flex-col items-center gap-3">
+                <div className="w-8 h-8 border-2 border-indigo-400 border-t-transparent rounded-full animate-spin" />
+                <span>Loading 3D Pack Station...</span>
+              </div>
+            </div>
+          }>
+            <PackStationPage
+              initialOrderItems={inspectOrderItems}
+              initialCarrierId={inspectCarrierId}
+              initialOrderId={inspectOrderId}
+              onClearInitialOrder={() => {
+                setInspectOrderItems(undefined);
+                setInspectCarrierId(undefined);
+                setInspectOrderId(undefined);
+              }}
+              onBackToAudit={() => setActiveTab('audit')}
+              onOpenMobileModal={(orderId, presetId) => {
+                if (orderId) setModalOrderId(orderId);
+                if (presetId !== undefined) setModalPresetId(presetId);
+                setIsMobileModalOpen(true);
+              }}
+            />
+          </Suspense>
+        )}
+        {activeTab === 'catalog' && (
+          <Suspense fallback={
+            <div className="flex items-center justify-center h-96 text-slate-400 text-sm font-medium">
+              <div className="flex flex-col items-center gap-3">
+                <div className="w-8 h-8 border-2 border-indigo-400 border-t-transparent rounded-full animate-spin" />
+                <span>Loading Catalog...</span>
+              </div>
+            </div>
+          }>
+            <CatalogPage />
+          </Suspense>
+        )}
       </main>
 
       {/* Mobile Connect QR Modal */}

@@ -42,7 +42,7 @@ import {
 } from 'lucide-react';
 
 interface FleetAuditPageProps {
-  onInspectOrder: (items: OrderItemInput[], carrierId: string) => void;
+  onInspectOrder: (items: OrderItemInput[], carrierId: string, orderId?: string) => void;
 }
 
 export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }) => {
@@ -122,6 +122,7 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
       setUploadedFile(file);
       handleRunAudit(selectedCarrierId, file);
     }
+    e.target.value = '';
   };
 
   const handleAddProcurementBox = async (log: ProcurementLogItem) => {
@@ -663,8 +664,8 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
                       </td>
                       <td className="py-2 px-3 text-right">
                         <button
-                          onClick={() => onInspectOrder(ord.items, selectedCarrierId)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold text-[11px] transition-colors"
+                          onClick={() => onInspectOrder(ord.items, selectedCarrierId, ord.orderId)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold text-[11px] transition-colors cursor-pointer"
                           title="Open this order in 3D Pack Station"
                         >
                           <Eye className="w-3 h-3" />

@@ -60,6 +60,7 @@ function getBoxShelf(boxCode: string): string {
 export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
   packResponse: initialPackResponse = null,
   orderId: initialOrderId = 'ORD-2026-0042',
+  onScanNextOrder,
   onExitMobileMode
 }) => {
   // 3-Stage Mobile Flow State
