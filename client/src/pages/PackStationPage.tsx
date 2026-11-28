@@ -77,6 +77,8 @@ export const PackStationPage: React.FC<PackStationPageProps> = ({
   const [isPacking, setIsPacking] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [ppwrExceptionLogged, setPpwrExceptionLogged] = useState<string | null>(null);
+  const [isPreviewingTailoredBox, setIsPreviewingTailoredBox] = useState<boolean>(false);
+  const [procurementSentMessage, setProcurementSentMessage] = useState<string | null>(null);
 
   const animTimerRef = useRef<number | null>(null);
 
@@ -155,6 +157,8 @@ export const PackStationPage: React.FC<PackStationPageProps> = ({
       setIsPacking(true);
       setError(null);
       setPpwrExceptionLogged(null);
+      setIsPreviewingTailoredBox(false);
+      setProcurementSentMessage(null);
       const res = await packOrderApi({
         items,
         carrierId
@@ -230,29 +234,26 @@ export const PackStationPage: React.FC<PackStationPageProps> = ({
     }
   };
 
-  const handleAddRescueBox = async () => {
-    if (!packResponse?.ppwrRescueCandidate) return;
-    const cand = packResponse.ppwrRescueCandidate.suggestedBox;
+  const handleSendRescueRequest = async () => {
+    if (!packResponse?.ppwrRescueCandidate || !packResponse.optimized.boxes[0]) return;
+    const rescue = packResponse.ppwrRescueCandidate;
+    const box = packResponse.optimized.boxes[0];
+    playScannerBeep();
+
     try {
-      setIsPacking(true);
-      await createBox({
-        code: cand.code,
-        name: cand.name,
-        lengthCm: cand.lengthCm,
-        widthCm: cand.widthCm,
-        heightCm: cand.heightCm,
-        maxWeightKg: cand.maxWeightKg,
-        boxCostEur: cand.boxCostEur,
-        cardboardWeightKg: cand.cardboardWeightKg,
-        active: true
+      await logIdealBox({
+        orderId: scannedOrderId || 'ORD-2026-9041',
+        usedBoxCode: box.box.code,
+        voidSpacePct: box.emptySpacePct,
+        idealLengthCm: rescue.suggestedBox.lengthCm,
+        idealWidthCm: rescue.suggestedBox.widthCm,
+        idealHeightCm: rescue.suggestedBox.heightCm,
+        potentialSavingsEur: rescue.projectedSavingsEur
       });
-      const cat = await fetchCatalog();
-      setBoxes(cat.boxes);
-      await triggerPack(orderItems, selectedCarrierId, cat.carriers);
+      setProcurementSentMessage(`Zahtev za novu kutiju (${rescue.suggestedBox.lengthCm}×${rescue.suggestedBox.widthCm}×${rescue.suggestedBox.heightCm} cm) poslat u nabavku i evidentiran u Fleet Audit izveštaju! Fizički paket se pakuje u ${box.box.code}.`);
+      setIsPreviewingTailoredBox(true);
     } catch (err: any) {
-      setError(err.message || 'Failed to add tailored rescue box');
-    } finally {
-      setIsPacking(false);
+      console.warn('Procurement logging error:', err);
     }
   };
 
@@ -286,6 +287,9 @@ export const PackStationPage: React.FC<PackStationPageProps> = ({
   };
 
   const currentBox = packResponse?.optimized.boxes[selectedBoxIndex];
+  const displayBox = (isPreviewingTailoredBox && packResponse?.ppwrRescueCandidate)
+    ? packResponse.ppwrRescueCandidate.suggestedBox
+    : currentBox?.box;
   const totalStepsInCurrentBox = currentBox?.items.length || 1;
 
   const filteredProducts = products.filter(
@@ -628,15 +632,30 @@ export const PackStationPage: React.FC<PackStationPageProps> = ({
                 </button>
 
                 <button
-                  onClick={handleAddRescueBox}
-                  disabled={isPacking}
-                  className="w-full py-2 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold text-xs shadow-sm transition-all flex items-center justify-center gap-1.5 cursor-pointer text-center"
-                  title="Iseci prilagođeni karton na Packsize mašini ili testiraj u 3D"
+                  onClick={handleSendRescueRequest}
+                  className="w-full py-2 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-sm transition-all flex items-center justify-center gap-1.5 cursor-pointer text-center"
+                  title="Pošalji zahtev nabavci za uvrštavanje ove dimenzije u flotu i testiraj u 3D"
                 >
                   <Sparkles className="w-3.5 h-3.5 text-indigo-200 shrink-0" />
-                  <span>⚡ Iseci na Mašini / 3D Test</span>
+                  <span>📝 Pošalji Zahtev Nabavci & 3D Test</span>
                 </button>
               </div>
+
+              {/* Procurement Request Confirmation */}
+              {procurementSentMessage && (
+                <div className="p-2.5 bg-indigo-50 border border-indigo-300 rounded-lg flex items-center justify-between animate-in fade-in duration-300">
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-indigo-600 shrink-0" />
+                    <div className="text-xs">
+                      <span className="font-bold text-indigo-900">Zahtev za Nabavku Evidentiran:</span>{' '}
+                      <span className="text-indigo-800 text-[11px]">{procurementSentMessage}</span>
+                    </div>
+                  </div>
+                  <span className="text-[10px] font-mono font-bold bg-indigo-200 text-indigo-900 px-2 py-0.5 rounded shrink-0">
+                    FLEET AUDIT LOG
+                  </span>
+                </div>
+              )}
 
               {/* Exception Confirmation */}
               {ppwrExceptionLogged && (
@@ -648,7 +667,7 @@ export const PackStationPage: React.FC<PackStationPageProps> = ({
                         Audit Izuzetak Evidentiran [{ppwrExceptionLogged}]:
                       </span>{' '}
                       <span className="text-emerald-800 text-[11px]">
-                        Član 24.3(b) - Tehnička nemogućnost standardnog formata / bezbednost robe. Porudžbina je odobrena za transport uz digitalni carinski sertifikat.
+                        Član 24.3(b) - Tehnička nemogućnost standardnog formata / bezbednost robe. Porudžbina je odobrena za transport u {packResponse.optimized.boxes[0].box.code}.
                       </span>
                     </div>
                   </div>
@@ -687,9 +706,31 @@ export const PackStationPage: React.FC<PackStationPageProps> = ({
 
           {/* 3D Viewport Container */}
           <div className="h-[490px] w-full rounded-xl overflow-hidden relative">
+            {/* 3D Test Mode Banner Overlay */}
+            {isPreviewingTailoredBox && packResponse?.ppwrRescueCandidate && (
+              <div className="absolute top-3 left-3 right-3 z-10 bg-indigo-950/90 border border-indigo-500/60 rounded-xl px-3 py-2 flex items-center justify-between text-xs backdrop-blur shadow-lg animate-in fade-in">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-indigo-300 animate-pulse shrink-0" />
+                  <div>
+                    <span className="font-bold text-white">3D Test Krojene Kutije:</span>{' '}
+                    <span className="text-indigo-200 font-mono">
+                      {packResponse.ppwrRescueCandidate.suggestedBox.lengthCm}×{packResponse.ppwrRescueCandidate.suggestedBox.widthCm}×{packResponse.ppwrRescueCandidate.suggestedBox.heightCm} cm
+                    </span>{' '}
+                    <span className="text-emerald-400 font-semibold">({packResponse.ppwrRescueCandidate.emptySpacePct}% void)</span>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setIsPreviewingTailoredBox(false)}
+                  className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold border border-slate-600 transition-colors shrink-0 cursor-pointer"
+                >
+                  ← Vrati na {packResponse.optimized.boxes[0].box.code} (sa police)
+                </button>
+              </div>
+            )}
+
             {currentBox ? (
               <BoxViewer3D
-                box={currentBox.box}
+                box={displayBox || currentBox.box}
                 items={currentBox.items}
                 visibleStep={visibleStep}
                 isExploded={isExploded}
