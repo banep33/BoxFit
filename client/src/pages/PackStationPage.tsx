@@ -635,7 +635,7 @@ export const PackStationPage: React.FC<PackStationPageProps> = ({
                       {packResponse.ppwrRescueCandidate.emptySpacePct}% prazno
                     </span>
                     <span className="font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.2 rounded">
-                      €{packResponse.ppwrRescueCandidate.projectedTotalCostEur.toFixed(2)} (-€{Math.max(0, packResponse.naiveBaseline.totalCostEur - packResponse.ppwrRescueCandidate.projectedTotalCostEur).toFixed(2)} vs Manual)
+                      €{packResponse.ppwrRescueCandidate.projectedTotalCostEur.toFixed(2)} (ušteda €{Math.max(0, packResponse.naiveBaseline.totalCostEur - packResponse.ppwrRescueCandidate.projectedTotalCostEur).toFixed(2)} vs Manual)
                     </span>
                   </div>
                 </div>

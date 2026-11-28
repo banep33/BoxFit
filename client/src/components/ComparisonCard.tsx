@@ -190,13 +190,13 @@ export const ComparisonCard: React.FC<ComparisonCardProps> = ({
             <div>
               <div className="text-[10px] text-slate-500">Ušteda vs. Manual</div>
               <div className="text-xs font-extrabold text-emerald-600">
-                -€{rescueSavingsVsManual.toFixed(2)} ({rescuePctVsManual}%)
+                €{rescueSavingsVsManual.toFixed(2)} ({rescuePctVsManual}%)
               </div>
             </div>
             <div>
               <div className="text-[10px] text-slate-500">Ušteda vs. {optimizedBox.box.code}</div>
               <div className="text-xs font-extrabold text-indigo-600">
-                -€{rescueCandidate.projectedSavingsEur.toFixed(2)}
+                €{rescueCandidate.projectedSavingsEur.toFixed(2)}
               </div>
             </div>
           </div>
