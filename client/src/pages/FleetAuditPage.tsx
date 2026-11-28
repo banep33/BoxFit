@@ -59,6 +59,7 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
   const [filterPpwrOnly, setFilterPpwrOnly] = useState<boolean>(false);
   const [procurementLogs, setProcurementLogs] = useState<ProcurementLogItem[]>([]);
   const [isLoadingLogs, setIsLoadingLogs] = useState<boolean>(false);
+  const [uploadedFile, setUploadedFile] = useState<File | null>(null);
 
   const loadProcurementLogs = async () => {
     try {
@@ -94,6 +95,35 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
     init();
   }, []);
 
+  const handleRunAudit = async (carrierId: string, fileOverride?: File | null, forceDemo?: boolean) => {
+    try {
+      setIsLoading(true);
+      setError(null);
+      const activeFile = forceDemo ? null : (fileOverride !== undefined ? fileOverride : uploadedFile);
+      if (forceDemo) {
+        setUploadedFile(null);
+      } else if (fileOverride) {
+        setUploadedFile(fileOverride);
+      }
+
+      const res = await runBatchAudit(carrierId, activeFile || undefined);
+      setAuditData(res);
+      setBoxAddedMessage(null);
+    } catch (err: any) {
+      setError(err.message || 'Audit execution failed');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setUploadedFile(file);
+      handleRunAudit(selectedCarrierId, file);
+    }
+  };
+
   const handleAddProcurementBox = async (log: ProcurementLogItem) => {
     try {
       setIsAddingBox(true);
@@ -114,33 +144,13 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
         active: true
       });
       setBoxAddedMessage(`Kutija "${boxCode}" uspešno dodata u aktivni katalog na osnovu zabeleženog incidenta ${log.orderId}!`);
-      await handleRunAudit(selectedCarrierId);
+      // Re-run audit with the same active uploaded CSV if present
+      await handleRunAudit(selectedCarrierId, uploadedFile);
       await loadProcurementLogs();
     } catch (err: any) {
       setError(err.message || 'Neuspešno dodavanje kutije');
     } finally {
       setIsAddingBox(false);
-    }
-  };
-
-  const handleRunAudit = async (carrierId: string, file?: File) => {
-    try {
-      setIsLoading(true);
-      setError(null);
-      const res = await runBatchAudit(carrierId, file);
-      setAuditData(res);
-      setBoxAddedMessage(null);
-    } catch (err: any) {
-      setError(err.message || 'Audit execution failed');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      handleRunAudit(selectedCarrierId, file);
     }
   };
 
@@ -160,9 +170,9 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
         cardboardWeightKg: rec.suggestedBox.cardboardWeightKg,
         active: true
       });
-      setBoxAddedMessage(`Successfully added "${rec.suggestedBox.name}" to catalog!`);
-      // Re-run audit with newly added box in catalog
-      await handleRunAudit(selectedCarrierId);
+      setBoxAddedMessage(`Kutija "${rec.suggestedBox.name}" uspešno dodata u katalog!`);
+      // Re-run audit with the same active uploaded CSV if present so user's data is preserved!
+      await handleRunAudit(selectedCarrierId, uploadedFile);
     } catch (err: any) {
       setError(err.message || 'Failed to add recommended box');
     } finally {
@@ -226,7 +236,7 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
                 value={selectedCarrierId}
                 onChange={e => {
                   setSelectedCarrierId(e.target.value);
-                  handleRunAudit(e.target.value);
+                  handleRunAudit(e.target.value, uploadedFile);
                 }}
                 className="bg-transparent font-medium text-slate-800 focus:outline-none cursor-pointer"
               >
@@ -238,15 +248,33 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
               </select>
             </div>
 
-            {/* Run Demo Audit Button */}
-            <button
-              onClick={() => handleRunAudit(selectedCarrierId)}
-              disabled={isLoading}
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-semibold text-xs shadow-sm transition-colors"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
-              Run Demo Audit (120 Orders)
-            </button>
+            {/* Run Demo Audit Button or Active Uploaded CSV Indicator */}
+            {uploadedFile ? (
+              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs font-semibold shadow-sm animate-in fade-in">
+                <FileSpreadsheet className="w-4 h-4 text-emerald-600 shrink-0" />
+                <span className="truncate max-w-[150px] font-mono">{uploadedFile.name}</span>
+                <span className="text-[10px] text-emerald-600 font-bold bg-emerald-100/80 px-1.5 py-0.2 rounded">
+                  {auditData?.orderCount} naloga
+                </span>
+                <button
+                  type="button"
+                  onClick={() => handleRunAudit(selectedCarrierId, null, true)}
+                  className="ml-1 px-1.5 py-0.5 rounded bg-emerald-200/80 hover:bg-rose-100 hover:text-rose-700 text-[10px] font-bold transition-colors cursor-pointer"
+                  title="Vrati na standardni demo skup podataka (120 naloga)"
+                >
+                  ✕ Vrati Demo
+                </button>
+              </div>
+            ) : (
+              <button
+                onClick={() => handleRunAudit(selectedCarrierId, null, true)}
+                disabled={isLoading}
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-semibold text-xs shadow-sm transition-colors cursor-pointer"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
+                Run Demo Audit (120 Orders)
+              </button>
+            )}
 
             {/* Upload CSV */}
             <label className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-medium text-xs shadow-sm cursor-pointer transition-colors">

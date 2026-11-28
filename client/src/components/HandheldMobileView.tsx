@@ -159,10 +159,7 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
               { facingMode: 'environment' },
               {
                 fps: 20,
-                qrbox: (viewfinderWidth, viewfinderHeight) => {
-                  const edge = Math.floor(Math.min(viewfinderWidth, viewfinderHeight) * 0.85);
-                  return { width: edge, height: edge };
-                },
+                qrbox: { width: 190, height: 190 },
                 aspectRatio: 1.0
               },
               (decodedText) => {
@@ -472,10 +469,32 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
             <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 text-center space-y-3 overflow-hidden relative shadow-lg">
               {isCameraActive ? (
                 <div className="space-y-3">
-                  <div className="relative w-full h-56 rounded-xl overflow-hidden bg-black border border-indigo-500/50 shadow-inner">
+                  <div className="relative w-64 h-64 sm:w-72 sm:h-72 mx-auto rounded-2xl overflow-hidden bg-black border-2 border-indigo-500/40 shadow-inner flex items-center justify-center">
                     <div id="mobile-camera-reader" className="w-full h-full" />
-                    {/* Visual Laser Scanning Line Overlay */}
-                    <div className="absolute inset-x-4 top-1/2 -translate-y-1/2 h-0.5 bg-gradient-to-r from-transparent via-emerald-400 to-transparent shadow-[0_0_8px_#34d399] animate-pulse pointer-events-none" />
+
+                    {/* Prominent Square QR Reticle with 4 Corner Brackets */}
+                    <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
+                      <div className="relative w-48 h-48 border border-emerald-500/40 rounded-2xl flex flex-col justify-between p-1 bg-emerald-500/[0.04]">
+                        {/* 4 Corner Accents */}
+                        <div className="flex justify-between -mt-1 -mx-1">
+                          <div className="w-6 h-6 border-t-4 border-l-4 border-emerald-400 rounded-tl-lg shadow-[0_0_8px_#34d399]" />
+                          <div className="w-6 h-6 border-t-4 border-r-4 border-emerald-400 rounded-tr-lg shadow-[0_0_8px_#34d399]" />
+                        </div>
+
+                        {/* Center QR Helper Icon */}
+                        <div className="flex items-center justify-center">
+                          <QrCode className="w-8 h-8 text-emerald-400/30" />
+                        </div>
+
+                        <div className="flex justify-between -mb-1 -mx-1">
+                          <div className="w-6 h-6 border-b-4 border-l-4 border-emerald-400 rounded-bl-lg shadow-[0_0_8px_#34d399]" />
+                          <div className="w-6 h-6 border-b-4 border-r-4 border-emerald-400 rounded-br-lg shadow-[0_0_8px_#34d399]" />
+                        </div>
+
+                        {/* Constrained Laser Sweep Line strictly inside square */}
+                        <div className="absolute inset-x-2 top-1/2 -translate-y-1/2 h-0.5 bg-gradient-to-r from-transparent via-emerald-400 to-transparent shadow-[0_0_8px_#34d399] animate-pulse" />
+                      </div>
+                    </div>
                   </div>
                   <button
                     onClick={stopActiveCamera}
@@ -487,12 +506,12 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
                 </div>
               ) : (
                 <div className="py-4 space-y-3">
-                  <div className="w-12 h-12 rounded-2xl bg-indigo-600/20 border border-indigo-500/40 text-indigo-400 flex items-center justify-center mx-auto shadow-md">
-                    <Camera className="w-6 h-6 animate-pulse" />
+                  <div className="w-14 h-14 rounded-2xl bg-indigo-600/20 border border-indigo-500/40 text-indigo-400 flex items-center justify-center mx-auto shadow-md">
+                    <QrCode className="w-7 h-7 text-indigo-400 animate-pulse" />
                   </div>
                   <div>
                     <h3 className="font-extrabold text-white text-sm">
-                      Skeniranje Otpremnice
+                      Skeniranje QR Otpremnice
                     </h3>
                     <p className="text-[11px] text-slate-400 max-w-xs mx-auto pt-0.5 leading-relaxed">
                       Slikajte QR kod kamerom telefona ili pokrenite direktnu simulaciju.
