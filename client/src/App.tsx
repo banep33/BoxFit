@@ -1,7 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { PackStationPage } from './pages/PackStationPage.js';
+import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { FleetAuditPage } from './pages/FleetAuditPage.js';
-import { CatalogPage } from './pages/CatalogPage.js';
 import { MobileTerminalModal } from './components/MobileTerminalModal.js';
 import { HandheldMobileView } from './components/HandheldMobileView.js';
 import { resetDemoData, packOrderApi, fetchCatalog, fetchPresets } from './api/client.js';
@@ -9,18 +7,22 @@ import { OrderItemInput, PackResponse } from '@boxfit/shared';
 import { Layers, BarChart3, Database, RotateCcw, QrCode } from 'lucide-react';
 import { BrandMark } from './components/ui.js';
 
+const PackStationPage = lazy(() => import('./pages/PackStationPage.js').then(m => ({ default: m.PackStationPage })));
+const CatalogPage = lazy(() => import('./pages/CatalogPage.js').then(m => ({ default: m.CatalogPage })));
+
 type TabId = 'pack' | 'audit' | 'catalog';
 
 const NAV_TABS: { id: TabId; label: string; short: string; icon: React.ElementType }[] = [
-  { id: 'pack', label: 'Pack station', short: 'Pack', icon: Layers },
   { id: 'audit', label: 'Fleet audit', short: 'Audit', icon: BarChart3 },
+  { id: 'pack', label: 'Pack station', short: 'Pack', icon: Layers },
   { id: 'catalog', label: 'Catalog & tariffs', short: 'Catalog', icon: Database }
 ];
 
 export function App() {
-  const [activeTab, setActiveTab] = useState<'pack' | 'audit' | 'catalog'>('pack');
+  const [activeTab, setActiveTab] = useState<TabId>('audit');
   const [inspectOrderItems, setInspectOrderItems] = useState<OrderItemInput[] | undefined>();
   const [inspectCarrierId, setInspectCarrierId] = useState<string | undefined>();
+  const [inspectOrderId, setInspectOrderId] = useState<string | undefined>();
   const [isResetting, setIsResetting] = useState<boolean>(false);
 
   // Mobile Handheld State
@@ -48,8 +50,9 @@ export function App() {
     }
   }, []);
 
-  // Pre-load a sample order for handheld mode based on URL params or presets
+  // Pre-load a sample order only when in handheld mode
   useEffect(() => {
+    if (!isHandheldMode) return;
     async function loadHandheldDefault() {
       try {
         const [cat, presets] = await Promise.all([fetchCatalog(), fetchPresets()]);
@@ -86,16 +89,17 @@ export function App() {
       } catch (e) {}
     }
     loadHandheldDefault();
-  }, []);
+  }, [isHandheldMode]);
 
-  const handleInspectIn3D = (items: OrderItemInput[], carrierId: string) => {
+  const handleInspectIn3D = (items: OrderItemInput[], carrierId: string, orderId?: string) => {
     setInspectOrderItems(items);
     setInspectCarrierId(carrierId);
+    setInspectOrderId(orderId);
     setActiveTab('pack');
   };
 
   const handleResetData = async () => {
-    if (!confirm('Reset all demo data to default catalog (18 SKU, 6 Boxes, 2 Carriers, 120 orders)?')) return;
+    if (!confirm('Reset all demo data to default catalog (18 SKU, 11 Boxes, 2 Carriers, 120 orders)?')) return;
     try {
       setIsResetting(true);
       await resetDemoData();
@@ -160,10 +164,10 @@ export function App() {
             href="/"
             onClick={e => {
               e.preventDefault();
-              setActiveTab('pack');
+              setActiveTab('audit');
             }}
             className="flex items-center gap-2.5 shrink-0 rounded-ctl"
-            aria-label="BoxFit 3D — Pack station"
+            aria-label="BoxFit 3D — Fleet audit"
           >
             <BrandMark />
             <span className="leading-none">
@@ -230,23 +234,44 @@ export function App() {
       {/* Main */}
       <main className="flex-1 max-w-[1440px] w-full mx-auto px-3 sm:px-6 pt-4 sm:pt-5 pb-24 md:pb-8">
         <div key={activeTab} className="animate-fade-in">
-          {activeTab === 'pack' && (
-            <PackStationPage
-              initialOrderItems={inspectOrderItems}
-              initialCarrierId={inspectCarrierId}
-              onClearInitialOrder={() => {
-                setInspectOrderItems(undefined);
-                setInspectCarrierId(undefined);
-              }}
-              onOpenMobileModal={(orderId, presetId) => {
-                if (orderId) setModalOrderId(orderId);
-                if (presetId !== undefined) setModalPresetId(presetId);
-                setIsMobileModalOpen(true);
-              }}
-            />
-          )}
           {activeTab === 'audit' && <FleetAuditPage onInspectOrder={handleInspectIn3D} />}
-          {activeTab === 'catalog' && <CatalogPage />}
+          {activeTab === 'pack' && (
+            <Suspense
+              fallback={
+                <div className="flex items-center justify-center h-96 text-ink-3 text-small font-medium">
+                  Loading 3D Pack Station...
+                </div>
+              }
+            >
+              <PackStationPage
+                initialOrderItems={inspectOrderItems}
+                initialCarrierId={inspectCarrierId}
+                initialOrderId={inspectOrderId}
+                onClearInitialOrder={() => {
+                  setInspectOrderItems(undefined);
+                  setInspectCarrierId(undefined);
+                  setInspectOrderId(undefined);
+                }}
+                onBackToAudit={() => setActiveTab('audit')}
+                onOpenMobileModal={(orderId, presetId) => {
+                  if (orderId) setModalOrderId(orderId);
+                  if (presetId !== undefined) setModalPresetId(presetId);
+                  setIsMobileModalOpen(true);
+                }}
+              />
+            </Suspense>
+          )}
+          {activeTab === 'catalog' && (
+            <Suspense
+              fallback={
+                <div className="flex items-center justify-center h-96 text-ink-3 text-small font-medium">
+                  Loading Catalog...
+                </div>
+              }
+            >
+              <CatalogPage />
+            </Suspense>
+          )}
         </div>
       </main>
 

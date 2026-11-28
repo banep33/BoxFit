@@ -33,6 +33,7 @@ export async function getDb(): Promise<Database> {
   if (fs.existsSync(DB_FILE)) {
     const fileBuffer = fs.readFileSync(DB_FILE);
     dbInstance = new SQL.Database(fileBuffer);
+    initSchema(dbInstance);
   } else {
     dbInstance = new SQL.Database();
     initSchema(dbInstance);
@@ -101,7 +102,28 @@ function initSchema(db: Database): void {
       carrierId TEXT NOT NULL,
       itemsJson TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS procurement_logs (
+      id TEXT PRIMARY KEY,
+      orderId TEXT NOT NULL,
+      timestamp TEXT NOT NULL,
+      usedBoxCode TEXT NOT NULL,
+      voidSpacePct REAL NOT NULL,
+      idealLengthCm REAL NOT NULL,
+      idealWidthCm REAL NOT NULL,
+      idealHeightCm REAL NOT NULL,
+      potentialSavingsEur REAL NOT NULL,
+      status TEXT NOT NULL,
+      requestCount INTEGER NOT NULL DEFAULT 1
+    );
   `);
+
+  // Safe migration for existing databases lacking requestCount column
+  try {
+    db.run('ALTER TABLE procurement_logs ADD COLUMN requestCount INTEGER NOT NULL DEFAULT 1;');
+  } catch {
+    // Column already exists
+  }
 }
 
 function seedInitialData(db: Database): void {
@@ -414,4 +436,145 @@ export async function getAllPresets(): Promise<DemoPreset[]> {
 
 export function getSampleCsvFilePath(): string {
   return SAMPLE_CSV_FILE;
+}
+
+// ---------------- PROCUREMENT & AUDIT LOGS REPO ----------------
+
+export interface ProcurementLog {
+  id: string;
+  orderId: string;
+  timestamp: string;
+  usedBoxCode: string;
+  voidSpacePct: number;
+  idealLengthCm: number;
+  idealWidthCm: number;
+  idealHeightCm: number;
+  potentialSavingsEur: number;
+  status: string;
+  requestCount: number;
+}
+
+export async function insertProcurementLog(log: ProcurementLog): Promise<ProcurementLog> {
+  const db = await getDb();
+
+  // Check if a pending request for these exact box dimensions already exists
+  const checkStmt = db.prepare(`
+    SELECT id, requestCount FROM procurement_logs
+    WHERE status = 'pending_procurement'
+      AND idealLengthCm = ?
+      AND idealWidthCm = ?
+      AND idealHeightCm = ?
+    LIMIT 1
+  `);
+  checkStmt.bind([log.idealLengthCm, log.idealWidthCm, log.idealHeightCm]);
+
+  if (checkStmt.step()) {
+    const existingRow = checkStmt.get();
+    const existingId = String(existingRow[0]);
+    const newCount = (Number(existingRow[1]) || 1) + 1;
+    checkStmt.free();
+
+    const updateStmt = db.prepare(`
+      UPDATE procurement_logs
+      SET orderId = ?, timestamp = ?, usedBoxCode = ?, voidSpacePct = ?, potentialSavingsEur = ?, requestCount = ?
+      WHERE id = ?
+    `);
+    updateStmt.run([
+      log.orderId,
+      log.timestamp,
+      log.usedBoxCode,
+      log.voidSpacePct,
+      log.potentialSavingsEur,
+      newCount,
+      existingId
+    ]);
+    updateStmt.free();
+    saveDb();
+
+    return {
+      ...log,
+      id: existingId,
+      requestCount: newCount
+    };
+  }
+  checkStmt.free();
+
+  const stmt = db.prepare(`
+    INSERT OR REPLACE INTO procurement_logs (id, orderId, timestamp, usedBoxCode, voidSpacePct, idealLengthCm, idealWidthCm, idealHeightCm, potentialSavingsEur, status, requestCount)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+  stmt.run([
+    log.id,
+    log.orderId,
+    log.timestamp,
+    log.usedBoxCode,
+    log.voidSpacePct,
+    log.idealLengthCm,
+    log.idealWidthCm,
+    log.idealHeightCm,
+    log.potentialSavingsEur,
+    log.status,
+    log.requestCount || 1
+  ]);
+  stmt.free();
+  saveDb();
+
+  return { ...log, requestCount: log.requestCount || 1 };
+}
+
+export async function resolveProcurementLogsByDimensions(
+  idealLengthCm: number,
+  idealWidthCm: number,
+  idealHeightCm: number
+): Promise<void> {
+  const db = await getDb();
+  const stmt = db.prepare(`
+    UPDATE procurement_logs
+    SET status = 'added_to_fleet'
+    WHERE status = 'pending_procurement'
+      AND idealLengthCm = ?
+      AND idealWidthCm = ?
+      AND idealHeightCm = ?
+  `);
+  stmt.run([idealLengthCm, idealWidthCm, idealHeightCm]);
+  stmt.free();
+  saveDb();
+}
+
+export async function getAllProcurementLogs(): Promise<ProcurementLog[]> {
+  const db = await getDb();
+  // Aggregate by dimensions in case legacy DB has unmerged duplicate rows
+  const res = db.exec(`
+    SELECT
+      MAX(id) as id,
+      MAX(orderId) as orderId,
+      MAX(timestamp) as timestamp,
+      MAX(usedBoxCode) as usedBoxCode,
+      ROUND(AVG(voidSpacePct), 1) as voidSpacePct,
+      idealLengthCm,
+      idealWidthCm,
+      idealHeightCm,
+      ROUND(AVG(potentialSavingsEur), 2) as potentialSavingsEur,
+      status,
+      SUM(COALESCE(requestCount, 1)) as requestCount
+    FROM procurement_logs
+    WHERE status = 'pending_procurement'
+    GROUP BY idealLengthCm, idealWidthCm, idealHeightCm, status
+    ORDER BY requestCount DESC, timestamp DESC
+  `);
+  if (res.length === 0) return [];
+  const rows = res[0].values;
+  return rows.map(r => ({
+    id: String(r[0]),
+    orderId: String(r[1]),
+    timestamp: String(r[2]),
+    usedBoxCode: String(r[3]),
+    voidSpacePct: Number(r[4]),
+    idealLengthCm: Number(r[5]),
+    idealWidthCm: Number(r[6]),
+    idealHeightCm: Number(r[7]),
+    potentialSavingsEur: Number(r[8]),
+    status: String(r[9]),
+    requestCount: Number(r[10]) || 1
+  }));
 }

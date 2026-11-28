@@ -1,11 +1,12 @@
 import React from 'react';
-import { NaiveBaselineResult, PackedBoxResult } from '@boxfit/shared';
-import { Scale } from 'lucide-react';
+import { NaiveBaselineResult, PackedBoxResult, PpwrRescueCandidate } from '@boxfit/shared';
+import { Scale, Sparkles } from 'lucide-react';
 import { Dim, VoidGauge, PpwrBadge } from './ui.js';
 
 interface ComparisonCardProps {
   naive: NaiveBaselineResult;
   optimizedBox: PackedBoxResult;
+  rescueCandidate?: PpwrRescueCandidate;
   boxIndex?: number;
   totalBoxes?: number;
 }
@@ -14,9 +15,17 @@ interface ComparisonCardProps {
 export const ComparisonCard: React.FC<ComparisonCardProps> = ({
   naive,
   optimizedBox,
+  rescueCandidate,
   boxIndex = 1,
   totalBoxes = 1
 }) => {
+  const rescueSavingsVsManual = rescueCandidate
+    ? Number(Math.max(0, naive.totalCostEur - rescueCandidate.projectedTotalCostEur).toFixed(2))
+    : 0;
+  const rescuePctVsManual = rescueCandidate && naive.totalCostEur > 0
+    ? Math.round((rescueSavingsVsManual / naive.totalCostEur) * 100)
+    : 0;
+
   const Row: React.FC<{ label: string; a: React.ReactNode; b: React.ReactNode }> = ({ label, a, b }) => (
     <div className="grid grid-cols-[84px_1fr_1fr] items-baseline gap-2 py-2 border-t border-line/70 text-small">
       <span className="text-caption text-ink-3">{label}</span>
@@ -106,6 +115,53 @@ export const ComparisonCard: React.FC<ComparisonCardProps> = ({
             <PpwrBadge compliant={optimizedBox.ppwrCompliant} size="sm" />
           </div>
         </div>
+
+        {/* Tailored / Recommended Box "What-If" Savings Comparison */}
+        {rescueCandidate && !optimizedBox.ppwrCompliant && (
+          <div className="mt-3 pt-3 border-t border-line/70">
+            <div className="rounded-ctl bg-ok-50/70 border border-ok-200 p-3 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-caption font-semibold text-ink flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5 text-ok-600 shrink-0" />
+                  <span>Da magacin ima predloženu kutiju:</span>
+                </span>
+                <span className="box-tag text-micro">
+                  {rescueCandidate.suggestedBox.lengthCm}×{rescueCandidate.suggestedBox.widthCm}×{rescueCandidate.suggestedBox.heightCm} cm
+                </span>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2 text-center bg-white rounded-ctl p-2 border border-line/80">
+                <div>
+                  <div className="text-micro text-ink-3">Nova cena</div>
+                  <div className="text-small font-bold tabular-nums text-ink">
+                    €{rescueCandidate.projectedTotalCostEur.toFixed(2)}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-micro text-ink-3">Ušteda vs. Manual</div>
+                  <div className="text-small font-bold tabular-nums text-ok-600">
+                    €{rescueSavingsVsManual.toFixed(2)} ({rescuePctVsManual}%)
+                  </div>
+                </div>
+                <div>
+                  <div className="text-micro text-ink-3">Ušteda vs. {optimizedBox.box.code}</div>
+                  <div className="text-small font-bold tabular-nums text-cobalt-600">
+                    €{rescueCandidate.projectedSavingsEur.toFixed(2)}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between text-micro text-ink-3">
+                <span>
+                  Prazan prostor: <strong className={rescueCandidate.emptySpacePct <= 50 ? 'text-ok-600' : 'text-warn-600'}>{rescueCandidate.emptySpacePct}%</strong>
+                </span>
+                <span className="font-semibold text-ok-600">
+                  {rescueCandidate.emptySpacePct <= 50 ? 'PPWR PASS (≤50%)' : 'Član 24 (manji DIM trošak)'}
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </section>
   );

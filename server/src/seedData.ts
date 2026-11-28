@@ -239,6 +239,18 @@ export const SEED_PRODUCTS: Product[] = [
 
 export const SEED_BOXES: BoxType[] = [
   {
+    id: 'box-xxs',
+    code: 'BOX-XXS',
+    name: 'Box XXS (Mini Mailer)',
+    lengthCm: 15,
+    widthCm: 11,
+    heightCm: 8,
+    maxWeightKg: 3,
+    boxCostEur: 0.28,
+    cardboardWeightKg: 0.09,
+    active: true
+  },
+  {
     id: 'box-xs',
     code: 'BOX-XS',
     name: 'Box XS (Small Items)',
@@ -263,6 +275,30 @@ export const SEED_BOXES: BoxType[] = [
     active: true
   },
   {
+    id: 'box-s-cube',
+    code: 'BOX-S-CUBE',
+    name: 'Box S Cube (Compact Tall)',
+    lengthCm: 22,
+    widthCm: 20,
+    heightCm: 18,
+    maxWeightKg: 10,
+    boxCostEur: 0.58,
+    cardboardWeightKg: 0.2,
+    active: true
+  },
+  {
+    id: 'box-flat-s',
+    code: 'BOX-FLAT-S',
+    name: 'Box Flat S (Slim Mailer)',
+    lengthCm: 32,
+    widthCm: 24,
+    heightCm: 8,
+    maxWeightKg: 8,
+    boxCostEur: 0.62,
+    cardboardWeightKg: 0.21,
+    active: true
+  },
+  {
     id: 'box-m',
     code: 'BOX-M',
     name: 'Box M (Medium Multi-Item)',
@@ -275,7 +311,31 @@ export const SEED_BOXES: BoxType[] = [
     active: true
   },
   {
-    // Deliberate gap between M and L!
+    id: 'box-m-wide',
+    code: 'BOX-M-WIDE',
+    name: 'Box M Wide (Broad Medium)',
+    lengthCm: 34,
+    widthCm: 26,
+    heightCm: 18,
+    maxWeightKg: 16,
+    boxCostEur: 0.84,
+    cardboardWeightKg: 0.29,
+    active: true
+  },
+  {
+    id: 'box-flat',
+    code: 'BOX-FLAT',
+    name: 'Box Flat (Slim & Broad)',
+    lengthCm: 40,
+    widthCm: 32,
+    heightCm: 10,
+    maxWeightKg: 12,
+    boxCostEur: 0.88,
+    cardboardWeightKg: 0.3,
+    active: true
+  },
+  {
+    // Deliberate gap between M/Flat and L!
     id: 'box-l',
     code: 'BOX-L',
     name: 'Box L (Large Bulk)',
@@ -300,15 +360,15 @@ export const SEED_BOXES: BoxType[] = [
     active: true
   },
   {
-    id: 'box-flat',
-    code: 'BOX-FLAT',
-    name: 'Box Flat (Slim & Broad)',
-    lengthCm: 40,
-    widthCm: 32,
-    heightCm: 10,
-    maxWeightKg: 12,
-    boxCostEur: 0.88,
-    cardboardWeightKg: 0.3,
+    id: 'box-xxl',
+    code: 'BOX-XXL',
+    name: 'Box XXL (Master Carton)',
+    lengthCm: 60,
+    widthCm: 45,
+    heightCm: 36,
+    maxWeightKg: 35,
+    boxCostEur: 2.2,
+    cardboardWeightKg: 0.85,
     active: true
   }
 ];
@@ -347,9 +407,9 @@ export const SEED_CARRIERS: CarrierTariff[] = [
 export const SEED_PRESETS: DemoPreset[] = [
   {
     id: 'preset-electronics',
-    name: 'Standard Consumer Goods',
-    description: 'Portable BT Speaker + Linen Bed Sheets + USB-C Hubs. Neatly packs with 36% void space.',
-    badge: 'PPWR Compliant',
+    name: 'PPWR Ušteda (Standard)',
+    description: 'BT Speaker + Linen Bed Sheets + USB-C Hubs. Manual picker uzima preveliku kutiju (>75% vazduha), BoxFit štedi ~30% i prolazi PPWR.',
+    badge: 'PPWR Pass',
     carrierId: 'eu-express',
     items: [
       { productId: 'prod-bt-speaker', quantity: 1 },
@@ -358,22 +418,10 @@ export const SEED_PRESETS: DemoPreset[] = [
     ]
   },
   {
-    id: 'preset-bulky',
-    name: 'Bulky Tech & Fragile Ceramic',
-    description: 'Long mechanical keyboard + smart scale + fragile ceramic mug. Exceeds 50% empty space.',
-    badge: 'PPWR Violation',
-    carrierId: 'eu-express',
-    items: [
-      { productId: 'prod-keyboard-box', quantity: 1 },
-      { productId: 'prod-smart-scale', quantity: 1 },
-      { productId: 'prod-ceramic-mug', quantity: 1 }
-    ]
-  },
-  {
     id: 'preset-wellness',
-    name: 'Wellness & Fragile Mix',
-    description: 'Heavy upright whey protein + shampoo + fragile glass serum + vitamins + ceramic mug.',
-    badge: 'Physics & Fragility',
+    name: '3D Slaganje & Lomljivo',
+    description: 'Teški Whey Protein (uspravno) + Šampon + Lomljivi stakleni serum + Vitamini + Keramička šolja.',
+    badge: '3D Physics',
     carrierId: 'eu-express',
     items: [
       { productId: 'prod-whey-protein', quantity: 1 },
@@ -385,44 +433,15 @@ export const SEED_PRESETS: DemoPreset[] = [
     ]
   },
   {
-    id: 'preset-tech',
-    name: 'Tech & Accessories Bundle',
-    description: 'Long mechanical keyboard + smart scale + USB hub + headphones. Proves Box Flat vs. oversized Box L.',
-    badge: 'Smart Rotations',
+    id: 'preset-bulky',
+    name: 'PPWR Prekoračenje (Član 24)',
+    description: 'Tastatura + Pametna vaga + Keramička šolja. Nijedna standardna kutija ne ispunjava ≤50% praznog prostora — pokreće Član 24.',
+    badge: 'PPWR Violation',
     carrierId: 'eu-express',
     items: [
       { productId: 'prod-keyboard-box', quantity: 1 },
       { productId: 'prod-smart-scale', quantity: 1 },
-      { productId: 'prod-usbc-hub', quantity: 2 },
-      { productId: 'prod-headphones', quantity: 1 }
-    ]
-  },
-  {
-    id: 'preset-multibox',
-    name: 'Heavy Multi-Box Split',
-    description: '11 bulky items exceeding single box capacity. Automatic intelligent split into 2 compact parcels.',
-    badge: 'Greedy Split',
-    carrierId: 'eu-express',
-    items: [
-      { productId: 'prod-whey-protein', quantity: 2 },
-      { productId: 'prod-olive-oil-1l', quantity: 2 },
-      { productId: 'prod-shampoo-1l', quantity: 2 },
-      { productId: 'prod-linen-sheets', quantity: 2 },
-      { productId: 'prod-ceramic-mug', quantity: 2 },
-      { productId: 'prod-knife-set', quantity: 1 }
-    ]
-  },
-  {
-    id: 'preset-ppwr',
-    name: 'PPWR Violation Rescue',
-    description: 'Items where manual packing picks Box L with 57% empty space (>50% PPWR fine), while BoxFit fits Box M at 33%.',
-    badge: 'EU PPWR Rescue',
-    carrierId: 'regional-eco',
-    items: [
-      { productId: 'prod-yoga-kit', quantity: 1 },
-      { productId: 'prod-knife-set', quantity: 1 },
-      { productId: 'prod-scented-candle', quantity: 1 },
-      { productId: 'prod-bt-speaker', quantity: 1 }
+      { productId: 'prod-ceramic-mug', quantity: 1 }
     ]
   }
 ];

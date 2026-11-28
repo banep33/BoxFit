@@ -7,7 +7,10 @@ import {
 import {
   fetchCatalog,
   runBatchAudit,
-  createBox
+  createBox,
+  fetchProcurementLogs,
+  resolveProcurementLogs,
+  ProcurementLogItem
 } from '../api/client.js';
 import {
   BarChart,
@@ -35,12 +38,13 @@ import {
   ArrowRight,
   RefreshCw,
   Search,
-  Boxes
+  Boxes,
+  ClipboardList
 } from 'lucide-react';
 import { EmptyState, IsoCarton, VoidGauge } from '../components/ui.js';
 
 interface FleetAuditPageProps {
-  onInspectOrder: (items: OrderItemInput[], carrierId: string) => void;
+  onInspectOrder: (items: OrderItemInput[], carrierId: string, orderId?: string) => void;
 }
 
 export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }) => {
@@ -55,14 +59,33 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
 
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [filterPpwrOnly, setFilterPpwrOnly] = useState<boolean>(false);
+  const [procurementLogs, setProcurementLogs] = useState<ProcurementLogItem[]>([]);
+  const [isLoadingLogs, setIsLoadingLogs] = useState<boolean>(false);
+  const [uploadedFile, setUploadedFile] = useState<File | null>(null);
+
+  const loadProcurementLogs = async () => {
+    try {
+      setIsLoadingLogs(true);
+      const logs = await fetchProcurementLogs();
+      setProcurementLogs(logs);
+    } catch (e) {
+      console.warn('Failed to load procurement logs:', e);
+    } finally {
+      setIsLoadingLogs(false);
+    }
+  };
 
   // Load initial carriers and run demo audit on mount
   useEffect(() => {
     async function init() {
       try {
         setIsLoading(true);
-        const cat = await fetchCatalog();
+        const [cat, logs] = await Promise.all([
+          fetchCatalog(),
+          fetchProcurementLogs().catch(() => [])
+        ]);
         setCarriers(cat.carriers);
+        setProcurementLogs(logs);
         const initialCarrier = cat.carriers[0]?.id || 'eu-express';
         setSelectedCarrierId(initialCarrier);
 
@@ -77,11 +100,18 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
     init();
   }, []);
 
-  const handleRunAudit = async (carrierId: string, file?: File) => {
+  const handleRunAudit = async (carrierId: string, fileOverride?: File | null, forceDemo?: boolean) => {
     try {
       setIsLoading(true);
       setError(null);
-      const res = await runBatchAudit(carrierId, file);
+      const activeFile = forceDemo ? null : (fileOverride !== undefined ? fileOverride : uploadedFile);
+      if (forceDemo) {
+        setUploadedFile(null);
+      } else if (fileOverride) {
+        setUploadedFile(fileOverride);
+      }
+
+      const res = await runBatchAudit(carrierId, activeFile || undefined);
       setAuditData(res);
       setBoxAddedMessage(null);
     } catch (err: any) {
@@ -94,7 +124,39 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
+      setUploadedFile(file);
       handleRunAudit(selectedCarrierId, file);
+    }
+    e.target.value = '';
+  };
+
+  const handleAddProcurementBox = async (log: ProcurementLogItem) => {
+    try {
+      setIsAddingBox(true);
+      const boxCode = `BOX-${log.idealLengthCm}X${log.idealWidthCm}X${log.idealHeightCm}`;
+      const surfaceAreaCm2 = 2 * (log.idealLengthCm * log.idealWidthCm + log.idealLengthCm * log.idealHeightCm + log.idealWidthCm * log.idealHeightCm);
+      const boxCostEur = Number(Math.max(0.35, surfaceAreaCm2 * 0.000215).toFixed(2));
+      const cardboardWeightKg = Number(Math.max(0.12, surfaceAreaCm2 * 0.000082).toFixed(2));
+
+      await createBox({
+        code: boxCode,
+        name: `Kutija ${log.idealLengthCm}×${log.idealWidthCm}×${log.idealHeightCm} cm`,
+        lengthCm: log.idealLengthCm,
+        widthCm: log.idealWidthCm,
+        heightCm: log.idealHeightCm,
+        maxWeightKg: 15,
+        boxCostEur,
+        cardboardWeightKg,
+        active: true
+      });
+      await resolveProcurementLogs(log.idealLengthCm, log.idealWidthCm, log.idealHeightCm);
+      setBoxAddedMessage(`Kutija "${boxCode}" uspešno dodata u aktivni katalog (${log.requestCount}× zabeležen zahtev)!`);
+      await handleRunAudit(selectedCarrierId, uploadedFile);
+      await loadProcurementLogs();
+    } catch (err: any) {
+      setError(err.message || 'Neuspešno dodavanje kutije');
+    } finally {
+      setIsAddingBox(false);
     }
   };
 
@@ -115,8 +177,7 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
         active: true
       });
       setBoxAddedMessage(`Successfully added "${rec.suggestedBox.name}" to catalog!`);
-      // Re-run audit with newly added box in catalog
-      await handleRunAudit(selectedCarrierId);
+      await handleRunAudit(selectedCarrierId, uploadedFile);
     } catch (err: any) {
       setError(err.message || 'Failed to add recommended box');
     } finally {
@@ -184,7 +245,7 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
               value={selectedCarrierId}
               onChange={e => {
                 setSelectedCarrierId(e.target.value);
-                handleRunAudit(e.target.value);
+                handleRunAudit(e.target.value, uploadedFile);
               }}
               className="select pl-9 w-auto min-w-[180px]"
             >
@@ -196,11 +257,27 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
             </select>
           </label>
 
-          <button onClick={() => handleRunAudit(selectedCarrierId)} disabled={isLoading} className="btn btn-primary">
-            <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
-            {isLoading ? 'Running audit…' : 'Run demo audit'}
-            <span className="hidden sm:inline opacity-70 font-normal">120 orders</span>
-          </button>
+          {uploadedFile ? (
+            <div className="inline-flex items-center gap-2 px-3 h-9 rounded-ctl bg-ok-50 border border-ok-200 text-ok-700 text-small font-semibold">
+              <FileSpreadsheet className="w-4 h-4 shrink-0" />
+              <span className="truncate max-w-[140px] font-mono text-caption">{uploadedFile.name}</span>
+              <span className="chip chip-ok">{auditData?.orderCount} naloga</span>
+              <button
+                type="button"
+                onClick={() => handleRunAudit(selectedCarrierId, null, true)}
+                className="ml-1 text-caption font-bold text-ink-3 hover:text-bad-600 cursor-pointer"
+                title="Vrati na standardni demo skup podataka (120 naloga)"
+              >
+                ✕ Vrati Demo
+              </button>
+            </div>
+          ) : (
+            <button onClick={() => handleRunAudit(selectedCarrierId, null, true)} disabled={isLoading} className="btn btn-primary">
+              <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
+              {isLoading ? 'Running audit…' : 'Run demo audit'}
+              <span className="hidden sm:inline opacity-70 font-normal">120 orders</span>
+            </button>
+          )}
 
           <label className="btn btn-secondary">
             <UploadCloud className="w-4 h-4 text-ink-3" />
@@ -255,7 +332,7 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
             title="No audit yet"
             hint="Run the demo audit on 120 sample orders, or upload your own order CSV."
             action={
-              <button onClick={() => handleRunAudit(selectedCarrierId)} className="btn btn-primary btn-sm">
+              <button onClick={() => handleRunAudit(selectedCarrierId, null, true)} className="btn btn-primary btn-sm">
                 <RefreshCw className="w-3.5 h-3.5" /> Run demo audit
               </button>
             }
@@ -439,6 +516,93 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
             </section>
           </div>
 
+          {/* Field Procurement Requests / Article 24 Exception Logs (Deduplicated) */}
+          <section className="panel overflow-hidden">
+            <div className="panel-head">
+              <div>
+                <h3 className="panel-title">
+                  <ClipboardList className="w-4 h-4 text-warn-600" />
+                  Zahtevi za Novim Ambalažama sa Terena (Član 24 PPWR)
+                </h3>
+                <p className="text-caption text-ink-3 mt-0.5">
+                  Grupirani incidenti prekoračenja praznog prostora (&gt;50%) sa radnih i mobilnih stanica.
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="chip chip-warn">
+                  {procurementLogs.length} {procurementLogs.length === 1 ? 'dimenzija' : 'dimenzije'} ({procurementLogs.reduce((acc, l) => acc + (l.requestCount || 1), 0)} incidenata)
+                </span>
+                <button
+                  onClick={loadProcurementLogs}
+                  className="btn btn-ghost btn-sm"
+                  title="Osveži zahteve"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${isLoadingLogs ? 'animate-spin' : ''}`} />
+                </button>
+              </div>
+            </div>
+
+            {procurementLogs.length === 0 ? (
+              <div className="p-6 text-center text-small text-ink-3">
+                Trenutno nema zabeleženih prekoračenja praznog prostora sa terena. Sva dosadašnja pakovanja su u okviru EU PPWR normi.
+              </div>
+            ) : (
+              <div className="overflow-auto max-h-[280px] scroll-thin">
+                <table className="table min-w-[760px]">
+                  <thead>
+                    <tr>
+                      <th>Poslednja Otpremnica</th>
+                      <th>Korišćena Kutija</th>
+                      <th>Prazan Prostor</th>
+                      <th>Preporučena Nova Dimenzija</th>
+                      <th>Ponavljanja</th>
+                      <th className="text-right">Nabavka Akcija</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {procurementLogs.map(log => (
+                      <tr key={log.id}>
+                        <td>
+                          <div className="font-semibold text-ink condensed">{log.orderId}</div>
+                          <div className="text-micro text-ink-4">
+                            {new Date(log.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} • {new Date(log.timestamp).toLocaleDateString()}
+                          </div>
+                        </td>
+                        <td>
+                          <span className="box-tag">{log.usedBoxCode}</span>
+                        </td>
+                        <td className="font-semibold text-bad-600 tabular-nums">
+                          {log.voidSpacePct}% void
+                        </td>
+                        <td>
+                          <span className="chip chip-cobalt font-mono">
+                            {log.idealLengthCm} × {log.idealWidthCm} × {log.idealHeightCm} cm
+                          </span>
+                        </td>
+                        <td>
+                          <span className="chip chip-warn font-mono">
+                            {log.requestCount || 1}× {(log.requestCount || 1) === 1 ? 'zahtev' : 'zahteva'}
+                          </span>
+                        </td>
+                        <td className="text-right">
+                          <button
+                            onClick={() => handleAddProcurementBox(log)}
+                            disabled={isAddingBox}
+                            className="btn btn-sm btn-primary"
+                            title="Uvrsti ovu dimenziju u aktivni magacinski katalog"
+                          >
+                            <PlusCircle className="w-3.5 h-3.5" />
+                            Dodaj u Flotu
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+
           {/* Orders table */}
           <section className="panel overflow-hidden">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 px-4 py-3.5 border-b border-line">
@@ -552,7 +716,7 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
                         </td>
                         <td className="text-right">
                           <button
-                            onClick={() => onInspectOrder(ord.items, selectedCarrierId)}
+                            onClick={() => onInspectOrder(ord.items, selectedCarrierId, ord.orderId)}
                             className="btn btn-sm btn-ghost text-cobalt-600 hover:text-cobalt-700 hover:bg-cobalt-50"
                             title="Open this order in the 3D pack station"
                           >

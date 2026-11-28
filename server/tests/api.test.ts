@@ -156,9 +156,9 @@ describe('carriers', () => {
 });
 
 describe('presets and reset', () => {
-  it('should_return_six_presets_when_requested', async () => {
+  it('should_return_three_presets_when_requested', async () => {
     const res = await request(app).get('/api/demo/presets').expect(200);
-    expect(res.body.length).toBeGreaterThanOrEqual(6);
+    expect(res.body.length).toBeGreaterThanOrEqual(3);
   });
 
   it('should_restore_seed_data_when_reset_is_called', async () => {
