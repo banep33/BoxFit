@@ -11,6 +11,7 @@ import {
   getSampleCsvFilePath,
   insertProcurementLog,
   getAllProcurementLogs,
+  resolveProcurementLogsByDimensions,
   ProcurementLog
 } from '../db.js';
 
@@ -150,11 +151,27 @@ router.post('/log-ideal-box', async (req, res, next) => {
       idealWidthCm: Number(idealWidthCm) || 34,
       idealHeightCm: Number(idealHeightCm) || 14,
       potentialSavingsEur: Number(potentialSavingsEur) || 3.8,
-      status: 'pending_procurement'
+      status: 'pending_procurement',
+      requestCount: 1
     };
 
-    await insertProcurementLog(log);
-    res.json({ success: true, log });
+    const savedLog = await insertProcurementLog(log);
+    res.json({ success: true, log: savedLog });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/audit/procurement-logs/resolve
+router.post('/procurement-logs/resolve', async (req, res, next) => {
+  try {
+    const { idealLengthCm, idealWidthCm, idealHeightCm } = req.body;
+    await resolveProcurementLogsByDimensions(
+      Number(idealLengthCm),
+      Number(idealWidthCm),
+      Number(idealHeightCm)
+    );
+    res.json({ success: true });
   } catch (err) {
     next(err);
   }

@@ -138,6 +138,7 @@ export interface ProcurementLogItem {
   idealHeightCm: number;
   potentialSavingsEur: number;
   status: string;
+  requestCount: number;
 }
 
 export async function logIdealBox(payload: {
@@ -162,4 +163,16 @@ export async function fetchProcurementLogs(): Promise<ProcurementLogItem[]> {
   const res = await fetch(`${API_BASE}/audit/procurement-logs`);
   if (!res.ok) return [];
   return res.json();
+}
+
+export async function resolveProcurementLogs(
+  idealLengthCm: number,
+  idealWidthCm: number,
+  idealHeightCm: number
+): Promise<void> {
+  await fetch(`${API_BASE}/audit/procurement-logs/resolve`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ idealLengthCm, idealWidthCm, idealHeightCm })
+  });
 }

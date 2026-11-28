@@ -45,12 +45,17 @@ interface HandheldMobileViewProps {
 type MobileStage = 'scan' | 'manifest' | 'pack';
 
 const BOX_SHELVES: Record<string, string> = {
+  'BOX-XXS': 'Polica A-0',
   'BOX-XS': 'Polica A-1',
   'BOX-S': 'Polica A-2',
+  'BOX-S-CUBE': 'Polica A-3',
+  'BOX-FLAT-S': 'Polica B-0',
   'BOX-M': 'Polica B-1',
-  'BOX-FLAT': 'Polica B-2',
+  'BOX-M-WIDE': 'Polica B-2',
+  'BOX-FLAT': 'Polica B-3',
   'BOX-L': 'Polica C-1',
-  'BOX-XL': 'Polica C-2'
+  'BOX-XL': 'Polica C-2',
+  'BOX-XXL': 'Polica C-3'
 };
 
 function getBoxShelf(boxCode: string): string {

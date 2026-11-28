@@ -102,7 +102,7 @@ export function App() {
   };
 
   const handleResetData = async () => {
-    if (!confirm('Reset all demo data to default catalog (18 SKU, 6 Boxes, 2 Carriers, 120 orders)?')) return;
+    if (!confirm('Reset all demo data to default catalog (18 SKU, 11 Boxes, 2 Carriers, 120 orders)?')) return;
     try {
       setIsResetting(true);
       await resetDemoData();

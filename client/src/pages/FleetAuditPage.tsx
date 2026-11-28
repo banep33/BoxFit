@@ -9,6 +9,7 @@ import {
   runBatchAudit,
   createBox,
   fetchProcurementLogs,
+  resolveProcurementLogs,
   ProcurementLogItem
 } from '../api/client.js';
 import {
@@ -144,7 +145,8 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
         cardboardWeightKg,
         active: true
       });
-      setBoxAddedMessage(`Kutija "${boxCode}" uspešno dodata u aktivni katalog na osnovu zabeleženog incidenta ${log.orderId}!`);
+      await resolveProcurementLogs(log.idealLengthCm, log.idealWidthCm, log.idealHeightCm);
+      setBoxAddedMessage(`Kutija "${boxCode}" uspešno dodata u aktivni katalog (${log.requestCount}× zabeležen zahtev)!`);
       // Re-run audit with the same active uploaded CSV if present
       await handleRunAudit(selectedCarrierId, uploadedFile);
       await loadProcurementLogs();
@@ -502,7 +504,7 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
               </div>
               <div className="flex items-center gap-2">
                 <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">
-                  {procurementLogs.length} naloga u bazi
+                  {procurementLogs.length} {procurementLogs.length === 1 ? 'dimenzija' : 'dimenzije'} ({procurementLogs.reduce((acc, l) => acc + (l.requestCount || 1), 0)} incidenata)
                 </span>
                 <button
                   onClick={loadProcurementLogs}
@@ -523,11 +525,11 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
                 <table className="w-full text-left text-xs">
                   <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200 sticky top-0">
                     <tr>
-                      <th className="py-2 px-3">Vreme & Otpremnica</th>
+                      <th className="py-2 px-3">Poslednja Otpremnica</th>
                       <th className="py-2 px-3">Korišćena Kutija</th>
                       <th className="py-2 px-3">Prazan Prostor</th>
                       <th className="py-2 px-3">Preporučena Nova Dimenzija</th>
-                      <th className="py-2 px-3">Status</th>
+                      <th className="py-2 px-3">Ponavljanja</th>
                       <th className="py-2 px-3 text-right">Nabavka Akcija</th>
                     </tr>
                   </thead>
@@ -552,8 +554,11 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
                           </span>
                         </td>
                         <td className="py-2 px-3">
-                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200">
-                            Član 24 Izuzetak
+                          <span className="inline-flex items-center gap-1 text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300">
+                            {log.requestCount || 1}×
+                            <span className="font-sans font-semibold text-[10px] text-amber-800">
+                              {(log.requestCount || 1) === 1 ? 'zahtev' : 'zahteva'}
+                            </span>
                           </span>
                         </td>
                         <td className="py-2 px-3 text-right">
