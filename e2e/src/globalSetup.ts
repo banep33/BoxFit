@@ -1,0 +1,58 @@
+import { ChildProcess, spawn, spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import https from 'node:https';
+import os from 'node:os';
+import path from 'node:path';
+import { API_PORT, BASE_URL, WEB_PORT } from './config.js';
+
+let devServer: ChildProcess | null = null;
+
+function isUp(): Promise<boolean> {
+  return new Promise(resolve => {
+    const req = https.get(BASE_URL, { rejectUnauthorized: false, timeout: 2000 }, res => {
+      res.resume();
+      resolve((res.statusCode ?? 500) < 500);
+    });
+    req.on('error', () => resolve(false));
+    req.on('timeout', () => {
+      req.destroy();
+      resolve(false);
+    });
+  });
+}
+
+export async function setup(): Promise<void> {
+  if (await isUp()) return;
+
+  const root = path.resolve(__dirname, '../..');
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'boxfit-e2e-'));
+  devServer = spawn('npm', ['run', 'dev'], {
+    cwd: root,
+    shell: true,
+    stdio: 'ignore',
+    env: {
+      ...process.env,
+      PORT: API_PORT,
+      API_PORT,
+      VITE_PORT: WEB_PORT,
+      BOXFIT_DATA_DIR: dataDir
+    }
+  });
+
+  const deadline = Date.now() + 120000;
+  while (Date.now() < deadline) {
+    if (await isUp()) return;
+    await new Promise(r => setTimeout(r, 1000));
+  }
+  throw new Error(`App did not become reachable at ${BASE_URL} within 120s`);
+}
+
+export async function teardown(): Promise<void> {
+  if (devServer?.pid) {
+    if (process.platform === 'win32') {
+      spawnSync('taskkill', ['/pid', String(devServer.pid), '/T', '/F']);
+    } else {
+      devServer.kill('SIGTERM');
+    }
+  }
+}

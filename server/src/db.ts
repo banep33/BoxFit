@@ -13,7 +13,9 @@ import {
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const DATA_DIR = path.resolve(__dirname, '../data');
+const DATA_DIR = process.env.BOXFIT_DATA_DIR
+  ? path.resolve(process.env.BOXFIT_DATA_DIR)
+  : path.resolve(__dirname, '../data');
 const DB_FILE = path.join(DATA_DIR, 'boxfit.sqlite');
 const SAMPLE_CSV_FILE = path.join(DATA_DIR, 'sampleOrders.csv');
 
