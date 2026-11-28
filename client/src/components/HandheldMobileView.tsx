@@ -158,9 +158,7 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
             .start(
               { facingMode: 'environment' },
               {
-                fps: 20,
-                qrbox: { width: 190, height: 190 },
-                aspectRatio: 1.0
+                fps: 20
               },
               (decodedText) => {
                 handleCodeScanned(decodedText);

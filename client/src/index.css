@@ -42,21 +42,3 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: #3b4e75;
 }
-
-/* Html5Qrcode Square Viewfinder Styling */
-#mobile-camera-reader {
-  width: 100% !important;
-  height: 100% !important;
-  border-radius: 1rem !important;
-  overflow: hidden !important;
-}
-#mobile-camera-reader video {
-  width: 100% !important;
-  height: 100% !important;
-  object-fit: cover !important;
-  border-radius: 1rem !important;
-}
-#mobile-camera-reader #qr-shaded-region {
-  border-radius: 1rem !important;
-  border-color: rgba(52, 211, 153, 0.4) !important;
-}
