@@ -24,7 +24,7 @@ Svi navedeni testovi se nalaze u repozitorijumu i pokreću se komandama iz odelj
 | Engine unit (prošireni, granične vrednosti) | `engine/tests/engine.extended.test.ts` | 44/44 prolazi, od toga 6 označenih kao poznati defekt |
 | Server API | `server/tests/api.test.ts` | 37/37 prolazi, od toga 6 poznatih defekata |
 | Server security | `server/tests/security.test.ts` | 15/15 prolazi, od toga 9 poznatih defekata |
-| Selenium E2E | `e2e/tests/*.e2e.ts` | 28/28 prolazi, od toga 6 poznatih defekata. U 5 uzastopnih punih pokretanja jedno je imalo 1 pad koji nije identifikovan (ostala 4 su prošla), verovatno vremensko isticanje pri hladnom startu |
+| Selenium E2E | `e2e/tests/*.e2e.ts` | 37/37 prolazi, od toga 10 poznatih defekata. Poslednja 4 uzastopna puna pokretanja su bila zelena. Ranije je jedan pad bio uzrokovan trkom u aplikaciji (BUG-AUDIT-RACE), a test sada čeka početni audit |
 | Build svih workspace-ova | `npm run build` | Prolazi |
 
 Konvencija: test sa prefiksom `BUG-`, `SEC-` ili `A11Y-` u nazivu je napisan `it.fails`. Test tvrdi ispravno ponašanje i trenutno pada, pa ceo paket ostaje zelen. Kad se defekt ispravi, test prestaje da pada i vitest ga prijavljuje kao grešku, što je signal da se oznaka ukloni.
@@ -68,7 +68,9 @@ Oznaka testa u koloni "Regresioni test" je naziv koji počinje navedenim prefiks
 | BUG-DEL-404 | `DELETE` nepostojećeg resursa vraća 200 | Minor / P2 | Functional | `db.ts` (`deleteProduct`, `deleteBox`) | `BUG-DEL-404` |
 | BUG-NAIVE-MULTIBOX | Naive baseline uvek računa jednu kutiju | Minor / P2 | Math | `engine/src/naiveBaseline.ts` | `BUG-NAIVE-MULTIBOX` |
 | BUG-RANDOM-INSTANCEID | `Math.random()` u `instanceId`, pa isti ulaz ne daje identičan izlaz | Minor / P2 | Functional | `packer3d.ts` (`expandOrderItems`) | `BUG-RANDOM-INSTANCEID` |
-| PERF-AUDIOCTX | `playScannerBeep` pravi novi `AudioContext` pri svakom pozivu i ne zatvara ga (utvrđeno čitanjem koda, nije izmereno u pregledaču) | Minor / P2 | Performance | `client/src/utils/beep.ts` | nije automatizovano |
+| PERF-AUDIOCTX | `playScannerBeep` pravi novi `AudioContext` pri svakom pozivu i ne zatvara ga. Izmereno: 25 skeniranja daje 25 otvorenih konteksta | Minor / P2 | Performance | `client/src/utils/beep.ts` | `PERF-AUDIOCTX` (E2E) |
+| A11Y-MODAL | Modali nemaju `role="dialog"` ni `aria-modal`, Escape ih ne zatvara i fokus izlazi iz modala pri Tab navigaciji (proverano na modalu za novi SKU) | Major / P1 | Accessibility | `CatalogPage.tsx`, `MobileTerminalModal.tsx` | `A11Y-MODAL-ROLE`, `A11Y-MODAL-ESCAPE`, `A11Y-MODAL-TRAP` (E2E) |
+| BUG-AUDIT-RACE | Fleet Audit pri otvaranju sam pokreće demo audit. Ako se CSV otpremi pre njegovog završetka, spori demo odgovor kasnije prepiše rezultat otpremljenog fajla (poslednji odgovor pobeđuje) | Major / P1 | Functional | `client/src/pages/FleetAuditPage.tsx:60`, `handleRunAudit` (nema prekida ni redosleda zahteva) | uočeno kao povremeni pad E2E testa, nije izolovano u poseban test |
 | PERF-SAVEDB | Sinhroni `fs.writeFileSync` cele baze pri svakoj izmeni (utvrđeno čitanjem koda) | Minor / P2 | Performance | `server/src/db.ts` (`saveDb`) | nije automatizovano |
 | SEC-SLIPS-CDN | `slips.html` učitava `qrcode` sa CDN-a bez SRI. U izvršenom E2E-u konzola je prijavila `QRCode is not defined` | Minor / P2 | Security | `client/public/slips.html:7` | pokriveno snimkom konzole u `e2e/artifacts` |
 | UX-HANDHELD-DETECT | Režim se određuje jednom pri učitavanju, `search.includes('mobile')` pogađa bilo koji query sa tom rečju | Trivial / P3 | UI/UX | `client/src/App.tsx:29` | nije automatizovano |
@@ -96,7 +98,29 @@ Izvršeno: `npm run bench` (`engine/bench/bench.mjs`), jedna mašina, Node 26.
 
 Uslov "prosek ispod 30 ms po porudžbini" je ispunjen sa velikom rezervom.
 
-Nije izvršeno: opterećenje sa 10 do 50 istovremenih korisnika (p50/p95/p99 za API), merenje curenja WebGL konteksta, merenje `AudioContext` sesija i lanac `AbortController` za brze klikove na `+`/`-`. Za poslednje je utvrđeno samo da klijent ne koristi `AbortController`. Produkcioni bundle je 1.99 MB (566 KB gzip), a razdvajanje po rutama (`React.lazy`) i `manualChunks` za `three`, `recharts` i `html5-qrcode` je preporučeno.
+### Opterećenje API-ja (`npm run bench:load`)
+
+Izvršeno nad izgrađenim serverom na izolovanom portu i bazi. Latencije su u ms, svi zahtevi su uspeli (0 grešaka).
+
+| Scenarij | Korisnika | Zahteva/s | p50 | p95 | p99 |
+|---|---|---|---|---|---|
+| `GET /api/catalog` | 10 / 25 / 50 | 1632 / 2325 / 2903 | 6 / 9 / 17 | 9 / 16 / 21 | 12 / 21 / 24 |
+| `POST /api/pack` | 10 / 25 / 50 | 1198 / 1889 / 2288 | 7 / 12 / 21 | 24 / 16 / 25 | 32 / 17 / 26 |
+| `POST /api/audit/batch` (120 porudžbina) | 10 / 25 / 50 | 24.5 / 29.4 / 29.6 | 372 / 833 / 1632 | 443 / 851 / 1723 | 443 / 851 / 1744 |
+| `POST /api/products` (upis u bazu) | 10 | 790 | 11 | 17 | 17 |
+
+Zaključci. Čitanje kataloga i pakovanje skaliraju bez problema. Audit je ograničen na oko 30 zahteva u sekundi jer se izvršava sinhrono u jednoj niti, pa p50 raste linearno sa brojem korisnika (1.6 s pri 50). Pri pet uzastopnih audita ostali zahtevi (`/api/health`) su čekali do 29 ms. Upis cele baze pri svakoj izmeni je na trenutnoj veličini zanemarljiv (789 upisa u sekundi), ali sinhroni upis raste sa veličinom baze.
+
+### Merenja u pregledaču (`e2e/tests/runtime.e2e.ts`)
+
+| Provera | Rezultat |
+|---|---|
+| WebGL konteksti pri 10, 30 i 90 resetovanja kamere i 5 prelazaka između tabova | Broj nezatvorenih konteksta ostaje 1 bez obzira na broj ponavljanja, pa nema rasta. Taj jedan potiče verovatno od `React.StrictMode` u razvojnom režimu, što u produkcionom buildu nije proveravano |
+| `AudioContext` pri 25 skeniranja | 25 napravljeno, 25 otvoreno (potvrđeno curenje, vidi PERF-AUDIOCTX) |
+| 15 brzih klikova na `+` | Broj artikala u korpi i rezultat pakovanja se poklapaju posle smirivanja, nema potvrđene trke na ovom toku |
+| Odbijena kamera na handheld prikazu (`?mobile=1`) | Prikazuje se poruka o dozvoli, simulator ostaje upotrebljiv, nema neuhvaćenih izuzetaka |
+
+Preostalo i dalje neproverno. Ručni test čitačem ekrana. Produkcioni build za WebGL. Opterećenje preko mreže (testirano na istoj mašini). Produkcioni bundle je 1.99 MB (566 KB gzip), a razdvajanje po rutama (`React.lazy`) i `manualChunks` za `three`, `recharts` i `html5-qrcode` je preporučeno.
 
 ## 5. Pokretanje
 
@@ -106,7 +130,8 @@ npm test                 # engine (49 testova)
 npm run test:server      # API i security (52 testa)
 npm run test:all         # engine i server
 npm run bench            # benchmark pakera
-npm run test:e2e         # Selenium (28 testova)
+npm run test:e2e         # Selenium (37 testova)
+npm run bench:load       # opterećenje API-ja, 10 do 50 istovremenih korisnika
 ```
 
 E2E globalni setup pokreće aplikaciju sam, na portovima 3101 (API) i 5273 (HTTPS) i sa izolovanom bazom, pa ne ometa drugi razvojni server na 3001 i 5173. Putanja do baze i portovi se mogu zadati sa `BOXFIT_DATA_DIR`, `E2E_API_PORT` i `E2E_WEB_PORT`. Selenium Manager sam preuzima Chrome. Pri svakom padu se u `e2e/artifacts` snimaju screenshot i konzola.
@@ -118,7 +143,7 @@ Izmene u aplikaciji potrebne za testiranje: `server/src/app.ts` (izdvojen Expres
 - **Determinizam.** Nema `sleep` poziva. Čekanja su isključivo `WebDriverWait`. Nestabilan test kolizije ID-jeva je pronađen u ponovljenim pokretanjima i zamenjen determinističkim (fiksiran `Date.now`), posle čega je 6 uzastopnih pokretanja prošlo.
 - **Asercije.** Server testovi proveravaju statuse i tela, engine testovi proveravaju invarijante (granice, preseci, težina), a ne samo postojanje.
 - **POM.** Lokatori su u klasama `*Page`. Za elemente koje je trebalo dodati korišćen je `data-testid`, a za ostale vidljivi tekst, što je osetljivo na izmenu natpisa (npr. "Carton Fleet").
-- **Poznata ograničenja.** E2E testovi za mobilni tok koriste Chrome sa lažnom kamerom, pa stvarno skeniranje QR koda nije proveravano. Negativan profil sa blokiranom kamerom je podržan u `createDriver`, ali nema scenarija koji ga koristi. Fokus trap, vraćanje fokusa i čitač ekrana nisu ručno proveravani, a E2E-08 pokriva samo automatska pravila `axe-core`.
+- **Poznata ograničenja.** E2E testovi za mobilni tok koriste Chrome sa lažnom kamerom, pa stvarno skeniranje QR koda nije proveravano. Test tastature pokriva modal za novi SKU, ne i ostale modale. Automatska provera `axe-core` ne zamenjuje ručni test sa čitačem ekrana.
 - **Test `it.fails`.** Ne štiti od pada iz pogrešnog razloga. Pre uklanjanja oznake treba proveriti da test pada zbog tvrdnje, a ne zbog greške u okruženju.
 
 ## 7. Go / No-Go
@@ -130,4 +155,4 @@ Izmene u aplikaciji potrebne za testiranje: `server/src/app.ts` (izdvojen Expres
 | 0 otvorenih P0, Blocker i Critical security nalaza | Nije ispunjen (3 P0 nalaza) |
 | 100% prolaznost fizičkih i PPWR invarijanti, prosek ispod 30 ms | Fizičke invarijante i brzina su ispunjene. PPWR rescue tok nije ispravan |
 | 100% prolaznost kritičnih E2E tokova | Tokovi prolaze osim u mestima gde je defekt potvrđen (rescue, toggle, preset, Član 24) |
-| 0 Critical/Serious WCAG 2.1 AA povreda | Nije ispunjen (critical `button-name`, `select-name`, `label`, serious `color-contrast`) |
+| 0 Critical/Serious WCAG 2.1 AA povreda | Nije ispunjen (critical `button-name`, `select-name`, `label`, serious `color-contrast`, modali bez dijalog semantike) |

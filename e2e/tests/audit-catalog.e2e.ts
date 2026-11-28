@@ -34,6 +34,7 @@ describe('E2E-05 batch fleet audit and CSV upload', () => {
     await nav.open();
     await nav.goToFleetAudit();
     const audit = new FleetAuditPage(driver());
+    await audit.waitInitialAudit();
     await audit.uploadCsv('order_id,sku,quantity\nE2E-1,WHEY-2KG,1\nE2E-1,SHAMP-1L,1\n');
     await audit.waitVisible(audit.testId('nav-audit'));
     await audit.waitForText('E2E-1');
@@ -44,6 +45,7 @@ describe('E2E-05 batch fleet audit and CSV upload', () => {
     await nav.open();
     await nav.goToFleetAudit();
     const audit = new FleetAuditPage(driver());
+    await audit.waitInitialAudit();
     await audit.uploadCsv('order_id,sku,quantity\nX,UNKNOWN,1\n');
     await audit.waitForText('No valid orders');
   });

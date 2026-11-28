@@ -17,7 +17,8 @@
     "test:server": "npm run test --workspace=server",
     "test:e2e": "npm run test --workspace=e2e",
     "test:all": "npm run test && npm run test:server",
-    "bench": "npm run build --workspace=engine && node engine/bench/bench.mjs"
+    "bench": "npm run build --workspace=engine && node engine/bench/bench.mjs",
+    "bench:load": "npm run build --workspace=server && node server/bench/load.mjs"
   },
   "devDependencies": {
     "concurrently": "^9.1.0"

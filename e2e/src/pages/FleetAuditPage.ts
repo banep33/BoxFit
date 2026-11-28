@@ -14,6 +14,10 @@ export class FleetAuditPage extends BasePage {
     return (await this.driver.findElements(By.css('.recharts-wrapper svg'))).length;
   }
 
+  async waitInitialAudit(): Promise<void> {
+    await this.waitVisible(By.css('.recharts-wrapper'));
+  }
+
   async uploadCsv(content: string): Promise<void> {
     const file = path.join(os.tmpdir(), `boxfit-e2e-${Date.now()}.csv`);
     fs.writeFileSync(file, content);
