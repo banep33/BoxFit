@@ -200,14 +200,22 @@ export const BoxViewer3D: React.FC<BoxViewer3DProps> = ({
   }, [items, hoveredItemId]);
 
   const maxDimension = Math.max(box.lengthCm, box.heightCm, box.widthCm);
-  const cameraDistance = maxDimension * 2.2;
+  const isMobile = fov >= 48;
+  const cameraDistance = maxDimension * (isMobile ? 1.05 : 2.0);
 
   return (
-    <div className={`relative w-full h-full bg-slate-950 rounded-xl overflow-hidden border border-slate-800 shadow-inner select-none ${className || 'min-h-[460px]'}`}>
+    <div className={`relative w-full h-full bg-slate-950 rounded-xl overflow-hidden border border-slate-800 shadow-inner select-none ${className || 'min-h-[300px]'}`}>
       {/* 3D Canvas */}
       <Canvas
         key={cameraResetKey}
-        camera={{ position: [cameraDistance * 0.9, cameraDistance * 0.8, cameraDistance * 1.1], fov }}
+        camera={{
+          position: [
+            cameraDistance * (isMobile ? 0.72 : 0.9),
+            cameraDistance * (isMobile ? 0.65 : 0.75),
+            cameraDistance * (isMobile ? 0.85 : 1.05)
+          ],
+          fov: isMobile ? 54 : fov
+        }}
         shadows
         gl={{ antialias: true, alpha: false }}
       >
@@ -227,7 +235,7 @@ export const BoxViewer3D: React.FC<BoxViewer3DProps> = ({
 
         {/* Floor Grid Helper */}
         <gridHelper
-          args={[maxDimension * 3.5, 30, '#1e293b', '#0f172a']}
+          args={[maxDimension * (isMobile ? 1.35 : 1.7), 16, '#1e293b', '#0f172a']}
           position={[0, -0.05, 0]}
         />
 
@@ -236,9 +244,9 @@ export const BoxViewer3D: React.FC<BoxViewer3DProps> = ({
           makeDefault
           enableDamping
           dampingFactor={0.06}
-          minDistance={maxDimension * 0.8}
-          maxDistance={maxDimension * 5}
-          target={[0, box.heightCm * 0.4, 0]}
+          minDistance={maxDimension * 0.3}
+          maxDistance={maxDimension * 3.5}
+          target={[0, box.heightCm * 0.42, 0]}
         />
 
         <group>
@@ -312,8 +320,8 @@ export const BoxViewer3D: React.FC<BoxViewer3DProps> = ({
       )}
 
       {/* Bottom Hint */}
-      <div className="absolute bottom-3 right-4 z-10 pointer-events-none text-[11px] text-slate-400 font-mono bg-slate-900/70 px-2 py-1 rounded backdrop-blur border border-slate-800">
-        Left Click + Drag: Rotate | Scroll: Zoom | Right Click: Pan
+      <div className="absolute bottom-2.5 right-3 z-10 pointer-events-none text-[10px] text-slate-400 font-medium bg-slate-900/80 px-2 py-0.5 rounded-lg backdrop-blur border border-slate-800">
+        {isMobile ? '👆 Rotirajte prstom za 3D' : 'Left Click: Rotate | Scroll: Zoom'}
       </div>
     </div>
   );

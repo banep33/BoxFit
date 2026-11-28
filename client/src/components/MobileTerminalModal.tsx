@@ -158,12 +158,12 @@ export const MobileTerminalModal: React.FC<MobileTerminalModalProps> = ({
         <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
           <button
             onClick={() => {
-              window.open(activeUrl, '_blank');
+              window.open('/slips.html', '_blank');
             }}
-            className="flex items-center gap-1.5 text-xs text-indigo-700 hover:text-indigo-900 font-semibold py-1.5 px-2 rounded-lg hover:bg-indigo-50 transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 text-xs text-indigo-700 hover:text-indigo-900 font-semibold py-1.5 px-2.5 rounded-lg hover:bg-indigo-50 transition-colors cursor-pointer"
           >
             <Printer className="w-3.5 h-3.5" />
-            <span>Otvori u novom tabu</span>
+            <span>Otvori Otpremnice u novom tabu</span>
           </button>
 
           <div className="flex items-center gap-2">

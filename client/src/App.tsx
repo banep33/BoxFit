@@ -121,6 +121,19 @@ export function App() {
     } catch (e) {}
   };
 
+  if (isHandheldMode) {
+    return (
+      <div className="h-[100dvh] w-full bg-slate-950 text-white flex flex-col antialiased overflow-hidden">
+        <HandheldMobileView
+          packResponse={handheldPackRes}
+          orderId={handheldOrderId}
+          onScanNextOrder={handleScanNextHandheldOrder}
+          onExitMobileMode={() => setIsHandheldMode(false)}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 font-sans antialiased">
       {/* Top Navbar */}

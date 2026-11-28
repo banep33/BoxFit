@@ -25,7 +25,8 @@ import {
   RefreshCw,
   FileText,
   Check,
-  QrCode
+  QrCode,
+  Keyboard
 } from 'lucide-react';
 
 interface HandheldMobileViewProps {
@@ -66,6 +67,7 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
   const [hoveredItemId, setHoveredItemId] = useState<string | null>(null);
   const [scanFlash, setScanFlash] = useState<boolean>(false);
   const [isOrderSealed, setIsOrderSealed] = useState<boolean>(false);
+  const [showManualFallback, setShowManualFallback] = useState<boolean>(false);
 
   // Load initial catalog & presets
   useEffect(() => {
@@ -225,8 +227,8 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
 
   return (
     <div
-      className={`min-h-[92vh] max-w-md mx-auto bg-slate-950 text-white rounded-3xl overflow-hidden shadow-2xl border-4 transition-all duration-200 flex flex-col ${
-        scanFlash ? 'border-emerald-400 scale-[0.99]' : 'border-slate-800'
+      className={`h-[100dvh] max-h-[100dvh] w-full max-w-md mx-auto bg-slate-950 text-white overflow-hidden shadow-2xl transition-all duration-200 flex flex-col justify-between ${
+        scanFlash ? 'ring-4 ring-emerald-400 ring-inset' : ''
       }`}
     >
       {/* Handheld Header Bar */}
@@ -319,37 +321,43 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
               )}
             </div>
 
-            {/* Quick Demo Barcodes Section (Guaranteed Hackathon Backup) */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs font-bold text-slate-400 px-1">
-                <span className="uppercase tracking-wider text-[10px]">Ili izaberi test otpremnicu:</span>
-                <span className="text-[10px] text-indigo-400">Brzi simulator</span>
-              </div>
+            {/* Professional WMS Manual Fallback (Collapsible for Clean Presentation) */}
+            <div className="space-y-2 pt-1 border-t border-slate-900">
+              <button
+                type="button"
+                onClick={() => setShowManualFallback(prev => !prev)}
+                className="w-full py-1.5 px-2 rounded-lg bg-slate-900/60 hover:bg-slate-800 text-slate-400 hover:text-slate-200 text-[11px] font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer border border-slate-800/60"
+              >
+                <Keyboard className="w-3.5 h-3.5 text-indigo-400" />
+                <span>{showManualFallback ? 'Sakrij ručni unos' : 'Ručni unos barkoda (Fallback za oštećen kod)'}</span>
+              </button>
 
-              <div className="space-y-1.5">
-                {presets.map(pres => (
-                  <button
-                    key={pres.id}
-                    onClick={() => handleSelectDemoPreset(pres)}
-                    className="w-full p-2.5 rounded-xl bg-slate-900 hover:bg-slate-850 active:bg-slate-800 border border-slate-800 hover:border-slate-700 text-left transition-all flex items-center justify-between group cursor-pointer"
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="w-7 h-7 rounded-lg bg-slate-800 group-hover:bg-indigo-600/30 text-indigo-400 flex items-center justify-center shrink-0">
-                        <Barcode className="w-4 h-4" />
-                      </div>
-                      <div className="min-w-0">
-                        <div className="text-xs font-bold text-white truncate">
-                          {pres.name}
+              {showManualFallback && (
+                <div className="space-y-1.5 animate-in fade-in slide-in-from-top-1 duration-150">
+                  {presets.map(pres => (
+                    <button
+                      key={pres.id}
+                      onClick={() => handleSelectDemoPreset(pres)}
+                      className="w-full p-2.5 rounded-xl bg-slate-900 hover:bg-slate-850 active:bg-slate-800 border border-slate-800 hover:border-slate-700 text-left transition-all flex items-center justify-between group cursor-pointer"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="w-7 h-7 rounded-lg bg-slate-800 group-hover:bg-indigo-600/30 text-indigo-400 flex items-center justify-center shrink-0">
+                          <Barcode className="w-4 h-4" />
                         </div>
-                        <div className="text-[10px] text-slate-400 font-mono">
-                          {pres.items.length} stavki • {pres.badge}
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold text-white truncate">
+                            {pres.name}
+                          </div>
+                          <div className="text-[10px] text-slate-400 font-mono">
+                            {pres.items.length} stavki • {pres.badge}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                    <ArrowRight className="w-4 h-4 text-slate-500 group-hover:text-indigo-400 group-hover:translate-x-0.5 transition-all shrink-0" />
-                  </button>
-                ))}
-              </div>
+                      <ArrowRight className="w-4 h-4 text-slate-500 group-hover:text-indigo-400 group-hover:translate-x-0.5 transition-all shrink-0" />
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
 
@@ -512,8 +520,8 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
             )}
           </div>
 
-          {/* 3D Touch Canvas: Fills the entire central area with high FOV */}
-          <div className="relative flex-1 w-full bg-slate-950 min-h-[380px] overflow-hidden">
+          {/* 3D Touch Canvas: Fills the available central area dynamically */}
+          <div className="relative flex-1 min-h-[200px] w-full bg-slate-950 overflow-hidden">
             <BoxViewer3D
               box={currentBox.box}
               items={currentBox.items}
@@ -522,12 +530,12 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
               isWireframe={isWireframe}
               hoveredItemId={hoveredItemId}
               onHoverItem={setHoveredItemId}
-              className="min-h-[380px]"
+              className="w-full h-full min-h-[200px]"
               fov={52}
             />
 
             {/* Quick Floating Toggles */}
-            <div className="absolute top-3 right-3 z-10 flex flex-col gap-1.5">
+            <div className="absolute top-2.5 right-2.5 z-10 flex flex-col gap-1.5">
               <button
                 onClick={() => setIsExploded(prev => !prev)}
                 className={`p-2 rounded-xl text-xs font-semibold backdrop-blur border transition-all cursor-pointer ${
@@ -535,7 +543,7 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
                     ? 'bg-indigo-600 border-indigo-400 text-white'
                     : 'bg-slate-900/80 border-slate-700 text-slate-300'
                 }`}
-                title="Toggle Exploded Layers"
+                title="Eksplodirani prikaz"
               >
                 <Layers className="w-4 h-4" />
               </button>
@@ -544,17 +552,17 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
 
           {/* Current Step Instruction for Picker */}
           {currentItem && (
-            <div className="p-3 bg-slate-900 border-t border-slate-800 space-y-2">
+            <div className="p-2.5 bg-slate-900 border-t border-slate-800 space-y-1.5 shrink-0">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-bold text-indigo-400 uppercase tracking-wider text-[11px]">
+                <span className="font-bold text-indigo-400 uppercase tracking-wider text-[10px]">
                   Korak {visibleStep} od {totalSteps}
                 </span>
-                <span className="text-slate-400 text-[11px] font-mono">
-                  Visina slaganja y={currentItem.y} cm
+                <span className="text-slate-400 text-[10px] font-mono">
+                  Visina: y={currentItem.y} cm
                 </span>
               </div>
 
-              <div className="flex items-center gap-2.5 p-2 rounded-xl bg-slate-950 border border-slate-800">
+              <div className="flex items-center gap-2 p-1.5 rounded-xl bg-slate-950 border border-slate-800">
                 <span
                   className="w-3.5 h-3.5 rounded-full shrink-0 border border-white/20"
                   style={{ backgroundColor: currentItem.color }}
@@ -563,8 +571,8 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
                   <div className="font-bold text-xs text-white truncate">
                     {currentItem.name}
                   </div>
-                  <div className="text-[10px] text-slate-400 font-mono">
-                    {currentItem.sku} • {currentItem.dx}×{currentItem.dz}×{currentItem.dy}cm • {currentItem.weightKg}kg
+                  <div className="text-[10px] text-slate-400 font-mono truncate">
+                    {currentItem.sku} • {currentItem.dx}×{currentItem.dz}×{currentItem.dy}cm
                   </div>
                 </div>
                 {currentItem.fragile && (
@@ -584,56 +592,68 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
                 <button
                   onClick={() => setVisibleStep(prev => Math.max(1, prev - 1))}
                   disabled={visibleStep <= 1}
-                  className="py-1.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-xs font-semibold text-slate-200 transition-colors flex items-center justify-center gap-1 cursor-pointer"
+                  className="py-1 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-xs font-semibold text-slate-200 transition-colors flex items-center justify-center gap-1 cursor-pointer"
                 >
-                  <ChevronLeft className="w-4 h-4" /> Prethodni
+                  <ChevronLeft className="w-3.5 h-3.5" /> Prethodni
                 </button>
                 <button
                   onClick={() => setVisibleStep(prev => Math.min(totalSteps, prev + 1))}
                   disabled={visibleStep >= totalSteps}
-                  className="py-1.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white text-xs font-bold transition-colors flex items-center justify-center gap-1 shadow-sm cursor-pointer"
+                  className="py-1 px-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white text-xs font-bold transition-colors flex items-center justify-center gap-1 shadow-sm cursor-pointer"
                 >
-                  Sledeći Artikal <ChevronRight className="w-4 h-4" />
+                  Sledeći Artikal <ChevronRight className="w-3.5 h-3.5" />
                 </button>
               </div>
             </div>
           )}
 
-          {/* Bottom Complete & Next Scan Buttons */}
-          <div className="p-3 bg-slate-950 border-t border-slate-800/80 space-y-2">
+          {/* Bottom Complete & Next Scan Buttons (iOS Toolbar Clearance) */}
+          <div className="p-3 bg-slate-950 border-t border-slate-800/80 space-y-2 pb-7 sm:pb-3 shrink-0">
             {isOrderSealed ? (
-              <div className="p-2.5 rounded-xl bg-emerald-950/80 border border-emerald-500/50 text-center space-y-1 animate-in zoom-in-95 duration-200">
-                <div className="text-xs font-bold text-emerald-300 flex items-center justify-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                  <span>Paket Spakovan & Zapečaćen!</span>
+              <div className="space-y-2 animate-in zoom-in-95 duration-200">
+                <div className="p-2 rounded-xl bg-emerald-950/80 border border-emerald-500/50 text-center space-y-0.5">
+                  <div className="text-xs font-bold text-emerald-300 flex items-center justify-center gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                    <span>Paket Spakovan & Zapečaćen!</span>
+                  </div>
+                  <div className="text-[10px] text-emerald-200/80">
+                    Transportna nalepnica je odštampana. Spreman za utovar.
+                  </div>
                 </div>
-                <div className="text-[10px] text-emerald-200/80">
-                  Transportna nalepnica je odštampana. Spreman za utovar.
-                </div>
+                <button
+                  onClick={() => {
+                    setStage('scan');
+                    setIsOrderSealed(false);
+                  }}
+                  className="w-full py-2.5 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] text-slate-950 font-black text-xs uppercase tracking-wider shadow-md transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Camera className="w-4 h-4" />
+                  <span>[BEEP] Skeniraj Sledeću Otpremnicu</span>
+                </button>
               </div>
             ) : (
-              <button
-                onClick={() => {
-                  playScannerBeep();
-                  setIsOrderSealed(true);
-                }}
-                className="w-full py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-1.5 cursor-pointer"
-              >
-                <CheckCircle2 className="w-4 h-4 text-indigo-200" />
-                <span>✅ Potvrdi: Spakovano po 3D Uputstvu</span>
-              </button>
+              <div className="space-y-1.5">
+                <button
+                  onClick={() => {
+                    playScannerBeep();
+                    setIsOrderSealed(true);
+                  }}
+                  className="w-full py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <CheckCircle2 className="w-4 h-4 text-indigo-200" />
+                  <span>✅ Potvrdi: Spakovano po 3D Uputstvu</span>
+                </button>
+                <button
+                  onClick={() => {
+                    setStage('scan');
+                    setIsOrderSealed(false);
+                  }}
+                  className="w-full text-center text-[10px] text-slate-400 hover:text-slate-200 py-0.5 cursor-pointer"
+                >
+                  ← Prekini ili skeniraj novu otpremnicu
+                </button>
+              </div>
             )}
-
-            <button
-              onClick={() => {
-                setStage('scan');
-                setIsOrderSealed(false);
-              }}
-              className="w-full py-2.5 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] text-slate-950 font-black text-xs uppercase tracking-wider shadow-md transition-all flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              <Camera className="w-4 h-4" />
-              <span>[BEEP] Skeniraj Sledeću Otpremnicu</span>
-            </button>
           </div>
         </div>
       )}

@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Magacinske Otpremnice za Skeniranje • BoxFit 3D</title>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+    body {
+      background-color: #f1f5f9;
+      color: #0f172a;
+      padding: 24px;
+    }
+    .header-bar {
+      max-width: 900px;
+      margin: 0 auto 24px auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: white;
+      padding: 16px 24px;
+      border-radius: 16px;
+      box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+      border: 1px solid #e2e8f0;
+    }
+    .header-title h1 {
+      font-size: 18px;
+      font-weight: 800;
+      color: #1e1b4b;
+    }
+    .header-title p {
+      font-size: 12px;
+      color: #64748b;
+      margin-top: 2px;
+    }
+    .btn-print {
+      background: #4f46e5;
+      color: white;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-print:hover {
+      background: #4338ca;
+    }
+    .slips-grid {
+      max-width: 900px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+    @media (max-width: 768px) {
+      .slips-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    .slip-card {
+      background: white;
+      border-radius: 16px;
+      border: 2px dashed #cbd5e1;
+      padding: 24px;
+      position: relative;
+      box-shadow: 0 10px 15px -3px rgba(0,0,0,0.04);
+    }
+    .slip-badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 12px;
+    }
+    .badge-pass {
+      background: #dcfce7;
+      color: #15803d;
+      border: 1px solid #bbf7d0;
+    }
+    .badge-fail {
+      background: #ffe4e6;
+      color: #be123c;
+      border: 1px solid #fecdd3;
+    }
+    .order-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 16px;
+      border-bottom: 1px solid #f1f5f9;
+      padding-bottom: 12px;
+    }
+    .order-id {
+      font-size: 20px;
+      font-weight: 900;
+      font-family: monospace;
+      color: #0f172a;
+    }
+    .order-meta {
+      font-size: 11px;
+      color: #64748b;
+      margin-top: 2px;
+    }
+    .qr-container {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background: #f8fafc;
+      padding: 14px;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+      margin-bottom: 18px;
+    }
+    .qr-container canvas {
+      border-radius: 8px;
+      background: white;
+      padding: 4px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+    .qr-instruction {
+      font-size: 12px;
+      font-weight: 700;
+      color: #334155;
+      line-height: 1.4;
+    }
+    .qr-instruction span {
+      display: block;
+      font-size: 11px;
+      font-weight: 500;
+      color: #64748b;
+      margin-top: 4px;
+    }
+    .items-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+      margin-bottom: 18px;
+    }
+    .items-table th {
+      text-align: left;
+      padding: 6px 8px;
+      background: #f8fafc;
+      color: #475569;
+      font-weight: 700;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .items-table td {
+      padding: 8px;
+      border-bottom: 1px solid #f1f5f9;
+      color: #1e293b;
+    }
+    .qty-pill {
+      font-weight: 700;
+      background: #e0e7ff;
+      color: #3730a3;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: monospace;
+    }
+    .summary-box {
+      border-top: 2px solid #0f172a;
+      padding-top: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .summary-box .box-target {
+      font-size: 13px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+    .summary-box .ppwr-status {
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .barcode-svg {
+      margin-top: 16px;
+      text-align: center;
+      padding-top: 10px;
+      border-top: 1px dashed #e2e8f0;
+    }
+    .fake-barcode {
+      display: inline-block;
+      height: 38px;
+      letter-spacing: 3px;
+      font-family: 'Libre Barcode 39', monospace, sans-serif;
+      font-size: 26px;
+      color: #0f172a;
+    }
+    @media print {
+      body {
+        background: white;
+        padding: 0;
+      }
+      .header-bar {
+        display: none;
+      }
+      .slip-card {
+        box-shadow: none;
+        break-inside: avoid;
+        page-break-inside: avoid;
+        border: 2px solid #0f172a;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header-bar">
+    <div class="header-title">
+      <h1>📦 BoxFit 3D • Otpremnice za Skeniranje (Live Demo)</h1>
+      <p>Uperite kameru telefona u QR kod da biste demonstrirali proces pakovanja uživo sudijama.</p>
+    </div>
+    <button class="btn-print" onclick="window.print()">
+      🖨️ Odštampaj na papir (A4)
+    </button>
+  </div>
+
+  <div class="slips-grid">
+    <!-- SLIP 1: PASS SCENARIO -->
+    <div class="slip-card">
+      <span class="slip-badge badge-pass">✔ EU PPWR Compliant (Pass)</span>
+      
+      <div class="order-title">
+        <div>
+          <div class="order-id">ORD-2026-0042</div>
+          <div class="order-meta">Kupac: Marko Jovanović • Courier: EU-Express</div>
+        </div>
+        <div style="text-align: right;">
+          <div style="font-size: 11px; font-weight: 700; color: #15803d;">Prazan prostor &lt; 50%</div>
+          <div style="font-size: 10px; color: #64748b;">Standardna kutija dostupna</div>
+        </div>
+      </div>
+
+      <div class="qr-container">
+        <canvas id="qr-pass"></canvas>
+        <div class="qr-instruction">
+          📱 Skenirajte kamerom telefona
+          <span>Automatski otvara manifest artikala i predlaže optimalnu BOX-M kutiju.</span>
+        </div>
+      </div>
+
+      <table class="items-table">
+        <thead>
+          <tr>
+            <th>Artikal</th>
+            <th>Dimenzije (DxŠxV)</th>
+            <th style="text-align: right;">Količina</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Wireless Noise-Cancelling Headphones</strong></td>
+            <td>8 × 20 × 18 cm</td>
+            <td style="text-align: right;"><span class="qty-pill">×1</span></td>
+          </tr>
+          <tr>
+            <td><strong>Portable Bluetooth Speaker</strong></td>
+            <td>30 × 30 × 4 cm</td>
+            <td style="text-align: right;"><span class="qty-pill">×1</span></td>
+          </tr>
+          <tr>
+            <td><strong>Aluminium Laptop Stand</strong></td>
+            <td>14 × 4 × 9 cm</td>
+            <td style="text-align: right;"><span class="qty-pill">×2</span></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="summary-box">
+        <div>
+          <div style="font-size: 10px; color: #64748b;">Preporučena ambalaža:</div>
+          <div class="box-target">📦 BOX-M (30×22×16 cm)</div>
+        </div>
+        <div style="text-align: right;">
+          <div style="font-size: 10px; color: #64748b;">EU Regulativa:</div>
+          <div class="ppwr-status" style="color: #15803d;">✔ ZADOVOLJAVA (Void 38.2%)</div>
+        </div>
+      </div>
+
+      <div class="barcode-svg">
+        <div class="fake-barcode">||||| |||| || ||||| |||| |||||</div>
+        <div style="font-size: 10px; font-family: monospace; color: #64748b;">*ORD-2026-0042*</div>
+      </div>
+    </div>
+
+    <!-- SLIP 2: VIOLATION SCENARIO -->
+    <div class="slip-card">
+      <span class="slip-badge badge-fail">⚠ EU PPWR Prekoračenje (Void &gt; 50%)</span>
+      
+      <div class="order-title">
+        <div>
+          <div class="order-id">ORD-2026-9041</div>
+          <div class="order-meta">Kupac: TechPro d.o.o. • Courier: EU-Express</div>
+        </div>
+        <div style="text-align: right;">
+          <div style="font-size: 11px; font-weight: 700; color: #be123c;">Prazan prostor 73.8%</div>
+          <div style="font-size: 10px; color: #64748b;">Nema odgovarajuće kutije</div>
+        </div>
+      </div>
+
+      <div class="qr-container">
+        <canvas id="qr-fail"></canvas>
+        <div class="qr-instruction">
+          📱 Skenirajte kamerom telefona
+          <span>Pokreće alarm za prekoračenje praznog prostora i nudi pravnu opciju Član 24.</span>
+        </div>
+      </div>
+
+      <table class="items-table">
+        <thead>
+          <tr>
+            <th>Artikal</th>
+            <th>Dimenzije (DxŠxV)</th>
+            <th style="text-align: right;">Količina</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Mechanical Gaming Keyboard</strong></td>
+            <td>45 × 16 × 5 cm</td>
+            <td style="text-align: right;"><span class="qty-pill">×1</span></td>
+          </tr>
+          <tr>
+            <td><strong>Ergonomic Wireless Mouse</strong></td>
+            <td>12 × 8 × 6 cm</td>
+            <td style="text-align: right;"><span class="qty-pill">×1</span></td>
+          </tr>
+          <tr>
+            <td><strong>Artisan Ceramic Mug <span style="color:#d97706;font-size:9px;">[FRAGILE]</span></strong></td>
+            <td>11 × 11 × 11 cm</td>
+            <td style="text-align: right;"><span class="qty-pill">×1</span></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="summary-box">
+        <div>
+          <div style="font-size: 10px; color: #64748b;">Najmanja postojeća kutija:</div>
+          <div class="box-target" style="color: #be123c;">📦 BOX-L (44×34×26 cm)</div>
+        </div>
+        <div style="text-align: right;">
+          <div style="font-size: 10px; color: #64748b;">EU Regulativa:</div>
+          <div class="ppwr-status" style="color: #be123c;">❌ VIOLATION (73.8% &gt; 50%)</div>
+        </div>
+      </div>
+
+      <div class="barcode-svg">
+        <div class="fake-barcode">||| ||||| || |||| |||||| ||||</div>
+        <div style="font-size: 10px; font-family: monospace; color: #64748b;">*ORD-2026-9041*</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Generate QR codes using current hostname/IP so it works over WiFi hotspot
+    const origin = window.location.origin;
+    
+    // Pass Scenario: preset-electronics / ORD-2026-0042
+    const passUrl = `${origin}/?mobile=1&orderId=ORD-2026-0042&preset=preset-electronics`;
+    QRCode.toCanvas(document.getElementById('qr-pass'), passUrl, {
+      width: 100,
+      margin: 1,
+      color: { dark: '#064e3b', light: '#ffffff' }
+    });
+
+    // Fail Scenario: preset-bulky / ORD-2026-9041
+    const failUrl = `${origin}/?mobile=1&orderId=ORD-2026-9041&preset=preset-bulky`;
+    QRCode.toCanvas(document.getElementById('qr-fail'), failUrl, {
+      width: 100,
+      margin: 1,
+      color: { dark: '#881337', light: '#ffffff' }
+    });
+  </script>
+</body>
+</html>
