@@ -8,7 +8,7 @@ import {
   PlacedItem,
   Product
 } from '@boxfit/shared';
-import { fetchCatalog, fetchPresets, packOrderApi, createBox } from '../api/client.js';
+import { fetchCatalog, fetchPresets, packOrderApi, createBox, logIdealBox } from '../api/client.js';
 import { PackKpiBar } from '../components/PackKpiBar.js';
 import { ComparisonCard } from '../components/ComparisonCard.js';
 import { BoxViewer3D } from '../components/BoxViewer3D.js';
@@ -256,10 +256,33 @@ export const PackStationPage: React.FC<PackStationPageProps> = ({
     }
   };
 
-  const handleLogException = () => {
+  const handleLogException = async () => {
     const excId = `PPWR-EXC-2026-${Math.floor(1000 + Math.random() * 9000)}`;
     setPpwrExceptionLogged(excId);
     playScannerBeep();
+
+    if (packResponse && packResponse.optimized.boxes[0]) {
+      const box = packResponse.optimized.boxes[0];
+      const rescue = packResponse.ppwrRescueCandidate;
+      const idealL = rescue?.suggestedBox.lengthCm || box.box.lengthCm;
+      const idealW = rescue?.suggestedBox.widthCm || box.box.widthCm;
+      const idealH = rescue?.suggestedBox.heightCm || box.box.heightCm;
+      const savings = rescue?.projectedSavingsEur || 3.50;
+
+      try {
+        await logIdealBox({
+          orderId: scannedOrderId || 'ORD-2026-9041',
+          usedBoxCode: box.box.code,
+          voidSpacePct: box.emptySpacePct,
+          idealLengthCm: idealL,
+          idealWidthCm: idealW,
+          idealHeightCm: idealH,
+          potentialSavingsEur: savings
+        });
+      } catch (err) {
+        console.warn('Procurement logging error:', err);
+      }
+    }
   };
 
   const currentBox = packResponse?.optimized.boxes[selectedBoxIndex];

@@ -8,7 +8,10 @@ import {
   getAllBoxes,
   getAllCarriers,
   getAllProducts,
-  getSampleCsvFilePath
+  getSampleCsvFilePath,
+  insertProcurementLog,
+  getAllProcurementLogs,
+  ProcurementLog
 } from '../db.js';
 
 const router = Router();
@@ -119,6 +122,49 @@ router.get('/sample-csv', async (req, res, next) => {
       return res.status(404).json({ error: 'Sample CSV not found' });
     }
     res.download(filePath, 'sampleOrders.csv');
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/audit/log-ideal-box (Logged from Handheld Terminal when Article 24 / PPWR violation occurs)
+router.post('/log-ideal-box', async (req, res, next) => {
+  try {
+    const {
+      orderId,
+      usedBoxCode,
+      voidSpacePct,
+      idealLengthCm,
+      idealWidthCm,
+      idealHeightCm,
+      potentialSavingsEur
+    } = req.body;
+
+    const log: ProcurementLog = {
+      id: `proc-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+      orderId: orderId || 'ORD-2026-UNKNOWN',
+      timestamp: new Date().toISOString(),
+      usedBoxCode: usedBoxCode || 'BOX-L',
+      voidSpacePct: Number(voidSpacePct) || 75,
+      idealLengthCm: Number(idealLengthCm) || 38,
+      idealWidthCm: Number(idealWidthCm) || 34,
+      idealHeightCm: Number(idealHeightCm) || 14,
+      potentialSavingsEur: Number(potentialSavingsEur) || 3.8,
+      status: 'pending_procurement'
+    };
+
+    await insertProcurementLog(log);
+    res.json({ success: true, log });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /api/audit/procurement-logs
+router.get('/procurement-logs', async (req, res, next) => {
+  try {
+    const logs = await getAllProcurementLogs();
+    res.json(logs);
   } catch (err) {
     next(err);
   }

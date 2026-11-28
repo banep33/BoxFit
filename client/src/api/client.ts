@@ -126,3 +126,40 @@ export async function runBatchAudit(carrierId: string, csvFile?: File): Promise<
     return res.json();
   }
 }
+
+export interface ProcurementLogItem {
+  id: string;
+  orderId: string;
+  timestamp: string;
+  usedBoxCode: string;
+  voidSpacePct: number;
+  idealLengthCm: number;
+  idealWidthCm: number;
+  idealHeightCm: number;
+  potentialSavingsEur: number;
+  status: string;
+}
+
+export async function logIdealBox(payload: {
+  orderId: string;
+  usedBoxCode: string;
+  voidSpacePct: number;
+  idealLengthCm: number;
+  idealWidthCm: number;
+  idealHeightCm: number;
+  potentialSavingsEur: number;
+}): Promise<{ success: boolean; log: ProcurementLogItem }> {
+  const res = await fetch(`${API_BASE}/audit/log-ideal-box`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  if (!res.ok) throw new Error('Failed to log ideal box request');
+  return res.json();
+}
+
+export async function fetchProcurementLogs(): Promise<ProcurementLogItem[]> {
+  const res = await fetch(`${API_BASE}/audit/procurement-logs`);
+  if (!res.ok) return [];
+  return res.json();
+}

@@ -7,7 +7,9 @@ import {
 import {
   fetchCatalog,
   runBatchAudit,
-  createBox
+  createBox,
+  fetchProcurementLogs,
+  ProcurementLogItem
 } from '../api/client.js';
 import {
   BarChart,
@@ -35,7 +37,8 @@ import {
   Truck,
   ArrowRight,
   RefreshCw,
-  Info
+  Info,
+  ClipboardList
 } from 'lucide-react';
 
 interface FleetAuditPageProps {
@@ -54,14 +57,29 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
 
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [filterPpwrOnly, setFilterPpwrOnly] = useState<boolean>(false);
+  const [procurementLogs, setProcurementLogs] = useState<ProcurementLogItem[]>([]);
+  const [isLoadingLogs, setIsLoadingLogs] = useState<boolean>(false);
+
+  const loadProcurementLogs = async () => {
+    try {
+      setIsLoadingLogs(true);
+      const logs = await fetchProcurementLogs();
+      setProcurementLogs(logs);
+    } catch (e) {
+      console.warn('Failed to load procurement logs:', e);
+    } finally {
+      setIsLoadingLogs(false);
+    }
+  };
 
   // Load initial carriers and run demo audit on mount
   useEffect(() => {
     async function init() {
       try {
         setIsLoading(true);
-        const cat = await fetchCatalog();
+        const [cat, logs] = await Promise.all([fetchCatalog(), fetchProcurementLogs().catch(() => [])]);
         setCarriers(cat.carriers);
+        setProcurementLogs(logs);
         const initialCarrier = cat.carriers[0]?.id || 'eu-express';
         setSelectedCarrierId(initialCarrier);
 
@@ -75,6 +93,35 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
     }
     init();
   }, []);
+
+  const handleAddProcurementBox = async (log: ProcurementLogItem) => {
+    try {
+      setIsAddingBox(true);
+      const boxCode = `BOX-${log.idealLengthCm}X${log.idealWidthCm}X${log.idealHeightCm}`;
+      const surfaceAreaCm2 = 2 * (log.idealLengthCm * log.idealWidthCm + log.idealLengthCm * log.idealHeightCm + log.idealWidthCm * log.idealHeightCm);
+      const boxCostEur = Number(Math.max(0.35, surfaceAreaCm2 * 0.000215).toFixed(2));
+      const cardboardWeightKg = Number(Math.max(0.12, surfaceAreaCm2 * 0.000082).toFixed(2));
+
+      await createBox({
+        code: boxCode,
+        name: `Kutija ${log.idealLengthCm}×${log.idealWidthCm}×${log.idealHeightCm} cm`,
+        lengthCm: log.idealLengthCm,
+        widthCm: log.idealWidthCm,
+        heightCm: log.idealHeightCm,
+        maxWeightKg: 15,
+        boxCostEur,
+        cardboardWeightKg,
+        active: true
+      });
+      setBoxAddedMessage(`Kutija "${boxCode}" uspešno dodata u aktivni katalog na osnovu zabeleženog incidenta ${log.orderId}!`);
+      await handleRunAudit(selectedCarrierId);
+      await loadProcurementLogs();
+    } catch (err: any) {
+      setError(err.message || 'Neuspešno dodavanje kutije');
+    } finally {
+      setIsAddingBox(false);
+    }
+  };
 
   const handleRunAudit = async (carrierId: string, file?: File) => {
     try {
@@ -406,6 +453,97 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
                 </ResponsiveContainer>
               </div>
             </div>
+          </div>
+
+          {/* Field Procurement Requests / Article 24 Exception Logs */}
+          <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+              <div className="flex items-center gap-2">
+                <div className="w-7 h-7 rounded-lg bg-amber-100 border border-amber-200 flex items-center justify-center text-amber-700">
+                  <ClipboardList className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800">
+                    Zahtevi za Novim Ambalažama sa Terena (Član 24 PPWR)
+                  </h3>
+                  <p className="text-[11px] text-slate-500">
+                    Evidentirana prekoračenja praznog prostora (&gt;50%) sa mobilnih i radnih stanica.
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">
+                  {procurementLogs.length} naloga u bazi
+                </span>
+                <button
+                  onClick={loadProcurementLogs}
+                  className="p-1 rounded text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
+                  title="Osveži zahteve"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${isLoadingLogs ? 'animate-spin' : ''}`} />
+                </button>
+              </div>
+            </div>
+
+            {procurementLogs.length === 0 ? (
+              <div className="p-3 text-center text-xs text-slate-400 bg-slate-50 rounded-lg">
+                Trenutno nema zabeleženih prekoračenja praznog prostora sa terena. Sva dosadašnja pakovanja su u okviru EU PPWR normi.
+              </div>
+            ) : (
+              <div className="overflow-x-auto max-h-[260px] overflow-y-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200 sticky top-0">
+                    <tr>
+                      <th className="py-2 px-3">Vreme & Otpremnica</th>
+                      <th className="py-2 px-3">Korišćena Kutija</th>
+                      <th className="py-2 px-3">Prazan Prostor</th>
+                      <th className="py-2 px-3">Preporučena Nova Dimenzija</th>
+                      <th className="py-2 px-3">Status</th>
+                      <th className="py-2 px-3 text-right">Nabavka Akcija</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {procurementLogs.map(log => (
+                      <tr key={log.id} className="hover:bg-slate-50/80 transition-colors">
+                        <td className="py-2 px-3">
+                          <div className="font-mono font-bold text-slate-900">{log.orderId}</div>
+                          <div className="text-[10px] text-slate-400">
+                            {new Date(log.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} • {new Date(log.timestamp).toLocaleDateString()}
+                          </div>
+                        </td>
+                        <td className="py-2 px-3 font-mono font-semibold text-slate-700">
+                          {log.usedBoxCode}
+                        </td>
+                        <td className="py-2 px-3 font-bold text-rose-600">
+                          {log.voidSpacePct}% void
+                        </td>
+                        <td className="py-2 px-3">
+                          <span className="font-mono font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded text-[11px]">
+                            {log.idealLengthCm} × {log.idealWidthCm} × {log.idealHeightCm} cm
+                          </span>
+                        </td>
+                        <td className="py-2 px-3">
+                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200">
+                            Član 24 Izuzetak
+                          </span>
+                        </td>
+                        <td className="py-2 px-3 text-right">
+                          <button
+                            onClick={() => handleAddProcurementBox(log)}
+                            disabled={isAddingBox}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] transition-colors shadow-sm cursor-pointer"
+                            title="Uvrsti ovu dimenziju u aktivni magacinski katalog"
+                          >
+                            <PlusCircle className="w-3 h-3" />
+                            Dodaj u Flotu
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
 
           {/* Interactive Audited Orders Table */}

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { BoxViewer3D } from './BoxViewer3D.js';
 import { BoxType, CarrierTariff, DemoPreset, OrderItemInput, PackResponse, PlacedItem, Product } from '@boxfit/shared';
-import { fetchCatalog, fetchPresets, packOrderApi } from '../api/client.js';
+import { fetchCatalog, fetchPresets, packOrderApi, logIdealBox } from '../api/client.js';
 import { playScannerBeep } from '../utils/beep.js';
 import { Html5Qrcode } from 'html5-qrcode';
 import {
@@ -21,12 +21,18 @@ import {
   Monitor,
   Package,
   ShieldCheck,
+  ShieldAlert,
   Scale,
   RefreshCw,
   FileText,
   Check,
   QrCode,
-  Keyboard
+  Keyboard,
+  MapPin,
+  ClipboardList,
+  Eye,
+  EyeOff,
+  CheckSquare
 } from 'lucide-react';
 
 interface HandheldMobileViewProps {
@@ -37,6 +43,19 @@ interface HandheldMobileViewProps {
 }
 
 type MobileStage = 'scan' | 'manifest' | 'pack';
+
+const BOX_SHELVES: Record<string, string> = {
+  'BOX-XS': 'Polica A-1',
+  'BOX-S': 'Polica A-2',
+  'BOX-M': 'Polica B-1',
+  'BOX-FLAT': 'Polica B-2',
+  'BOX-L': 'Polica C-1',
+  'BOX-XL': 'Polica C-2'
+};
+
+function getBoxShelf(boxCode: string): string {
+  return BOX_SHELVES[boxCode] || 'Polica A-2';
+}
 
 export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
   packResponse: initialPackResponse = null,
@@ -72,7 +91,7 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
   const [packResult, setPackResult] = useState<PackResponse | null>(initialPackResponse);
   const [isPacking, setIsPacking] = useState<boolean>(false);
 
-  // 3D Viewport Controls
+  // 3D & Guidance Controls
   const [visibleStep, setVisibleStep] = useState<number>(1);
   const [isExploded, setIsExploded] = useState<boolean>(false);
   const [isWireframe, setIsWireframe] = useState<boolean>(false);
@@ -80,6 +99,9 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
   const [scanFlash, setScanFlash] = useState<boolean>(false);
   const [isOrderSealed, setIsOrderSealed] = useState<boolean>(false);
   const [showManualFallback, setShowManualFallback] = useState<boolean>(false);
+  const [show3dOptional, setShow3dOptional] = useState<boolean>(false);
+  const [isProcurementLogged, setIsProcurementLogged] = useState<boolean>(false);
+  const [procurementLogMsg, setProcurementLogMsg] = useState<string | null>(null);
 
   // Load initial catalog & presets
   useEffect(() => {
@@ -103,7 +125,6 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
           if (orderParam) setCurrentOrderId(orderParam);
           if (chosenItems.length > 0) {
             setScannedItems(chosenItems);
-            // Start at manifest screen so user can confirm
             setStage('manifest');
             playScannerBeep();
           }
@@ -113,7 +134,7 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
     loadData();
   }, []);
 
-  // Camera scanner lifecycle
+  // Optimized Real-Time Camera Scanner with Native BarcodeDetector & Dynamic QR Box
   useEffect(() => {
     let qrScanner: Html5Qrcode | null = null;
     let isCancelled = false;
@@ -125,15 +146,23 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
         if (!domEl) return;
 
         try {
-          qrScanner = new Html5Qrcode('mobile-camera-reader');
+          qrScanner = new Html5Qrcode('mobile-camera-reader', {
+            experimentalFeatures: {
+              useBarCodeDetectorIfSupported: true
+            },
+            verbose: false
+          });
           scannerRef.current = qrScanner;
 
           qrScanner
             .start(
               { facingMode: 'environment' },
               {
-                fps: 15,
-                qrbox: { width: 240, height: 240 },
+                fps: 20,
+                qrbox: (viewfinderWidth, viewfinderHeight) => {
+                  const edge = Math.floor(Math.min(viewfinderWidth, viewfinderHeight) * 0.85);
+                  return { width: edge, height: edge };
+                },
                 aspectRatio: 1.0
               },
               (decodedText) => {
@@ -149,7 +178,7 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
         } catch (e) {
           setIsCameraActive(false);
         }
-      }, 150);
+      }, 100);
 
       return () => {
         isCancelled = true;
@@ -180,12 +209,11 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
     }
 
     try {
-      // Test and request camera permission prompt directly from browser
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
       stream.getTracks().forEach(t => t.stop());
       setIsCameraActive(true);
     } catch (err: any) {
-      setCameraError('Pristup kameri je odbijen. Dozvolite kameru u podešavanjima Safarija ili koristite "Slikaj QR Kod Kamerom".');
+      setCameraError('Pristup kameri je odbijen. Dozvolite kameru u podešavanjima ili koristite "Slikaj QR Kod Kamerom".');
       setIsCameraActive(false);
     }
   };
@@ -231,7 +259,6 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
     setScanFlash(true);
     setTimeout(() => setScanFlash(false), 300);
 
-    // Guaranteed fresh data from refs, never stale closure!
     let currentPresets = presetsRef.current;
     let currentProducts = catalogProductsRef.current;
 
@@ -267,10 +294,10 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
     if (!matchedPreset) {
       if (codeText.includes('9041') || codeText.toLowerCase().includes('tech') || codeText.toLowerCase().includes('bulky')) {
         detectedOrderId = 'ORD-2026-9041';
-        matchedPreset = currentPresets.find(p => p.id === 'preset-tech') || currentPresets[1];
+        matchedPreset = currentPresets.find(p => p.id === 'preset-bulky') || currentPresets.find(p => p.id === 'preset-tech') || currentPresets[1];
       } else if (codeText.includes('0042') || codeText.toLowerCase().includes('ppwr') || codeText.toLowerCase().includes('electro')) {
         detectedOrderId = 'ORD-2026-0042';
-        matchedPreset = currentPresets.find(p => p.id === 'preset-ppwr') || currentPresets[0];
+        matchedPreset = currentPresets.find(p => p.id === 'preset-electronics') || currentPresets.find(p => p.id === 'preset-ppwr') || currentPresets[0];
       } else {
         matchedPreset = currentPresets.find(
           p => p.id === codeText || p.name.toLowerCase().includes(codeText.toLowerCase())
@@ -279,7 +306,6 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
       }
     }
 
-    // 3. Fallback: ALWAYS valid database products, never dummy IDs!
     const itemsToPack = matchedPreset?.items || currentPresets[0]?.items || [
       { productId: currentProducts[0]?.id || 'prod-headphones', quantity: 1 },
       { productId: currentProducts[1]?.id || 'prod-bt-speaker', quantity: 1 }
@@ -287,7 +313,7 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
 
     setCurrentOrderId(detectedOrderId);
     setScannedItems(itemsToPack);
-    setStage('manifest'); // Transition to Step 2: Show list of products
+    setStage('manifest');
   };
 
   const handleSelectDemoPreset = (preset: DemoPreset) => {
@@ -313,7 +339,10 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
       const totalSteps = res.optimized.boxes[0]?.items.length || 1;
       setVisibleStep(totalSteps);
       setIsOrderSealed(false);
-      setStage('pack'); // Transition to Step 3: Show 3D Packing
+      setShow3dOptional(false);
+      setIsProcurementLogged(false);
+      setProcurementLogMsg(null);
+      setStage('pack');
     } catch (err: any) {
       alert('Greška pri pakovanju: ' + (err.message || 'Nepoznata greška'));
     } finally {
@@ -324,6 +353,43 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
   const currentBox = packResult?.optimized.boxes[0];
   const totalSteps = currentBox?.items.length || 1;
   const currentItem = currentBox?.items.find(it => it.stepOrder === visibleStep);
+
+  // Core Decision Thresholds
+  const emptySpacePct = currentBox?.emptySpacePct ?? 0;
+  const fillRatePct = Math.max(0, Math.min(100, Math.round(100 - emptySpacePct)));
+  const isPpwrViolation = emptySpacePct > 50;
+  // Threshold 1: ONLY orders that fill >= 75% show 3D step-by-step guidance
+  const isTightFit = fillRatePct >= 75;
+
+  // Rescue candidate & ideal dimensions
+  const rescueCand = packResult?.ppwrRescueCandidate;
+  const idealBox = rescueCand?.suggestedBox;
+  const idealLengthCm = idealBox?.lengthCm ?? (currentBox ? Math.max(14, Math.round(currentBox.box.lengthCm * 0.75)) : 30);
+  const idealWidthCm = idealBox?.widthCm ?? (currentBox ? Math.max(12, Math.round(currentBox.box.widthCm * 0.75)) : 22);
+  const idealHeightCm = idealBox?.heightCm ?? (currentBox ? Math.max(8, Math.round(currentBox.box.heightCm * 0.75)) : 14);
+  const potentialSavingsEur = rescueCand?.projectedSavingsEur ?? 3.50;
+
+  // Auto-record Article 24 procurement incident if emptySpacePct > 50%
+  useEffect(() => {
+    if (stage === 'pack' && isPpwrViolation && currentBox && !isProcurementLogged) {
+      logIdealBox({
+        orderId: currentOrderId,
+        usedBoxCode: currentBox.box.code,
+        voidSpacePct: currentBox.emptySpacePct,
+        idealLengthCm,
+        idealWidthCm,
+        idealHeightCm,
+        potentialSavingsEur
+      })
+        .then(() => {
+          setIsProcurementLogged(true);
+          setProcurementLogMsg(`Zahtev za novu kutiju (${idealLengthCm}×${idealWidthCm}×${idealHeightCm} cm) zabeležen u bazi nabavke.`);
+        })
+        .catch(err => {
+          console.warn('Procurement log error:', err);
+        });
+    }
+  }, [stage, isPpwrViolation, currentBox, isProcurementLogged, currentOrderId, idealLengthCm, idealWidthCm, idealHeightCm, potentialSavingsEur]);
 
   // Compute manifest stats
   const manifestItemsDetailed = scannedItems.map(item => {
@@ -344,7 +410,7 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
       }`}
     >
       {/* Handheld Header Bar */}
-      <div className="bg-slate-900 border-b border-slate-800 p-3 flex items-center justify-between">
+      <div className="bg-slate-900 border-b border-slate-800 p-3 flex items-center justify-between shrink-0">
         <div className="flex items-center gap-2">
           <div className="w-7 h-7 rounded-lg bg-indigo-600 flex items-center justify-center text-white shrink-0">
             <Barcode className="w-4 h-4" />
@@ -352,16 +418,24 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
           <div>
             <div className="flex items-center gap-1.5">
               <span className="text-[10px] font-bold tracking-wider uppercase text-indigo-400">
-                Warehouse Scanner
+                Warehouse Terminal
               </span>
               <span className="text-xs font-mono font-bold text-white bg-slate-800 px-1.5 py-0.2 rounded border border-slate-700">
                 {currentOrderId}
               </span>
             </div>
             <div className="text-[10px] text-slate-400 font-semibold flex items-center gap-1">
-              {stage === 'scan' && '📷 Čeka skeniranje barkoda'}
+              {stage === 'scan' && '📷 Čeka skeniranje otpremnice'}
               {stage === 'manifest' && <span className="text-amber-400">📋 Provera artikala pre slaganja</span>}
-              {stage === 'pack' && <span className="text-emerald-400">📦 3D Uputstvo spremno</span>}
+              {stage === 'pack' && (
+                isPpwrViolation ? (
+                  <span className="text-rose-400 font-bold">⚠️ Član 24 Izuzetak</span>
+                ) : isTightFit ? (
+                  <span className="text-indigo-400 font-bold">🧩 3D Tesno Pakovanje</span>
+                ) : (
+                  <span className="text-emerald-400 font-bold">⚡ Brzo Pakovanje</span>
+                )
+              )}
             </div>
           </div>
         </div>
@@ -398,10 +472,11 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
             <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 text-center space-y-3 overflow-hidden relative shadow-lg">
               {isCameraActive ? (
                 <div className="space-y-3">
-                  <div
-                    id="mobile-camera-reader"
-                    className="w-full h-56 rounded-xl overflow-hidden bg-black border border-indigo-500/50 shadow-inner"
-                  />
+                  <div className="relative w-full h-56 rounded-xl overflow-hidden bg-black border border-indigo-500/50 shadow-inner">
+                    <div id="mobile-camera-reader" className="w-full h-full" />
+                    {/* Visual Laser Scanning Line Overlay */}
+                    <div className="absolute inset-x-4 top-1/2 -translate-y-1/2 h-0.5 bg-gradient-to-r from-transparent via-emerald-400 to-transparent shadow-[0_0_8px_#34d399] animate-pulse pointer-events-none" />
+                  </div>
                   <button
                     onClick={stopActiveCamera}
                     className="py-2 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-xs transition-colors flex items-center justify-center gap-1.5 mx-auto cursor-pointer"
@@ -432,7 +507,6 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
 
                   {/* Dual Camera Trigger Buttons */}
                   <div className="flex flex-col gap-2 pt-1 max-w-xs mx-auto">
-                    {/* Primary Button: Native Camera Snapshot (Works 100% on iOS over HTTP without any cert warning!) */}
                     <button
                       type="button"
                       onClick={() => {
@@ -446,7 +520,6 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
                       <span>{isScanningPhoto ? 'Skeniram fotografiju...' : '📷 Slikaj QR Kod Kamerom'}</span>
                     </button>
 
-                    {/* Secondary Button: Live Video Stream */}
                     <button
                       type="button"
                       onClick={startLiveCamera}
@@ -459,12 +532,12 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
               )}
             </div>
 
-            {/* Instant Scanner Simulator (ALWAYS VISIBLE & GUARANTEED FOR PRESENTATION) */}
+            {/* Instant Scanner Simulator */}
             <div className="space-y-2 p-3 rounded-2xl bg-slate-900/80 border border-slate-800">
               <div className="flex items-center justify-between text-xs font-bold text-slate-400 px-0.5">
                 <span className="uppercase tracking-wider text-[10px] text-indigo-400 flex items-center gap-1">
                   <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
-                  Simulacija Skeniranja (Za Demo):
+                  Simulacija Skeniranja (Za Prezentaciju):
                 </span>
                 <span className="text-[10px] text-emerald-400 font-mono font-bold">1-Klik</span>
               </div>
@@ -481,8 +554,8 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
                       PASS
                     </span>
                   </div>
-                  <div className="text-[11px] text-white font-bold truncate">Standardni Robni Paket</div>
-                  <div className="text-[9px] text-slate-400">36% void (PPWR Zadovoljava)</div>
+                  <div className="text-[11px] text-white font-bold truncate">Standardni Paket</div>
+                  <div className="text-[9px] text-slate-400">36% void • Brzo pakovanje</div>
                 </button>
 
                 <button
@@ -497,12 +570,12 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
                     </span>
                   </div>
                   <div className="text-[11px] text-white font-bold truncate">Glomazna Roba</div>
-                  <div className="text-[9px] text-slate-400">80% void (Prekoračenje &gt; 50%)</div>
+                  <div className="text-[9px] text-rose-300">Void &gt; 50% • Član 24 Log</div>
                 </button>
               </div>
             </div>
 
-            {/* Additional WMS Manual Fallback (Collapsible) */}
+            {/* Additional WMS Manual Fallback */}
             <div className="space-y-1.5">
               <button
                 type="button"
@@ -625,10 +698,10 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
             <div className="p-3 rounded-xl bg-slate-900/90 border border-slate-800 text-xs text-slate-400 space-y-1">
               <div className="flex items-center gap-1.5 text-indigo-400 font-bold text-[11px]">
                 <ShieldCheck className="w-3.5 h-3.5" />
-                <span>EU PPWR Validacija Ambalaže</span>
+                <span>EU PPWR Pametno Pakovanje</span>
               </div>
               <p className="text-[11px] leading-relaxed">
-                Algoritam će izabrati najmanju kutiju koja garantuje zaštitu artikala i popunjenost prostora $\ge 50\%$.
+                Algoritam bira najmanju kutiju iz magacina. Za popunjenost ≥75% otvara se 3D vodič, dok se za manje porudžbine daje brzi nalog za kutiju.
               </p>
             </div>
           </div>
@@ -641,13 +714,13 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
               className="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-indigo-600 hover:from-emerald-400 hover:to-indigo-500 active:scale-[0.98] text-white font-black text-xs uppercase tracking-wider shadow-xl transition-all flex items-center justify-center gap-2 cursor-pointer"
             >
               <Sparkles className="w-4 h-4 text-emerald-200" />
-              <span>{isPacking ? '3D Algoritam Računa...' : 'Potvrdi & Izaberi Najbolju Kutiju'}</span>
+              <span>{isPacking ? 'Algoritam Računa...' : 'Potvrdi & Pronađi Kutiju'}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
 
             <button
               onClick={() => setStage('scan')}
-              className="w-full text-center text-xs text-slate-500 hover:text-slate-300 py-1"
+              className="w-full text-center text-xs text-slate-500 hover:text-slate-300 py-1 cursor-pointer"
             >
               Vrati se na skeniranje
             </button>
@@ -656,37 +729,41 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
       )}
 
       {/* ─────────────────────────────────────────────────────────────
-          STAGE 3: 3D PACKING INSTRUCTIONS & COMPLIANCE
+          STAGE 3: DYNAMIC PACKING VIEW
+          1. PPWR Violation (>50% void): Best Available Box + Article 24 Audit Log
+          2. Tight Fit (>= 75% fill): Full 3D Step-by-Step Packing Puzzle
+          3. Fast Pick (< 75% fill & <= 50% void): Fast Box Pick Notice without 3D
           ───────────────────────────────────────────────────────────── */}
       {stage === 'pack' && currentBox && (
-        <div className="flex-1 flex flex-col justify-between animate-in fade-in">
-          {/* Compact Top Status Bar */}
-          <div className="p-2.5 bg-gradient-to-r from-indigo-950 via-slate-900 to-indigo-950 border-b border-slate-800 space-y-1">
+        <div className="flex-1 flex flex-col justify-between animate-in fade-in overflow-hidden">
+          {/* Top Status Header */}
+          <div className="p-2.5 bg-gradient-to-r from-indigo-950 via-slate-900 to-indigo-950 border-b border-slate-800 space-y-1 shrink-0">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <span className="text-xl font-black text-white font-mono">{currentBox.box.code}</span>
                 <span className="text-[11px] text-slate-300 font-mono">
                   {currentBox.box.lengthCm}×{currentBox.box.widthCm}×{currentBox.box.heightCm} cm
                 </span>
-                <span className="text-[10px] text-slate-400 font-semibold bg-slate-800 px-1.5 py-0.5 rounded">
-                  Polica A-2
+                <span className="text-[10px] text-slate-400 font-semibold bg-slate-800 px-1.5 py-0.5 rounded flex items-center gap-1">
+                  <MapPin className="w-3 h-3 text-indigo-400" />
+                  {getBoxShelf(currentBox.box.code)}
                 </span>
               </div>
 
               <div className="flex items-center gap-1.5">
-                {currentBox.ppwrCompliant ? (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                    <CheckCircle2 className="w-3 h-3" /> PASS ({currentBox.emptySpacePct}% void)
+                {isPpwrViolation ? (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-extrabold bg-rose-500/20 text-rose-300 border border-rose-500/30">
+                    <AlertTriangle className="w-3 h-3" /> FAIL ({emptySpacePct}% void)
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-extrabold bg-rose-500/20 text-rose-300 border border-rose-500/30">
-                    <AlertTriangle className="w-3 h-3" /> FAIL ({currentBox.emptySpacePct}% void)
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                    <CheckCircle2 className="w-3 h-3" /> PASS ({fillRatePct}% puno)
                   </span>
                 )}
               </div>
             </div>
 
-            {/* Quick 1-line Naive vs Optimized comparison */}
+            {/* Naive vs Optimized comparison */}
             {packResult?.naiveBaseline && (
               <div className="flex items-center justify-between text-[10px] pt-0.5 border-t border-slate-800/60">
                 <span className="text-slate-400">
@@ -699,94 +776,308 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
             )}
           </div>
 
-          {/* 3D Touch Canvas: Fills the available central area dynamically */}
-          <div className="relative flex-1 min-h-[200px] w-full bg-slate-950 overflow-hidden">
-            <BoxViewer3D
-              box={currentBox.box}
-              items={currentBox.items}
-              visibleStep={visibleStep}
-              isExploded={isExploded}
-              isWireframe={isWireframe}
-              hoveredItemId={hoveredItemId}
-              onHoverItem={setHoveredItemId}
-              className="w-full h-full min-h-[200px]"
-              fov={52}
-            />
-
-            {/* Quick Floating Toggles */}
-            <div className="absolute top-2.5 right-2.5 z-10 flex flex-col gap-1.5">
-              <button
-                onClick={() => setIsExploded(prev => !prev)}
-                className={`p-2 rounded-xl text-xs font-semibold backdrop-blur border transition-all cursor-pointer ${
-                  isExploded
-                    ? 'bg-indigo-600 border-indigo-400 text-white'
-                    : 'bg-slate-900/80 border-slate-700 text-slate-300'
-                }`}
-                title="Eksplodirani prikaz"
-              >
-                <Layers className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-
-          {/* Current Step Instruction for Picker */}
-          {currentItem && (
-            <div className="p-2.5 bg-slate-900 border-t border-slate-800 space-y-1.5 shrink-0">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-bold text-indigo-400 uppercase tracking-wider text-[10px]">
-                  Korak {visibleStep} od {totalSteps}
-                </span>
-                <span className="text-slate-400 text-[10px] font-mono">
-                  Visina: y={currentItem.y} cm
-                </span>
-              </div>
-
-              <div className="flex items-center gap-2 p-1.5 rounded-xl bg-slate-950 border border-slate-800">
-                <span
-                  className="w-3.5 h-3.5 rounded-full shrink-0 border border-white/20"
-                  style={{ backgroundColor: currentItem.color }}
-                />
-                <div className="min-w-0 flex-1">
-                  <div className="font-bold text-xs text-white truncate">
-                    {currentItem.name}
-                  </div>
-                  <div className="text-[10px] text-slate-400 font-mono truncate">
-                    {currentItem.sku} • {currentItem.dx}×{currentItem.dz}×{currentItem.dy}cm
-                  </div>
+          {/* ─────────────────────────────────────────────────────────
+              CASE 1: PPWR VIOLATION (> 50% Void Space)
+              Assign Best Stock Box + Record Ideal Dimensions for Procurement Report
+              ───────────────────────────────────────────────────────── */}
+          {isPpwrViolation && (
+            <div className="flex-1 p-3.5 space-y-3 overflow-y-auto">
+              <div className="p-3 rounded-2xl bg-gradient-to-r from-rose-950/80 to-amber-950/40 border border-rose-500/50 space-y-2 shadow-lg">
+                <div className="flex items-center gap-2 text-rose-300 font-black text-xs uppercase tracking-wide">
+                  <AlertTriangle className="w-4 h-4 shrink-0 text-rose-400" />
+                  <span>EU PPWR Prekoračenje Praznog Prostora ({emptySpacePct}% &gt; 50%)</span>
                 </div>
-                {currentItem.fragile && (
-                  <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                    Fragile
-                  </span>
-                )}
-                {currentItem.uprightOnly && (
-                  <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-blue-500/20 text-blue-300 border border-blue-500/30">
-                    Upright
-                  </span>
-                )}
+                <p className="text-[11px] text-slate-300 leading-relaxed">
+                  Nijedna standardna kutija iz magacina ne ispunjava normu od ≤50% praznog prostora. Primenjuje se carinski izuzetak po Članu 24.
+                </p>
               </div>
 
-              {/* Stepper Navigation */}
-              <div className="grid grid-cols-2 gap-2 pt-0.5">
+              {/* Best Available Box Instruction */}
+              <div className="p-3.5 rounded-2xl bg-slate-900 border border-slate-800 space-y-2">
+                <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center justify-between">
+                  <span>Dodeljena Najbolja Kutija sa Stanja:</span>
+                  <span className="text-indigo-400 font-mono">{getBoxShelf(currentBox.box.code)}</span>
+                </div>
+                <div className="flex items-baseline justify-between">
+                  <span className="text-2xl font-black text-amber-400 font-mono">
+                    {currentBox.box.code}
+                  </span>
+                  <span className="text-xs text-slate-300 font-mono">
+                    {currentBox.box.lengthCm} × {currentBox.box.widthCm} × {currentBox.box.heightCm} cm
+                  </span>
+                </div>
+                <div className="text-[11px] text-slate-400 flex items-center gap-1.5 pt-1 border-t border-slate-800">
+                  <MapPin className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                  <span>Uzmi kutiju sa police <strong>{getBoxShelf(currentBox.box.code)}</strong> i spakuj artikle.</span>
+                </div>
+              </div>
+
+              {/* Ideal Box Dimension Recommendation & Audit Log Notification */}
+              <div className="p-3.5 rounded-2xl bg-indigo-950/70 border border-indigo-500/40 space-y-2">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-extrabold text-indigo-300 uppercase tracking-wider text-[10px] flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5 text-indigo-300" />
+                    Preporučena Nova Dimenzija za Flotu:
+                  </span>
+                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">
+                    +€{potentialSavingsEur.toFixed(2)}/pkt
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between bg-slate-950/60 p-2 rounded-xl border border-indigo-800/50">
+                  <span className="font-mono font-black text-base text-white">
+                    {idealLengthCm} × {idealWidthCm} × {idealHeightCm} cm
+                  </span>
+                  <span className="text-[10px] text-indigo-300 font-semibold">
+                    Idealna ambalaža
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-1.5 text-[11px] text-emerald-300 font-medium">
+                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-emerald-400" />
+                  <span>{procurementLogMsg || 'Zabeleženo u centralnom izveštaju za nabavku (Član 24).'}</span>
+                </div>
+              </div>
+
+              {/* Quick Checklist of Items */}
+              <div className="p-3 rounded-2xl bg-slate-900 border border-slate-800 space-y-1.5">
+                <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1">
+                  <ClipboardList className="w-3 h-3 text-slate-400" />
+                  <span>Artikli za pakovanje u {currentBox.box.code}:</span>
+                </div>
+                <div className="space-y-1 text-xs">
+                  {currentBox.items.map(it => (
+                    <div key={it.instanceId} className="flex items-center justify-between p-1.5 rounded-lg bg-slate-950 border border-slate-800/80">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: it.color }} />
+                        <span className="font-bold text-slate-200 truncate">{it.name}</span>
+                      </div>
+                      <span className="text-[10px] font-mono text-slate-400 shrink-0">
+                        {it.dx}×{it.dz}×{it.dy}cm
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Optional 3D View Toggle */}
+              <div>
                 <button
-                  onClick={() => setVisibleStep(prev => Math.max(1, prev - 1))}
-                  disabled={visibleStep <= 1}
-                  className="py-1 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-xs font-semibold text-slate-200 transition-colors flex items-center justify-center gap-1 cursor-pointer"
+                  type="button"
+                  onClick={() => setShow3dOptional(prev => !prev)}
+                  className="w-full py-1.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-850 text-slate-400 hover:text-slate-200 text-[11px] font-semibold border border-slate-800 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                 >
-                  <ChevronLeft className="w-3.5 h-3.5" /> Prethodni
+                  {show3dOptional ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                  <span>{show3dOptional ? 'Sakrij 3D model' : 'Prikaži 3D model (opciono)'}</span>
                 </button>
-                <button
-                  onClick={() => setVisibleStep(prev => Math.min(totalSteps, prev + 1))}
-                  disabled={visibleStep >= totalSteps}
-                  className="py-1 px-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white text-xs font-bold transition-colors flex items-center justify-center gap-1 shadow-sm cursor-pointer"
-                >
-                  Sledeći Artikal <ChevronRight className="w-3.5 h-3.5" />
-                </button>
+
+                {show3dOptional && (
+                  <div className="mt-2 h-48 w-full rounded-2xl overflow-hidden bg-slate-950 border border-slate-800">
+                    <BoxViewer3D
+                      box={currentBox.box}
+                      items={currentBox.items}
+                      visibleStep={totalSteps}
+                      isExploded={false}
+                      isWireframe={false}
+                      className="w-full h-full"
+                    />
+                  </div>
+                )}
               </div>
             </div>
           )}
 
-          {/* Bottom Complete & Next Scan Buttons (iOS Toolbar Clearance) */}
+          {/* ─────────────────────────────────────────────────────────
+              CASE 2: FAST-PICK MODE (< 75% Fill Rate & <= 50% Void Space)
+              Items fit easily! Packer just takes box from shelf, no 3D puzzle needed.
+              ───────────────────────────────────────────────────────── */}
+          {!isPpwrViolation && !isTightFit && (
+            <div className="flex-1 p-3.5 space-y-3.5 overflow-y-auto">
+              {/* Fast Pick Badge */}
+              <div className="p-3 rounded-2xl bg-gradient-to-r from-emerald-950/80 to-slate-900 border border-emerald-500/40 space-y-1">
+                <div className="flex items-center gap-2 text-emerald-300 font-bold text-xs uppercase tracking-wide">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                  <span>Brzo Magacinsko Pakovanje</span>
+                </div>
+                <p className="text-[11px] text-slate-300 leading-relaxed">
+                  Popunjenost kutije je <strong>{fillRatePct}%</strong> (ispod 75%). Ambalaža ima dovoljno prostora — nije potrebno 3D navođenje po koracima!
+                </p>
+              </div>
+
+              {/* Box Pick Card */}
+              <div className="p-4 rounded-2xl bg-gradient-to-b from-slate-900 to-slate-950 border-2 border-indigo-500/50 space-y-2.5 shadow-xl text-center">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-400">
+                  Preporučena ambalaža za preuzimanje:
+                </span>
+
+                <div className="text-3xl font-black text-white font-mono tracking-tight">
+                  {currentBox.box.code}
+                </div>
+
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-600/30 border border-indigo-400/40 text-indigo-200 text-xs font-bold">
+                  <MapPin className="w-3.5 h-3.5 text-indigo-300" />
+                  <span>Lokacija: {getBoxShelf(currentBox.box.code)}</span>
+                </div>
+
+                <div className="text-xs text-slate-400 font-mono pt-1">
+                  Dimenzije: {currentBox.box.lengthCm} × {currentBox.box.widthCm} × {currentBox.box.heightCm} cm
+                </div>
+              </div>
+
+              {/* Items Checklist */}
+              <div className="p-3.5 rounded-2xl bg-slate-900 border border-slate-800 space-y-2">
+                <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center justify-between">
+                  <span>Spakuj sledeće artikle:</span>
+                  <span className="text-emerald-400 font-mono font-bold">{currentBox.items.length} kom</span>
+                </div>
+
+                <div className="space-y-1.5">
+                  {currentBox.items.map(it => (
+                    <div
+                      key={it.instanceId}
+                      className="p-2 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-2"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: it.color }} />
+                        <div className="min-w-0">
+                          <div className="font-bold text-xs text-white truncate">{it.name}</div>
+                          <div className="text-[10px] text-slate-400 font-mono truncate">{it.sku}</div>
+                        </div>
+                      </div>
+                      <CheckSquare className="w-4 h-4 text-emerald-400 shrink-0" />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Optional 3D View Toggle */}
+              <div>
+                <button
+                  type="button"
+                  onClick={() => setShow3dOptional(prev => !prev)}
+                  className="w-full py-1.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-850 text-slate-400 hover:text-slate-200 text-[11px] font-semibold border border-slate-800 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  {show3dOptional ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                  <span>{show3dOptional ? 'Sakrij 3D model' : 'Prikaži 3D model (opciono)'}</span>
+                </button>
+
+                {show3dOptional && (
+                  <div className="mt-2 h-48 w-full rounded-2xl overflow-hidden bg-slate-950 border border-slate-800">
+                    <BoxViewer3D
+                      box={currentBox.box}
+                      items={currentBox.items}
+                      visibleStep={totalSteps}
+                      isExploded={false}
+                      isWireframe={false}
+                      className="w-full h-full"
+                    />
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* ─────────────────────────────────────────────────────────
+              CASE 3: TIGHT FIT (>= 75% Fill Rate)
+              Full 3D Step-by-Step Packing Puzzle Guide
+              ───────────────────────────────────────────────────────── */}
+          {!isPpwrViolation && isTightFit && (
+            <div className="flex-1 flex flex-col justify-between overflow-hidden">
+              {/* Tight Fit Notice */}
+              <div className="px-3 py-1.5 bg-indigo-900/40 border-b border-indigo-800/40 flex items-center justify-between text-[11px] shrink-0">
+                <span className="text-indigo-300 font-bold flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
+                  Zahtevno slaganje (Popunjenost: {fillRatePct}% ≥ 75%)
+                </span>
+                <span className="text-indigo-200 font-mono text-[10px]">
+                  Prati 3D raspored
+                </span>
+              </div>
+
+              {/* 3D Touch Canvas */}
+              <div className="relative flex-1 min-h-[180px] w-full bg-slate-950 overflow-hidden">
+                <BoxViewer3D
+                  box={currentBox.box}
+                  items={currentBox.items}
+                  visibleStep={visibleStep}
+                  isExploded={isExploded}
+                  isWireframe={isWireframe}
+                  hoveredItemId={hoveredItemId}
+                  onHoverItem={setHoveredItemId}
+                  className="w-full h-full"
+                  fov={52}
+                />
+
+                <div className="absolute top-2.5 right-2.5 z-10 flex flex-col gap-1.5">
+                  <button
+                    onClick={() => setIsExploded(prev => !prev)}
+                    className={`p-2 rounded-xl text-xs font-semibold backdrop-blur border transition-all cursor-pointer ${
+                      isExploded
+                        ? 'bg-indigo-600 border-indigo-400 text-white'
+                        : 'bg-slate-900/80 border-slate-700 text-slate-300'
+                    }`}
+                    title="Eksplodirani prikaz"
+                  >
+                    <Layers className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Current Step Instruction for Picker */}
+              {currentItem && (
+                <div className="p-2.5 bg-slate-900 border-t border-slate-800 space-y-1.5 shrink-0">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-bold text-indigo-400 uppercase tracking-wider text-[10px]">
+                      Korak {visibleStep} od {totalSteps}
+                    </span>
+                    <span className="text-slate-400 text-[10px] font-mono">
+                      Visina slaganja: y={currentItem.y} cm
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2 p-1.5 rounded-xl bg-slate-950 border border-slate-800">
+                    <span
+                      className="w-3.5 h-3.5 rounded-full shrink-0 border border-white/20"
+                      style={{ backgroundColor: currentItem.color }}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="font-bold text-xs text-white truncate">
+                        {currentItem.name}
+                      </div>
+                      <div className="text-[10px] text-slate-400 font-mono truncate">
+                        {currentItem.sku} • {currentItem.dx}×{currentItem.dz}×{currentItem.dy}cm
+                      </div>
+                    </div>
+                    {currentItem.fragile && (
+                      <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                        Fragile
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Stepper Navigation */}
+                  <div className="grid grid-cols-2 gap-2 pt-0.5">
+                    <button
+                      onClick={() => setVisibleStep(prev => Math.max(1, prev - 1))}
+                      disabled={visibleStep <= 1}
+                      className="py-1 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-xs font-semibold text-slate-200 transition-colors flex items-center justify-center gap-1 cursor-pointer"
+                    >
+                      <ChevronLeft className="w-3.5 h-3.5" /> Prethodni
+                    </button>
+                    <button
+                      onClick={() => setVisibleStep(prev => Math.min(totalSteps, prev + 1))}
+                      disabled={visibleStep >= totalSteps}
+                      className="py-1 px-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white text-xs font-bold transition-colors flex items-center justify-center gap-1 shadow-sm cursor-pointer"
+                    >
+                      Sledeći Artikal <ChevronRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Bottom Confirmation Bar */}
           <div className="p-3 bg-slate-950 border-t border-slate-800/80 space-y-2 pb-7 sm:pb-3 shrink-0">
             {isOrderSealed ? (
               <div className="space-y-2 animate-in zoom-in-95 duration-200">
@@ -817,10 +1108,22 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
                     playScannerBeep();
                     setIsOrderSealed(true);
                   }}
-                  className="w-full py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                  className={`w-full py-2.5 px-3 rounded-xl font-bold text-xs shadow-md transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.98] ${
+                    isPpwrViolation
+                      ? 'bg-amber-600 hover:bg-amber-500 text-white'
+                      : isTightFit
+                      ? 'bg-indigo-600 hover:bg-indigo-500 text-white'
+                      : 'bg-emerald-600 hover:bg-emerald-500 text-white'
+                  }`}
                 >
-                  <CheckCircle2 className="w-4 h-4 text-indigo-200" />
-                  <span>✅ Potvrdi: Spakovano po 3D Uputstvu</span>
+                  <CheckCircle2 className="w-4 h-4" />
+                  <span>
+                    {isPpwrViolation
+                      ? `✅ Potvrdi: Spakovano u ${currentBox.box.code} (Član 24 Izuzetak)`
+                      : isTightFit
+                      ? '✅ Potvrdi: Spakovano po 3D Uputstvu'
+                      : `✅ Potvrdi: Brzo Spakovano u ${currentBox.box.code}`}
+                  </span>
                 </button>
                 <button
                   onClick={() => {

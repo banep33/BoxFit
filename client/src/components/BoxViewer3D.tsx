@@ -10,8 +10,8 @@ interface BoxViewer3DProps {
   visibleStep: number;
   isExploded: boolean;
   isWireframe: boolean;
-  hoveredItemId: string | null;
-  onHoverItem: (id: string | null) => void;
+  hoveredItemId?: string | null;
+  onHoverItem?: (id: string | null) => void;
   onSelectItem?: (item: PlacedItem) => void;
   cameraResetKey?: number;
   className?: string;
@@ -265,8 +265,8 @@ export const BoxViewer3D: React.FC<BoxViewer3DProps> = ({
                 isLatest={isLatest}
                 isExploded={isExploded}
                 isHovered={isHovered}
-                onPointerOver={() => onHoverItem(item.instanceId)}
-                onPointerOut={() => onHoverItem(null)}
+                onPointerOver={() => onHoverItem?.(item.instanceId)}
+                onPointerOut={() => onHoverItem?.(null)}
                 onClick={() => onSelectItem && onSelectItem(item)}
               />
             );

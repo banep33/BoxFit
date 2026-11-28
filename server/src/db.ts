@@ -31,6 +31,7 @@ export async function getDb(): Promise<Database> {
   if (fs.existsSync(DB_FILE)) {
     const fileBuffer = fs.readFileSync(DB_FILE);
     dbInstance = new SQL.Database(fileBuffer);
+    initSchema(dbInstance);
   } else {
     dbInstance = new SQL.Database();
     initSchema(dbInstance);
@@ -98,6 +99,19 @@ function initSchema(db: Database): void {
       badge TEXT NOT NULL,
       carrierId TEXT NOT NULL,
       itemsJson TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS procurement_logs (
+      id TEXT PRIMARY KEY,
+      orderId TEXT NOT NULL,
+      timestamp TEXT NOT NULL,
+      usedBoxCode TEXT NOT NULL,
+      voidSpacePct REAL NOT NULL,
+      idealLengthCm REAL NOT NULL,
+      idealWidthCm REAL NOT NULL,
+      idealHeightCm REAL NOT NULL,
+      potentialSavingsEur REAL NOT NULL,
+      status TEXT NOT NULL
     );
   `);
 }
@@ -412,4 +426,60 @@ export async function getAllPresets(): Promise<DemoPreset[]> {
 
 export function getSampleCsvFilePath(): string {
   return SAMPLE_CSV_FILE;
+}
+
+// ---------------- PROCUREMENT & AUDIT LOGS REPO ----------------
+
+export interface ProcurementLog {
+  id: string;
+  orderId: string;
+  timestamp: string;
+  usedBoxCode: string;
+  voidSpacePct: number;
+  idealLengthCm: number;
+  idealWidthCm: number;
+  idealHeightCm: number;
+  potentialSavingsEur: number;
+  status: string;
+}
+
+export async function insertProcurementLog(log: ProcurementLog): Promise<void> {
+  const db = await getDb();
+  const stmt = db.prepare(`
+    INSERT OR REPLACE INTO procurement_logs (id, orderId, timestamp, usedBoxCode, voidSpacePct, idealLengthCm, idealWidthCm, idealHeightCm, potentialSavingsEur, status)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+  stmt.run([
+    log.id,
+    log.orderId,
+    log.timestamp,
+    log.usedBoxCode,
+    log.voidSpacePct,
+    log.idealLengthCm,
+    log.idealWidthCm,
+    log.idealHeightCm,
+    log.potentialSavingsEur,
+    log.status
+  ]);
+  stmt.free();
+  saveDb();
+}
+
+export async function getAllProcurementLogs(): Promise<ProcurementLog[]> {
+  const db = await getDb();
+  const res = db.exec('SELECT id, orderId, timestamp, usedBoxCode, voidSpacePct, idealLengthCm, idealWidthCm, idealHeightCm, potentialSavingsEur, status FROM procurement_logs ORDER BY timestamp DESC');
+  if (res.length === 0) return [];
+  const rows = res[0].values;
+  return rows.map(r => ({
+    id: String(r[0]),
+    orderId: String(r[1]),
+    timestamp: String(r[2]),
+    usedBoxCode: String(r[3]),
+    voidSpacePct: Number(r[4]),
+    idealLengthCm: Number(r[5]),
+    idealWidthCm: Number(r[6]),
+    idealHeightCm: Number(r[7]),
+    potentialSavingsEur: Number(r[8]),
+    status: String(r[9])
+  }));
 }
