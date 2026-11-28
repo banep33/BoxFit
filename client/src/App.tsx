@@ -172,6 +172,7 @@ export function App() {
             <nav className="hidden md:flex items-center gap-1 bg-slate-100/90 p-1 rounded-xl border border-slate-200/80">
               <button
                 onClick={() => setActiveTab('pack')}
+                data-testid="nav-pack"
                 className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
                   activeTab === 'pack'
                     ? 'bg-white text-indigo-700 shadow-sm'
@@ -184,6 +185,7 @@ export function App() {
 
               <button
                 onClick={() => setActiveTab('audit')}
+                data-testid="nav-audit"
                 className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
                   activeTab === 'audit'
                     ? 'bg-white text-indigo-700 shadow-sm'
@@ -196,6 +198,7 @@ export function App() {
 
               <button
                 onClick={() => setActiveTab('catalog')}
+                data-testid="nav-catalog"
                 className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
                   activeTab === 'catalog'
                     ? 'bg-white text-indigo-700 shadow-sm'
@@ -213,6 +216,7 @@ export function App() {
             {/* Mobile Terminal QR Button */}
             <button
               onClick={() => setIsMobileModalOpen(true)}
+              data-testid="open-mobile-modal"
               className="flex items-center gap-1.5 text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-3 py-1.5 rounded-lg transition-all border border-indigo-200 shadow-sm"
               title="Connect Phone or Zebra Scanner terminal via QR code"
             >
@@ -223,6 +227,8 @@ export function App() {
             {/* Reset Demo Button */}
             <button
               onClick={handleResetData}
+              data-testid="reset-demo"
+              aria-label="Reset demo data"
               disabled={isResetting}
               className="flex items-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-slate-800 bg-slate-100 hover:bg-slate-200/80 px-2.5 py-1.5 rounded-lg transition-colors border border-slate-200"
               title="Reset catalog and orders to default state"

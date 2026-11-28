@@ -1,0 +1,100 @@
+import { By } from 'selenium-webdriver';
+import { BasePage } from './BasePage.js';
+
+export type PresetId =
+  | 'preset-electronics'
+  | 'preset-bulky'
+  | 'preset-wellness'
+  | 'preset-tech'
+  | 'preset-multibox'
+  | 'preset-ppwr';
+
+export class PackStationPage extends BasePage {
+  readonly canvas = By.css('canvas');
+
+  async waitLoaded(): Promise<void> {
+    await this.waitVisible(this.testId('preset-preset-electronics'));
+    await this.waitVisible(this.canvas);
+  }
+
+  async selectPreset(id: PresetId): Promise<void> {
+    await this.click(this.testId(`preset-${id}`));
+  }
+
+  async presetCount(): Promise<number> {
+    const els = await this.driver.findElements(By.css('[data-testid^="preset-"]'));
+    return els.length;
+  }
+
+  async increaseQuantity(productId: string): Promise<void> {
+    await this.click(this.testId(`qty-inc-${productId}`));
+  }
+
+  async decreaseQuantity(productId: string): Promise<void> {
+    await this.click(this.testId(`qty-dec-${productId}`));
+  }
+
+  async recalculate(): Promise<void> {
+    await this.click(this.testId('recalculate'));
+  }
+
+  async clearCart(): Promise<void> {
+    await this.click(this.testId('clear-cart'));
+  }
+
+  async openAddSkuTab(): Promise<void> {
+    await this.clickText('button', 'Add SKU');
+  }
+
+  async logArticle24Exception(): Promise<void> {
+    await this.click(this.testId('ppwr-exception'));
+  }
+
+  async addRescueBox(): Promise<void> {
+    await this.click(this.testId('ppwr-rescue'));
+  }
+
+  async hasPpwrPass(): Promise<boolean> {
+    return this.isPresent(this.byText('*', 'COMPLIANT (PASS)'));
+  }
+
+  async hasPpwrViolation(): Promise<boolean> {
+    return this.isPresent(this.byText('*', 'VIOLATION'));
+  }
+
+  async hasArticle24Badge(): Promise<boolean> {
+    return this.isPresent(this.byText('*', 'EXEMPT (ČLAN 24)'));
+  }
+
+  async parcelTabs(): Promise<number> {
+    return (await this.driver.findElements(By.xpath("//button[starts-with(normalize-space(.), 'Parcel #')]"))).length;
+  }
+
+  async selectParcel(n: number): Promise<void> {
+    await this.clickText('button', `Parcel #${n}`);
+  }
+
+  async toggleExploded(): Promise<void> {
+    await this.clickText('button', 'Exploded');
+  }
+
+  async toggleXRay(): Promise<void> {
+    await this.clickText('button', 'X-Ray');
+  }
+
+  async resetCamera(): Promise<void> {
+    await this.click(By.css('button[title="Reset Camera Angle"]'));
+  }
+
+  async canvasSize(): Promise<{ width: number; height: number }> {
+    const el = await this.waitVisible(this.canvas);
+    const rect = await el.getRect();
+    return { width: rect.width, height: rect.height };
+  }
+
+  async hasWebGlContext(): Promise<boolean> {
+    return (await this.driver.executeScript(
+      'const c=document.querySelector("canvas"); return !!c && !!(c.getContext("webgl2")||c.getContext("webgl"));'
+    )) as boolean;
+  }
+}

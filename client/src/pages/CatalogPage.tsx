@@ -325,6 +325,7 @@ export const CatalogPage: React.FC = () => {
                     <td className="py-2.5 px-3">
                       <button
                         onClick={() => handleToggleBoxActive(b)}
+                        data-testid={`box-toggle-${b.id}`}
                         className={`px-2 py-0.5 rounded text-[10px] font-bold transition-colors ${
                           b.active
                             ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
