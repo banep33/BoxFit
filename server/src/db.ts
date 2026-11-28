@@ -1,0 +1,415 @@
+import initSqlJs, { Database } from 'sql.js';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { BoxType, CarrierTariff, DemoPreset, Product } from '@boxfit/shared';
+import {
+  generateSampleOrdersCsv,
+  SEED_BOXES,
+  SEED_CARRIERS,
+  SEED_PRESETS,
+  SEED_PRODUCTS
+} from './seedData.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const DATA_DIR = path.resolve(__dirname, '../data');
+const DB_FILE = path.join(DATA_DIR, 'boxfit.sqlite');
+const SAMPLE_CSV_FILE = path.join(DATA_DIR, 'sampleOrders.csv');
+
+let dbInstance: Database | null = null;
+
+export async function getDb(): Promise<Database> {
+  if (dbInstance) return dbInstance;
+
+  if (!fs.existsSync(DATA_DIR)) {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+  }
+
+  const SQL = await initSqlJs();
+
+  if (fs.existsSync(DB_FILE)) {
+    const fileBuffer = fs.readFileSync(DB_FILE);
+    dbInstance = new SQL.Database(fileBuffer);
+  } else {
+    dbInstance = new SQL.Database();
+    initSchema(dbInstance);
+    seedInitialData(dbInstance);
+    saveDb();
+  }
+
+  // Ensure sample CSV exists
+  if (!fs.existsSync(SAMPLE_CSV_FILE)) {
+    const { csvContent } = generateSampleOrdersCsv();
+    fs.writeFileSync(SAMPLE_CSV_FILE, csvContent, 'utf-8');
+  }
+
+  return dbInstance;
+}
+
+export function saveDb(): void {
+  if (!dbInstance) return;
+  const data = dbInstance.export();
+  const buffer = Buffer.from(data);
+  fs.writeFileSync(DB_FILE, buffer);
+}
+
+function initSchema(db: Database): void {
+  db.run(`
+    CREATE TABLE IF NOT EXISTS products (
+      id TEXT PRIMARY KEY,
+      sku TEXT NOT NULL UNIQUE,
+      name TEXT NOT NULL,
+      category TEXT NOT NULL,
+      lengthCm REAL NOT NULL,
+      widthCm REAL NOT NULL,
+      heightCm REAL NOT NULL,
+      weightKg REAL NOT NULL,
+      fragile INTEGER NOT NULL,
+      uprightOnly INTEGER NOT NULL,
+      color TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS boxes (
+      id TEXT PRIMARY KEY,
+      code TEXT NOT NULL UNIQUE,
+      name TEXT NOT NULL,
+      lengthCm REAL NOT NULL,
+      widthCm REAL NOT NULL,
+      heightCm REAL NOT NULL,
+      maxWeightKg REAL NOT NULL,
+      boxCostEur REAL NOT NULL,
+      cardboardWeightKg REAL NOT NULL,
+      active INTEGER NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS carriers (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      dimDivisor REAL NOT NULL,
+      tiersJson TEXT NOT NULL,
+      overweightPerKgEur REAL NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS presets (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      description TEXT NOT NULL,
+      badge TEXT NOT NULL,
+      carrierId TEXT NOT NULL,
+      itemsJson TEXT NOT NULL
+    );
+  `);
+}
+
+function seedInitialData(db: Database): void {
+  // Clear existing
+  db.run('DELETE FROM products;');
+  db.run('DELETE FROM boxes;');
+  db.run('DELETE FROM carriers;');
+  db.run('DELETE FROM presets;');
+
+  const insertProd = db.prepare(`
+    INSERT INTO products (id, sku, name, category, lengthCm, widthCm, heightCm, weightKg, fragile, uprightOnly, color)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+  for (const p of SEED_PRODUCTS) {
+    insertProd.run([
+      p.id,
+      p.sku,
+      p.name,
+      p.category,
+      p.lengthCm,
+      p.widthCm,
+      p.heightCm,
+      p.weightKg,
+      p.fragile ? 1 : 0,
+      p.uprightOnly ? 1 : 0,
+      p.color
+    ]);
+  }
+  insertProd.free();
+
+  const insertBox = db.prepare(`
+    INSERT INTO boxes (id, code, name, lengthCm, widthCm, heightCm, maxWeightKg, boxCostEur, cardboardWeightKg, active)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+  for (const b of SEED_BOXES) {
+    insertBox.run([
+      b.id,
+      b.code,
+      b.name,
+      b.lengthCm,
+      b.widthCm,
+      b.heightCm,
+      b.maxWeightKg,
+      b.boxCostEur,
+      b.cardboardWeightKg,
+      b.active ? 1 : 0
+    ]);
+  }
+  insertBox.free();
+
+  const insertCarrier = db.prepare(`
+    INSERT INTO carriers (id, name, dimDivisor, tiersJson, overweightPerKgEur)
+    VALUES (?, ?, ?, ?, ?)
+  `);
+  for (const c of SEED_CARRIERS) {
+    insertCarrier.run([
+      c.id,
+      c.name,
+      c.dimDivisor,
+      JSON.stringify(c.tiers),
+      c.overweightPerKgEur
+    ]);
+  }
+  insertCarrier.free();
+
+  const insertPreset = db.prepare(`
+    INSERT INTO presets (id, name, description, badge, carrierId, itemsJson)
+    VALUES (?, ?, ?, ?, ?, ?)
+  `);
+  for (const pr of SEED_PRESETS) {
+    insertPreset.run([
+      pr.id,
+      pr.name,
+      pr.description,
+      pr.badge,
+      pr.carrierId,
+      JSON.stringify(pr.items)
+    ]);
+  }
+  insertPreset.free();
+}
+
+export async function resetDatabase(): Promise<void> {
+  const db = await getDb();
+  seedInitialData(db);
+  const { csvContent } = generateSampleOrdersCsv();
+  fs.writeFileSync(SAMPLE_CSV_FILE, csvContent, 'utf-8');
+  saveDb();
+}
+
+// ---------------- PRODUCTS REPO ----------------
+
+export async function getAllProducts(): Promise<Product[]> {
+  const db = await getDb();
+  const res = db.exec('SELECT * FROM products ORDER BY name ASC');
+  if (res.length === 0) return [];
+  const rows = res[0].values;
+  return rows.map(r => ({
+    id: String(r[0]),
+    sku: String(r[1]),
+    name: String(r[2]),
+    category: String(r[3]),
+    lengthCm: Number(r[4]),
+    widthCm: Number(r[5]),
+    heightCm: Number(r[6]),
+    weightKg: Number(r[7]),
+    fragile: Boolean(r[8]),
+    uprightOnly: Boolean(r[9]),
+    color: String(r[10])
+  }));
+}
+
+export async function getProductById(id: string): Promise<Product | null> {
+  const db = await getDb();
+  const stmt = db.prepare('SELECT * FROM products WHERE id = ?');
+  stmt.bind([id]);
+  if (!stmt.step()) {
+    stmt.free();
+    return null;
+  }
+  const r = stmt.get();
+  stmt.free();
+  return {
+    id: String(r[0]),
+    sku: String(r[1]),
+    name: String(r[2]),
+    category: String(r[3]),
+    lengthCm: Number(r[4]),
+    widthCm: Number(r[5]),
+    heightCm: Number(r[6]),
+    weightKg: Number(r[7]),
+    fragile: Boolean(r[8]),
+    uprightOnly: Boolean(r[9]),
+    color: String(r[10])
+  };
+}
+
+export async function upsertProduct(p: Product): Promise<void> {
+  const db = await getDb();
+  const stmt = db.prepare(`
+    INSERT OR REPLACE INTO products (id, sku, name, category, lengthCm, widthCm, heightCm, weightKg, fragile, uprightOnly, color)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+  stmt.run([
+    p.id,
+    p.sku,
+    p.name,
+    p.category,
+    p.lengthCm,
+    p.widthCm,
+    p.heightCm,
+    p.weightKg,
+    p.fragile ? 1 : 0,
+    p.uprightOnly ? 1 : 0,
+    p.color
+  ]);
+  stmt.free();
+  saveDb();
+}
+
+export async function deleteProduct(id: string): Promise<boolean> {
+  const db = await getDb();
+  db.run('DELETE FROM products WHERE id = ?', [id]);
+  saveDb();
+  return true;
+}
+
+// ---------------- BOXES REPO ----------------
+
+export async function getAllBoxes(): Promise<BoxType[]> {
+  const db = await getDb();
+  const res = db.exec('SELECT * FROM boxes ORDER BY (lengthCm * widthCm * heightCm) ASC');
+  if (res.length === 0) return [];
+  const rows = res[0].values;
+  return rows.map(r => ({
+    id: String(r[0]),
+    code: String(r[1]),
+    name: String(r[2]),
+    lengthCm: Number(r[3]),
+    widthCm: Number(r[4]),
+    heightCm: Number(r[5]),
+    maxWeightKg: Number(r[6]),
+    boxCostEur: Number(r[7]),
+    cardboardWeightKg: Number(r[8]),
+    active: Boolean(r[9])
+  }));
+}
+
+export async function getBoxById(id: string): Promise<BoxType | null> {
+  const db = await getDb();
+  const stmt = db.prepare('SELECT * FROM boxes WHERE id = ?');
+  stmt.bind([id]);
+  if (!stmt.step()) {
+    stmt.free();
+    return null;
+  }
+  const r = stmt.get();
+  stmt.free();
+  return {
+    id: String(r[0]),
+    code: String(r[1]),
+    name: String(r[2]),
+    lengthCm: Number(r[3]),
+    widthCm: Number(r[4]),
+    heightCm: Number(r[5]),
+    maxWeightKg: Number(r[6]),
+    boxCostEur: Number(r[7]),
+    cardboardWeightKg: Number(r[8]),
+    active: Boolean(r[9])
+  };
+}
+
+export async function upsertBox(b: BoxType): Promise<void> {
+  const db = await getDb();
+  const stmt = db.prepare(`
+    INSERT OR REPLACE INTO boxes (id, code, name, lengthCm, widthCm, heightCm, maxWeightKg, boxCostEur, cardboardWeightKg, active)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+  stmt.run([
+    b.id,
+    b.code,
+    b.name,
+    b.lengthCm,
+    b.widthCm,
+    b.heightCm,
+    b.maxWeightKg,
+    b.boxCostEur,
+    b.cardboardWeightKg,
+    b.active ? 1 : 0
+  ]);
+  stmt.free();
+  saveDb();
+}
+
+export async function deleteBox(id: string): Promise<boolean> {
+  const db = await getDb();
+  db.run('DELETE FROM boxes WHERE id = ?', [id]);
+  saveDb();
+  return true;
+}
+
+// ---------------- CARRIERS REPO ----------------
+
+export async function getAllCarriers(): Promise<CarrierTariff[]> {
+  const db = await getDb();
+  const res = db.exec('SELECT * FROM carriers');
+  if (res.length === 0) return [];
+  const rows = res[0].values;
+  return rows.map(r => ({
+    id: String(r[0]),
+    name: String(r[1]),
+    dimDivisor: Number(r[2]),
+    tiers: JSON.parse(String(r[3])),
+    overweightPerKgEur: Number(r[4])
+  }));
+}
+
+export async function getCarrierById(id: string): Promise<CarrierTariff | null> {
+  const db = await getDb();
+  const stmt = db.prepare('SELECT * FROM carriers WHERE id = ?');
+  stmt.bind([id]);
+  if (!stmt.step()) {
+    stmt.free();
+    return null;
+  }
+  const r = stmt.get();
+  stmt.free();
+  return {
+    id: String(r[0]),
+    name: String(r[1]),
+    dimDivisor: Number(r[2]),
+    tiers: JSON.parse(String(r[3])),
+    overweightPerKgEur: Number(r[4])
+  };
+}
+
+export async function upsertCarrier(c: CarrierTariff): Promise<void> {
+  const db = await getDb();
+  const stmt = db.prepare(`
+    INSERT OR REPLACE INTO carriers (id, name, dimDivisor, tiersJson, overweightPerKgEur)
+    VALUES (?, ?, ?, ?, ?)
+  `);
+  stmt.run([
+    c.id,
+    c.name,
+    c.dimDivisor,
+    JSON.stringify(c.tiers),
+    c.overweightPerKgEur
+  ]);
+  stmt.free();
+  saveDb();
+}
+
+// ---------------- PRESETS REPO ----------------
+
+export async function getAllPresets(): Promise<DemoPreset[]> {
+  const db = await getDb();
+  const res = db.exec('SELECT * FROM presets');
+  if (res.length === 0) return [];
+  const rows = res[0].values;
+  return rows.map(r => ({
+    id: String(r[0]),
+    name: String(r[1]),
+    description: String(r[2]),
+    badge: String(r[3]),
+    carrierId: String(r[4]),
+    items: JSON.parse(String(r[5]))
+  }));
+}
+
+export function getSampleCsvFilePath(): string {
+  return SAMPLE_CSV_FILE;
+}

@@ -1,0 +1,30 @@
+{
+  "name": "@boxfit/server",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsx watch src/index.ts",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "@boxfit/shared": "*",
+    "@boxfit/engine": "*",
+    "express": "^4.21.2",
+    "cors": "^2.8.5",
+    "zod": "^3.23.8",
+    "multer": "^1.4.5-lts.1",
+    "csv-parse": "^5.6.0",
+    "sql.js": "^1.12.0"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.21",
+    "@types/cors": "^2.8.17",
+    "@types/multer": "^1.4.12",
+    "@types/sql.js": "^1.4.9",
+    "typescript": "^5.6.3",
+    "tsx": "^4.19.2"
+  }
+}
