@@ -1,10 +1,11 @@
 import React from 'react';
-import { NaiveBaselineResult, PackedBoxResult } from '@boxfit/shared';
-import { AlertCircle, CheckCircle, ShieldAlert } from 'lucide-react';
+import { NaiveBaselineResult, PackedBoxResult, PpwrRescueCandidate } from '@boxfit/shared';
+import { AlertCircle, CheckCircle, ShieldAlert, Sparkles } from 'lucide-react';
 
 interface ComparisonCardProps {
   naive: NaiveBaselineResult;
   optimizedBox: PackedBoxResult;
+  rescueCandidate?: PpwrRescueCandidate;
   boxIndex?: number;
   totalBoxes?: number;
 }
@@ -12,9 +13,16 @@ interface ComparisonCardProps {
 export const ComparisonCard: React.FC<ComparisonCardProps> = ({
   naive,
   optimizedBox,
+  rescueCandidate,
   boxIndex = 1,
   totalBoxes = 1
 }) => {
+  const rescueSavingsVsManual = rescueCandidate
+    ? Number(Math.max(0, naive.totalCostEur - rescueCandidate.projectedTotalCostEur).toFixed(2))
+    : 0;
+  const rescuePctVsManual = rescueCandidate && naive.totalCostEur > 0
+    ? Math.round((rescueSavingsVsManual / naive.totalCostEur) * 100)
+    : 0;
   return (
     <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-4">
       <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
@@ -158,6 +166,51 @@ export const ComparisonCard: React.FC<ComparisonCardProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Tailored / Recommended Box "What-If" Savings Comparison */}
+      {rescueCandidate && !optimizedBox.ppwrCompliant && (
+        <div className="rounded-lg bg-gradient-to-r from-emerald-50 to-indigo-50 border border-emerald-200 p-3 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-bold text-emerald-900 flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+              <span>Da magacin ima predloženu kutiju:</span>
+            </span>
+            <span className="font-mono text-[11px] font-extrabold text-indigo-800 bg-white px-2 py-0.5 rounded border border-indigo-200">
+              {rescueCandidate.suggestedBox.lengthCm}×{rescueCandidate.suggestedBox.widthCm}×{rescueCandidate.suggestedBox.heightCm} cm
+            </span>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2 text-center bg-white/80 rounded-md p-2 border border-emerald-100">
+            <div>
+              <div className="text-[10px] text-slate-500">Nova cena</div>
+              <div className="text-xs font-extrabold text-slate-900">
+                €{rescueCandidate.projectedTotalCostEur.toFixed(2)}
+              </div>
+            </div>
+            <div>
+              <div className="text-[10px] text-slate-500">Ušteda vs. Manual</div>
+              <div className="text-xs font-extrabold text-emerald-600">
+                -€{rescueSavingsVsManual.toFixed(2)} ({rescuePctVsManual}%)
+              </div>
+            </div>
+            <div>
+              <div className="text-[10px] text-slate-500">Ušteda vs. {optimizedBox.box.code}</div>
+              <div className="text-xs font-extrabold text-indigo-600">
+                -€{rescueCandidate.projectedSavingsEur.toFixed(2)}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between text-[10px] text-slate-600">
+            <span>
+              Prazan prostor: <strong className={rescueCandidate.emptySpacePct <= 50 ? 'text-emerald-700' : 'text-amber-700'}>{rescueCandidate.emptySpacePct}%</strong>
+            </span>
+            <span className="font-semibold text-emerald-700">
+              {rescueCandidate.emptySpacePct <= 50 ? '✓ PPWR PASS (≤50%)' : 'Član 24 (manji DIM trošak)'}
+            </span>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

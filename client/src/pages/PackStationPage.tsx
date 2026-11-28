@@ -630,8 +630,13 @@ export const PackStationPage: React.FC<PackStationPageProps> = ({
                       {packResponse.ppwrRescueCandidate.suggestedBox.lengthCm}×{packResponse.ppwrRescueCandidate.suggestedBox.widthCm}×{packResponse.ppwrRescueCandidate.suggestedBox.heightCm} cm
                     </span>
                   </div>
-                  <div className="text-[11px] text-emerald-600 font-semibold">
-                    {packResponse.ppwrRescueCandidate.emptySpacePct}% prazno (Za automatski Packsize sekač)
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className={packResponse.ppwrRescueCandidate.emptySpacePct <= 50 ? 'text-emerald-600 font-semibold' : 'text-amber-700 font-semibold'}>
+                      {packResponse.ppwrRescueCandidate.emptySpacePct}% prazno
+                    </span>
+                    <span className="font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.2 rounded">
+                      €{packResponse.ppwrRescueCandidate.projectedTotalCostEur.toFixed(2)} (-€{Math.max(0, packResponse.naiveBaseline.totalCostEur - packResponse.ppwrRescueCandidate.projectedTotalCostEur).toFixed(2)} vs Manual)
+                    </span>
                   </div>
                 </div>
               </div>
@@ -786,6 +791,7 @@ export const PackStationPage: React.FC<PackStationPageProps> = ({
             <ComparisonCard
               naive={packResponse.naiveBaseline}
               optimizedBox={currentBox}
+              rescueCandidate={packResponse.ppwrRescueCandidate}
               boxIndex={selectedBoxIndex + 1}
               totalBoxes={packResponse.optimized.boxes.length}
             />
