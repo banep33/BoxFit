@@ -1,5 +1,5 @@
 import React from 'react';
-import { Play, Pause, ChevronLeft, ChevronRight, Layers, Eye, RotateCcw } from 'lucide-react';
+import { Play, Pause, ChevronLeft, ChevronRight, Layers, ScanEye, RotateCcw } from 'lucide-react';
 
 interface StepControlsProps {
   currentStep: number;
@@ -14,6 +14,7 @@ interface StepControlsProps {
   onResetCamera: () => void;
 }
 
+/** Transport bar docked to the bottom edge of the 3D bay. */
 export const StepControls: React.FC<StepControlsProps> = ({
   currentStep,
   totalSteps,
@@ -26,87 +27,83 @@ export const StepControls: React.FC<StepControlsProps> = ({
   onToggleWireframe,
   onResetCamera
 }) => {
+  const progress = totalSteps > 1 ? ((currentStep - 1) / (totalSteps - 1)) * 100 : 100;
+
   return (
-    <div className="bg-slate-900/90 backdrop-blur border border-slate-800 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3 text-white">
-      {/* Play/Pause & Step Buttons */}
-      <div className="flex items-center gap-2">
+    <div className="bg-bay-2 border-t border-bay-line px-3 py-2.5 flex flex-wrap items-center gap-x-3 gap-y-2.5 text-white">
+      <div className="flex items-center gap-1.5">
         <button
           onClick={onTogglePlay}
-          className="p-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white transition-colors"
-          title={isPlaying ? 'Pause animation' : 'Play packing animation'}
+          className="w-9 h-9 rounded-full bg-cobalt-500 hover:bg-cobalt-400 text-white flex items-center justify-center transition-colors cursor-pointer"
+          title={isPlaying ? 'Pause packing animation' : 'Play packing animation'}
+          aria-label={isPlaying ? 'Pause' : 'Play'}
         >
           {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 ml-0.5" />}
         </button>
-
         <button
           onClick={() => onStepChange(Math.max(1, currentStep - 1))}
           disabled={currentStep <= 1}
-          className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          className="bay-btn w-9 px-0"
           title="Previous step"
+          aria-label="Previous step"
         >
           <ChevronLeft className="w-4 h-4" />
         </button>
-
         <button
           onClick={() => onStepChange(Math.min(totalSteps, currentStep + 1))}
           disabled={currentStep >= totalSteps}
-          className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          className="bay-btn w-9 px-0"
           title="Next step"
+          aria-label="Next step"
         >
           <ChevronRight className="w-4 h-4" />
         </button>
-
-        <span className="text-xs font-semibold px-2 text-slate-300">
-          Step {currentStep} / {totalSteps}
-        </span>
       </div>
 
-      {/* Range Slider */}
-      <div className="flex-1 min-w-[150px] max-w-[280px]">
+      {/* Step scrubber */}
+      <div className="flex items-center gap-3 flex-1 min-w-[180px] order-last sm:order-none basis-full sm:basis-auto">
+        <span className="text-caption text-bay-text tabular-nums shrink-0">
+          Step <span className="text-white font-semibold">{currentStep}</span> / {totalSteps}
+        </span>
         <input
           type="range"
           min={1}
           max={totalSteps || 1}
           value={currentStep}
           onChange={e => onStepChange(parseInt(e.target.value, 10))}
-          className="w-full h-1.5 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-indigo-500"
+          aria-label="Packing step"
+          className="flex-1 h-1.5 rounded-full appearance-none cursor-pointer"
+          style={{
+            background: `linear-gradient(90deg, #2E5BFF ${progress}%, #24324B ${progress}%)`
+          }}
         />
       </div>
 
-      {/* View Toggles */}
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1.5 ml-auto">
         <button
           onClick={onToggleExploded}
-          className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
-            isExploded
-              ? 'bg-indigo-600/30 border-indigo-500 text-indigo-300'
-              : 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700'
-          }`}
+          data-active={isExploded}
+          aria-pressed={isExploded}
+          aria-label="Exploded view"
+          className="bay-btn px-2.5 sm:px-3"
           title="Separate vertical layers to inspect inner placement"
         >
-          <Layers className="w-3.5 h-3.5" />
-          <span>Exploded</span>
+          <Layers className="w-4 h-4" />
+          <span className="hidden sm:inline">Exploded</span>
         </button>
-
         <button
           onClick={onToggleWireframe}
-          className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
-            isWireframe
-              ? 'bg-indigo-600/30 border-indigo-500 text-indigo-300'
-              : 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700'
-          }`}
-          title="Toggle carton X-Ray transparent wireframe"
+          data-active={isWireframe}
+          aria-pressed={isWireframe}
+          aria-label="X-ray view"
+          className="bay-btn px-2.5 sm:px-3"
+          title="Make carton walls see-through"
         >
-          <Eye className="w-3.5 h-3.5" />
-          <span>X-Ray</span>
+          <ScanEye className="w-4 h-4" />
+          <span className="hidden sm:inline">X-ray</span>
         </button>
-
-        <button
-          onClick={onResetCamera}
-          className="p-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-400 hover:text-white hover:bg-slate-700 transition-colors"
-          title="Reset Camera Angle"
-        >
-          <RotateCcw className="w-3.5 h-3.5" />
+        <button onClick={onResetCamera} className="bay-btn w-9 px-0" title="Reset camera angle" aria-label="Reset camera">
+          <RotateCcw className="w-4 h-4" />
         </button>
       </div>
     </div>

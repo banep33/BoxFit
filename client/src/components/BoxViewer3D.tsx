@@ -89,7 +89,7 @@ const AnimatedItem: React.FC<{
         <Edges
           scale={1}
           threshold={15}
-          color={isHovered ? '#ffffff' : '#0f172a'}
+          color={isHovered ? '#ffffff' : '#0A1220'}
           renderOrder={1}
         />
 
@@ -125,7 +125,7 @@ const CartonBox: React.FC<{
       <mesh>
         <boxGeometry args={[L, H, W]} />
         <meshStandardMaterial
-          color="#d97706" // Warm Kraft cardboard tone
+          color="#B47E3D" // Kraft cardboard tone
           transparent
           opacity={isWireframe ? 0.04 : 0.16}
           roughness={0.9}
@@ -136,7 +136,7 @@ const CartonBox: React.FC<{
         <Edges
           scale={1}
           threshold={15}
-          color="#f8fafc"
+          color="#DDB88A"
           renderOrder={2}
         />
       </mesh>
@@ -145,7 +145,7 @@ const CartonBox: React.FC<{
       <Text
         position={[0, -H / 2 - 1.2, W / 2 + 1]}
         fontSize={1.4}
-        color="#94a3b8"
+        color="#AEB9CC"
         anchorX="center"
         anchorY="middle"
       >
@@ -154,7 +154,7 @@ const CartonBox: React.FC<{
       <Text
         position={[L / 2 + 1.2, 0, W / 2 + 1]}
         fontSize={1.4}
-        color="#94a3b8"
+        color="#AEB9CC"
         anchorX="left"
         anchorY="middle"
       >
@@ -164,7 +164,7 @@ const CartonBox: React.FC<{
         position={[L / 2 + 1, -H / 2 - 1.2, 0]}
         rotation={[0, Math.PI / 2, 0]}
         fontSize={1.4}
-        color="#94a3b8"
+        color="#AEB9CC"
         anchorX="center"
         anchorY="middle"
       >
@@ -204,7 +204,7 @@ export const BoxViewer3D: React.FC<BoxViewer3DProps> = ({
   const cameraDistance = maxDimension * (isMobile ? 1.05 : 2.0);
 
   return (
-    <div className={`relative w-full h-full bg-slate-950 rounded-xl overflow-hidden border border-slate-800 shadow-inner select-none ${className || 'min-h-[300px]'}`}>
+    <div className={`relative w-full h-full bg-bay overflow-hidden select-none ${className || 'min-h-[300px]'}`}>
       {/* 3D Canvas */}
       <Canvas
         key={cameraResetKey}
@@ -219,7 +219,7 @@ export const BoxViewer3D: React.FC<BoxViewer3DProps> = ({
         shadows
         gl={{ antialias: true, alpha: false }}
       >
-        <color attach="background" args={['#090d16']} />
+        <color attach="background" args={['#0A1220']} />
 
         {/* Studio Lighting */}
         <ambientLight intensity={1.2} />
@@ -231,11 +231,11 @@ export const BoxViewer3D: React.FC<BoxViewer3DProps> = ({
           shadow-mapSize-height={1024}
         />
         <directionalLight position={[-30, 40, -30]} intensity={0.6} />
-        <pointLight position={[0, -20, 0]} intensity={0.3} color="#6366f1" />
+        <pointLight position={[0, -20, 0]} intensity={0.3} color="#2E5BFF" />
 
         {/* Floor Grid Helper */}
         <gridHelper
-          args={[maxDimension * (isMobile ? 1.35 : 1.7), 16, '#1e293b', '#0f172a']}
+          args={[maxDimension * (isMobile ? 1.35 : 1.7), 16, '#24324B', '#141F33']}
           position={[0, -0.05, 0]}
         />
 
@@ -274,54 +274,41 @@ export const BoxViewer3D: React.FC<BoxViewer3DProps> = ({
         </group>
       </Canvas>
 
-      {/* Floating Tooltip for Hovered Item */}
+      {/* Hover readout */}
       {hoveredItem && (
-        <div className="absolute top-4 left-4 z-20 bg-slate-900/95 backdrop-blur border border-slate-700/80 text-white rounded-lg p-3 shadow-xl pointer-events-none max-w-xs animate-in fade-in zoom-in-95 duration-150">
-          <div className="flex items-center gap-2 mb-1.5">
+        <div className="absolute top-3 left-3 z-20 w-[240px] max-w-[calc(100%-24px)] bg-bay-2/95 backdrop-blur border border-bay-line text-white rounded-ctl p-3 shadow-lift pointer-events-none animate-pop-in">
+          <div className="flex items-center gap-2">
             <span
-              className="w-3.5 h-3.5 rounded-full shrink-0 border border-white/20"
+              className="w-3 h-3 rounded-[3px] shrink-0 ring-1 ring-white/25"
               style={{ backgroundColor: hoveredItem.color }}
             />
-            <span className="font-bold text-sm text-white truncate">
-              {hoveredItem.name}
-            </span>
+            <span className="font-semibold text-small truncate">{hoveredItem.name}</span>
+            <span className="ml-auto text-micro font-semibold text-cobalt-300 tabular-nums">#{hoveredItem.stepOrder}</span>
           </div>
-          <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-slate-300">
-            <div>
-              <span className="text-slate-500">SKU:</span>{' '}
-              <span className="font-mono text-slate-200">{hoveredItem.sku}</span>
+          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 mt-2 text-caption">
+            <dt className="text-bay-text">SKU</dt>
+            <dd className="text-white truncate">{hoveredItem.sku}</dd>
+            <dt className="text-bay-text">Size</dt>
+            <dd className="text-white tabular-nums">{hoveredItem.dx} × {hoveredItem.dz} × {hoveredItem.dy} cm</dd>
+            <dt className="text-bay-text">Weight</dt>
+            <dd className="text-white tabular-nums">{hoveredItem.weightKg} kg</dd>
+          </dl>
+          {(hoveredItem.fragile || hoveredItem.uprightOnly) && (
+            <div className="flex gap-1.5 mt-2">
+              {hoveredItem.fragile && (
+                <span className="chip bg-warn-500/15 text-[#FCD34D] ring-1 ring-inset ring-warn-500/30">Fragile, top only</span>
+              )}
+              {hoveredItem.uprightOnly && (
+                <span className="chip bg-cobalt-500/15 text-cobalt-200 ring-1 ring-inset ring-cobalt-500/30">Upright, no tilt</span>
+              )}
             </div>
-            <div>
-              <span className="text-slate-500">Step:</span>{' '}
-              <span className="font-semibold text-indigo-400">#{hoveredItem.stepOrder}</span>
-            </div>
-            <div>
-              <span className="text-slate-500">Size:</span>{' '}
-              <span>{hoveredItem.dx}×{hoveredItem.dz}×{hoveredItem.dy} cm</span>
-            </div>
-            <div>
-              <span className="text-slate-500">Weight:</span>{' '}
-              <span>{hoveredItem.weightKg} kg</span>
-            </div>
-          </div>
-          <div className="flex gap-1.5 mt-2">
-            {hoveredItem.fragile && (
-              <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                Fragile (Top-Only)
-              </span>
-            )}
-            {hoveredItem.uprightOnly && (
-              <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-500/20 text-blue-300 border border-blue-500/30">
-                Upright (No Tilt)
-              </span>
-            )}
-          </div>
+          )}
         </div>
       )}
 
-      {/* Bottom Hint */}
-      <div className="absolute bottom-2.5 right-3 z-10 pointer-events-none text-[10px] text-slate-400 font-medium bg-slate-900/80 px-2 py-0.5 rounded-lg backdrop-blur border border-slate-800">
-        {isMobile ? '👆 Rotirajte prstom za 3D' : 'Left Click: Rotate | Scroll: Zoom'}
+      {/* Interaction hint */}
+      <div className="absolute bottom-2.5 right-2.5 z-10 pointer-events-none text-micro text-bay-text bg-bay/80 px-2 py-1 rounded-chip backdrop-blur border border-bay-line">
+        {isMobile ? 'Rotirajte prstom za 3D' : 'Drag to rotate · scroll to zoom'}
       </div>
     </div>
   );

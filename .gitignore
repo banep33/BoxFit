@@ -34,3 +34,6 @@ Thumbs.db
 
 # E2E artifacts
 e2e/artifacts/
+
+# Local project analysis (not for GitHub)
+/project-analysis/

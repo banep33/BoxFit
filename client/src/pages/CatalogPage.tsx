@@ -19,10 +19,17 @@ import {
   Edit2,
   Check,
   X,
-  AlertTriangle,
-  ShieldCheck,
-  ArrowUp
+  ShieldAlert,
+  ArrowUpFromLine
 } from 'lucide-react';
+import { Dim, EmptyState, Modal, Swatch } from '../components/ui.js';
+
+const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
+  <label className="block">
+    <span className="field-label">{label}</span>
+    {children}
+  </label>
+);
 
 export const CatalogPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'products' | 'boxes' | 'carriers'>('products');
@@ -148,553 +155,467 @@ export const CatalogPage: React.FC = () => {
     }
   };
 
-  return (
-    <div className="space-y-4">
-      {/* Tab Switcher & Action Header */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-3.5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-lg">
-          <button
-            onClick={() => setActiveTab('products')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all ${
-              activeTab === 'products'
-                ? 'bg-white text-indigo-700 shadow-sm'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <Package className="w-4 h-4" />
-            Products & SKUs ({products.length})
-          </button>
-          <button
-            onClick={() => setActiveTab('boxes')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all ${
-              activeTab === 'boxes'
-                ? 'bg-white text-indigo-700 shadow-sm'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <Box className="w-4 h-4" />
-            Carton Fleet ({boxes.length})
-          </button>
-          <button
-            onClick={() => setActiveTab('carriers')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all ${
-              activeTab === 'carriers'
-                ? 'bg-white text-indigo-700 shadow-sm'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <Truck className="w-4 h-4" />
-            Carrier Tariffs ({carriers.length})
-          </button>
-        </div>
+  const tabs = [
+    { id: 'products' as const, label: 'Products', count: products.length, icon: Package },
+    { id: 'boxes' as const, label: 'Carton fleet', count: boxes.length, icon: Box },
+    { id: 'carriers' as const, label: 'Carrier tariffs', count: carriers.length, icon: Truck }
+  ];
+  const activeBoxes = boxes.filter(b => b.active).length;
 
+  return (
+    <div className="space-y-4 sm:space-y-5">
+      <header className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div>
+          <h1 className="text-h1 font-bold tracking-tight condensed">Catalog & tariffs</h1>
+          <p className="text-small text-ink-3 mt-1 max-w-[62ch]">
+            The SKUs, cartons and courier price tiers the packing engine works with. Changes apply to the next pack or audit.
+          </p>
+        </div>
         {activeTab === 'products' && (
           <button
             onClick={() => {
               setEditingProduct(null);
               setIsProductModalOpen(true);
             }}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs shadow-sm transition-colors"
+            className="btn btn-primary self-start lg:self-auto"
           >
-            <Plus className="w-4 h-4" /> Add New SKU
+            <Plus className="w-4 h-4" /> Add SKU
           </button>
         )}
-
         {activeTab === 'boxes' && (
           <button
             onClick={() => {
               setEditingBox(null);
               setIsBoxModalOpen(true);
             }}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs shadow-sm transition-colors"
+            className="btn btn-primary self-start lg:self-auto"
           >
-            <Plus className="w-4 h-4" /> Add Box Dimension
+            <Plus className="w-4 h-4" /> Add carton size
           </button>
         )}
+      </header>
+
+      <div className="overflow-x-auto scroll-thin -mx-3 px-3 sm:mx-0 sm:px-0">
+        <div className="seg" role="tablist">
+          {tabs.map(t => {
+            const Icon = t.icon;
+            return (
+              <button
+                key={t.id}
+                role="tab"
+                aria-selected={activeTab === t.id}
+                data-active={activeTab === t.id}
+                onClick={() => setActiveTab(t.id)}
+                className="seg-item h-9 px-3.5 text-small"
+              >
+                <Icon className="w-4 h-4" />
+                {t.label}
+                <span className="tabular-nums text-ink-4 font-medium">{t.count}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {error && (
-        <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs">
-          {error}
+        <div className="alert alert-bad" role="alert">
+          <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
+          <div className="flex-1">
+            <p className="font-semibold">Catalog change didn't save</p>
+            <p className="text-caption opacity-90">{error}. Check that the API server is running, then reload.</p>
+          </div>
+          <button onClick={loadCatalog} className="btn btn-secondary btn-sm shrink-0">
+            Reload
+          </button>
         </div>
       )}
 
-      {/* Tab 1: Products Table */}
-      {activeTab === 'products' && (
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200">
-              <tr>
-                <th className="py-2.5 px-3">SKU & Color</th>
-                <th className="py-2.5 px-3">Product Name</th>
-                <th className="py-2.5 px-3">Category</th>
-                <th className="py-2.5 px-3">Dimensions (L×W×H)</th>
-                <th className="py-2.5 px-3">Weight</th>
-                <th className="py-2.5 px-3">Rules</th>
-                <th className="py-2.5 px-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {products.map(p => (
-                <tr key={p.id} className="hover:bg-slate-50/80 transition-colors">
-                  <td className="py-2.5 px-3 font-mono font-bold text-slate-900 flex items-center gap-2">
-                    <span
-                      className="w-3.5 h-3.5 rounded-full shrink-0 border border-black/10"
-                      style={{ backgroundColor: p.color }}
-                    />
-                    {p.sku}
-                  </td>
-                  <td className="py-2.5 px-3 font-medium text-slate-800">{p.name}</td>
-                  <td className="py-2.5 px-3 text-slate-500">{p.category}</td>
-                  <td className="py-2.5 px-3 font-medium text-slate-700">
-                    {p.lengthCm} × {p.widthCm} × {p.heightCm} cm
-                  </td>
-                  <td className="py-2.5 px-3 text-slate-700">{p.weightKg} kg</td>
-                  <td className="py-2.5 px-3">
-                    <div className="flex items-center gap-1.5">
-                      {p.fragile && (
-                        <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-800">
-                          Fragile
-                        </span>
-                      )}
-                      {p.uprightOnly && (
-                        <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-100 text-blue-800">
-                          Upright
-                        </span>
-                      )}
-                      {!p.fragile && !p.uprightOnly && (
-                        <span className="text-slate-400 text-[11px]">Free rotation</span>
-                      )}
-                    </div>
-                  </td>
-                  <td className="py-2.5 px-3 text-right space-x-1">
-                    <button
-                      onClick={() => {
-                        setEditingProduct(p);
-                        setIsProductModalOpen(true);
-                      }}
-                      className="p-1 rounded hover:bg-slate-100 text-slate-500 hover:text-indigo-600"
-                    >
-                      <Edit2 className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      onClick={() => handleDeleteProduct(p.id)}
-                      className="p-1 rounded hover:bg-slate-100 text-slate-400 hover:text-rose-600"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      {/* Tab 2: Boxes Table */}
-      {activeTab === 'boxes' && (
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200">
-              <tr>
-                <th className="py-2.5 px-3">Box Code</th>
-                <th className="py-2.5 px-3">Name</th>
-                <th className="py-2.5 px-3">Dimensions (L×W×H)</th>
-                <th className="py-2.5 px-3">Volume</th>
-                <th className="py-2.5 px-3">Max Wt</th>
-                <th className="py-2.5 px-3">Carton Cost</th>
-                <th className="py-2.5 px-3">Active</th>
-                <th className="py-2.5 px-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {boxes.map(b => {
-                const volLiters = ((b.lengthCm * b.widthCm * b.heightCm) / 1000).toFixed(1);
-                return (
-                  <tr key={b.id} className="hover:bg-slate-50/80 transition-colors">
-                    <td className="py-2.5 px-3 font-mono font-bold text-slate-900">
-                      {b.code}
-                    </td>
-                    <td className="py-2.5 px-3 font-medium text-slate-800">{b.name}</td>
-                    <td className="py-2.5 px-3 font-medium text-slate-700">
-                      {b.lengthCm} × {b.widthCm} × {b.heightCm} cm
-                    </td>
-                    <td className="py-2.5 px-3 text-slate-500">{volLiters} L</td>
-                    <td className="py-2.5 px-3 text-slate-700">{b.maxWeightKg} kg</td>
-                    <td className="py-2.5 px-3 font-bold text-slate-800">€{b.boxCostEur.toFixed(2)}</td>
-                    <td className="py-2.5 px-3">
-                      <button
-                        onClick={() => handleToggleBoxActive(b)}
-                        data-testid={`box-toggle-${b.id}`}
-                        className={`px-2 py-0.5 rounded text-[10px] font-bold transition-colors ${
-                          b.active
-                            ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
-                            : 'bg-slate-200 text-slate-600 hover:bg-slate-300'
-                        }`}
-                      >
-                        {b.active ? 'ACTIVE' : 'DISABLED'}
-                      </button>
-                    </td>
-                    <td className="py-2.5 px-3 text-right space-x-1">
-                      <button
-                        onClick={() => {
-                          setEditingBox(b);
-                          setIsBoxModalOpen(true);
-                        }}
-                        className="p-1 rounded hover:bg-slate-100 text-slate-500 hover:text-indigo-600"
-                      >
-                        <Edit2 className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        onClick={() => handleDeleteBox(b.id)}
-                        className="p-1 rounded hover:bg-slate-100 text-slate-400 hover:text-rose-600"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      {/* Tab 3: Carriers Tariffs */}
-      {activeTab === 'carriers' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {carriers.map(c => (
-            <div key={c.id} className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-3">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                <div>
-                  <h3 className="font-bold text-slate-900 text-sm">{c.name}</h3>
-                  <span className="text-[11px] text-slate-500">DIM Divisor: {c.dimDivisor}</span>
-                </div>
-                <span className="text-xs font-semibold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700">
-                  Fallback Overweight: €{c.overweightPerKgEur}/kg
-                </span>
-              </div>
-
-              <div className="space-y-1.5">
-                <div className="text-xs font-semibold text-slate-700">Weight Tiers:</div>
-                <div className="space-y-1 max-h-48 overflow-y-auto">
-                  {c.tiers.map((t, idx) => (
-                    <div
-                      key={idx}
-                      className="flex items-center justify-between text-xs p-1.5 rounded bg-slate-50 border border-slate-100"
-                    >
-                      <span className="text-slate-600">Up to {t.maxBillableKg} kg</span>
-                      <span className="font-bold text-slate-900">€{t.priceEur.toFixed(2)}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
+      {isLoading && products.length === 0 && boxes.length === 0 ? (
+        <div className="panel p-4 space-y-2" aria-busy="true">
+          {[0, 1, 2, 3, 4, 5].map(i => (
+            <div key={i} className="skeleton h-10" />
           ))}
         </div>
-      )}
-
-      {/* Product Edit / Create Modal */}
-      {isProductModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl border border-slate-200 shadow-xl max-w-md w-full p-5 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="font-bold text-slate-900 text-sm">
-                {editingProduct ? 'Edit Product SKU' : 'Add New Product SKU'}
-              </h3>
-              <button
-                onClick={() => setIsProductModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveProduct} className="space-y-3 text-xs">
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block text-slate-600 font-medium mb-1">SKU</label>
-                  <input
-                    name="sku"
-                    defaultValue={editingProduct?.sku || ''}
-                    required
-                    className="w-full p-2 rounded-lg border border-slate-200 bg-slate-50 focus:ring-1 focus:ring-indigo-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-slate-600 font-medium mb-1">Category</label>
-                  <input
-                    name="category"
-                    defaultValue={editingProduct?.category || 'General'}
-                    required
-                    className="w-full p-2 rounded-lg border border-slate-200 bg-slate-50 focus:ring-1 focus:ring-indigo-500"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-slate-600 font-medium mb-1">Product Name</label>
-                <input
-                  name="name"
-                  defaultValue={editingProduct?.name || ''}
-                  required
-                  className="w-full p-2 rounded-lg border border-slate-200 bg-slate-50 focus:ring-1 focus:ring-indigo-500"
+      ) : (
+        <>
+          {/* Products */}
+          {activeTab === 'products' && (
+            <section className="panel overflow-hidden animate-fade-in">
+              {products.length === 0 ? (
+                <EmptyState
+                  icon={<Package className="w-5 h-5" />}
+                  title="No SKUs yet"
+                  hint="Add products with their dimensions and handling rules so the engine can pack them."
+                  action={
+                    <button
+                      onClick={() => {
+                        setEditingProduct(null);
+                        setIsProductModalOpen(true);
+                      }}
+                      className="btn btn-primary btn-sm"
+                    >
+                      <Plus className="w-3.5 h-3.5" /> Add SKU
+                    </button>
+                  }
                 />
-              </div>
-
-              <div className="grid grid-cols-3 gap-2">
-                <div>
-                  <label className="block text-slate-600 font-medium mb-1">Length (cm)</label>
-                  <input
-                    name="lengthCm"
-                    type="number"
-                    step="0.1"
-                    min="1"
-                    defaultValue={editingProduct?.lengthCm || 15}
-                    required
-                    className="w-full p-2 rounded-lg border border-slate-200 bg-slate-50"
-                  />
+              ) : (
+                <div className="overflow-x-auto scroll-thin">
+                  <table className="table min-w-[760px]">
+                    <thead>
+                      <tr>
+                        <th>SKU</th>
+                        <th>Product</th>
+                        <th>Category</th>
+                        <th>Dimensions (L × W × H)</th>
+                        <th className="text-right">Weight</th>
+                        <th>Handling</th>
+                        <th className="text-right">
+                          <span className="sr-only">Actions</span>
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {products.map(p => (
+                        <tr key={p.id}>
+                          <td className="whitespace-nowrap">
+                            <span className="inline-flex items-center gap-2 font-semibold text-ink condensed">
+                              <Swatch color={p.color} size={12} />
+                              {p.sku}
+                            </span>
+                          </td>
+                          <td className="font-medium text-ink">{p.name}</td>
+                          <td className="text-ink-3">{p.category}</td>
+                          <td className="text-ink-2">
+                            <Dim l={p.lengthCm} w={p.widthCm} h={p.heightCm} />
+                          </td>
+                          <td className="text-right text-ink-2 tabular-nums whitespace-nowrap">{p.weightKg} kg</td>
+                          <td>
+                            <div className="flex items-center gap-1.5">
+                              {p.fragile && (
+                                <span className="chip chip-warn">
+                                  <ShieldAlert className="w-3 h-3" />
+                                  Fragile
+                                </span>
+                              )}
+                              {p.uprightOnly && (
+                                <span className="chip chip-cobalt">
+                                  <ArrowUpFromLine className="w-3 h-3" />
+                                  Upright
+                                </span>
+                              )}
+                              {!p.fragile && !p.uprightOnly && <span className="text-caption text-ink-4">Any orientation</span>}
+                            </div>
+                          </td>
+                          <td className="text-right whitespace-nowrap">
+                            <button
+                              onClick={() => {
+                                setEditingProduct(p);
+                                setIsProductModalOpen(true);
+                              }}
+                              className="icon-btn"
+                              aria-label={`Edit ${p.name}`}
+                              title="Edit"
+                            >
+                              <Edit2 className="w-4 h-4" />
+                            </button>
+                            <button
+                              onClick={() => handleDeleteProduct(p.id)}
+                              className="icon-btn hover:bg-bad-50 hover:text-bad-600"
+                              aria-label={`Delete ${p.name}`}
+                              title="Delete"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
-                <div>
-                  <label className="block text-slate-600 font-medium mb-1">Width (cm)</label>
-                  <input
-                    name="widthCm"
-                    type="number"
-                    step="0.1"
-                    min="1"
-                    defaultValue={editingProduct?.widthCm || 10}
-                    required
-                    className="w-full p-2 rounded-lg border border-slate-200 bg-slate-50"
-                  />
-                </div>
-                <div>
-                  <label className="block text-slate-600 font-medium mb-1">Height (cm)</label>
-                  <input
-                    name="heightCm"
-                    type="number"
-                    step="0.1"
-                    min="1"
-                    defaultValue={editingProduct?.heightCm || 8}
-                    required
-                    className="w-full p-2 rounded-lg border border-slate-200 bg-slate-50"
-                  />
-                </div>
-              </div>
+              )}
+            </section>
+          )}
 
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block text-slate-600 font-medium mb-1">Weight (kg)</label>
-                  <input
-                    name="weightKg"
-                    type="number"
-                    step="0.05"
-                    min="0.05"
-                    defaultValue={editingProduct?.weightKg || 0.5}
-                    required
-                    className="w-full p-2 rounded-lg border border-slate-200 bg-slate-50"
-                  />
+          {/* Boxes */}
+          {activeTab === 'boxes' && (
+            <section className="panel overflow-hidden animate-fade-in">
+              <div className="px-4 py-3 border-b border-line text-caption text-ink-3">
+                <span className="font-semibold text-ink tabular-nums">{activeBoxes}</span> of {boxes.length} carton sizes are used by the optimizer
+              </div>
+              {boxes.length === 0 ? (
+                <EmptyState
+                  icon={<Box className="w-5 h-5" />}
+                  title="No carton sizes"
+                  hint="Add at least one carton so orders can be packed."
+                />
+              ) : (
+                <div className="overflow-x-auto scroll-thin">
+                  <table className="table min-w-[780px]">
+                    <thead>
+                      <tr>
+                        <th>Code</th>
+                        <th>Name</th>
+                        <th>Dimensions (L × W × H)</th>
+                        <th className="text-right">Volume</th>
+                        <th className="text-right">Max weight</th>
+                        <th className="text-right">Carton cost</th>
+                        <th>In use</th>
+                        <th className="text-right">
+                          <span className="sr-only">Actions</span>
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {boxes.map(b => {
+                        const volLiters = ((b.lengthCm * b.widthCm * b.heightCm) / 1000).toFixed(1);
+                        return (
+                          <tr key={b.id}>
+                            <td className={b.active ? '' : 'opacity-55'}>
+                              <span className="box-tag">{b.code}</span>
+                            </td>
+                            <td className={`font-medium text-ink ${b.active ? '' : 'opacity-55'}`}>{b.name}</td>
+                            <td className={`text-ink-2 ${b.active ? '' : 'opacity-55'}`}>
+                              <Dim l={b.lengthCm} w={b.widthCm} h={b.heightCm} />
+                            </td>
+                            <td className="text-right text-ink-3 tabular-nums">{volLiters} L</td>
+                            <td className="text-right text-ink-2 tabular-nums">{b.maxWeightKg} kg</td>
+                            <td className="text-right font-semibold text-ink tabular-nums">€{b.boxCostEur.toFixed(2)}</td>
+                            <td>
+                              <button
+                                onClick={() => handleToggleBoxActive(b)}
+                                data-testid={`box-toggle-${b.id}`}
+                                role="switch"
+                                aria-checked={b.active}
+                                aria-label={`${b.code} used by optimizer`}
+                                className="inline-flex items-center gap-2 cursor-pointer rounded-full"
+                              >
+                                <span className={`relative w-9 h-5 rounded-full transition-colors ${b.active ? 'bg-ok-500' : 'bg-line-strong'}`}>
+                                  <span
+                                    className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform ${
+                                      b.active ? 'translate-x-4' : ''
+                                    }`}
+                                  />
+                                </span>
+                                <span className={`text-caption font-medium ${b.active ? 'text-ok-700' : 'text-ink-3'}`}>
+                                  {b.active ? 'Active' : 'Off'}
+                                </span>
+                              </button>
+                            </td>
+                            <td className="text-right whitespace-nowrap">
+                              <button
+                                onClick={() => {
+                                  setEditingBox(b);
+                                  setIsBoxModalOpen(true);
+                                }}
+                                className="icon-btn"
+                                aria-label={`Edit ${b.code}`}
+                                title="Edit"
+                              >
+                                <Edit2 className="w-4 h-4" />
+                              </button>
+                              <button
+                                onClick={() => handleDeleteBox(b.id)}
+                                className="icon-btn hover:bg-bad-50 hover:text-bad-600"
+                                aria-label={`Delete ${b.code}`}
+                                title="Delete"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
                 </div>
-                <div>
-                  <label className="block text-slate-600 font-medium mb-1">3D Mesh Color</label>
-                  <input
-                    name="color"
-                    type="color"
-                    defaultValue={editingProduct?.color || '#3b82f6'}
-                    className="w-full h-9 p-1 rounded-lg border border-slate-200 bg-slate-50 cursor-pointer"
-                  />
-                </div>
-              </div>
+              )}
+            </section>
+          )}
 
-              <div className="flex items-center gap-4 pt-2">
-                <label className="flex items-center gap-1.5 cursor-pointer">
-                  <input
-                    name="fragile"
-                    type="checkbox"
-                    defaultChecked={editingProduct?.fragile || false}
-                    className="rounded text-indigo-600 focus:ring-indigo-500"
-                  />
-                  <span className="font-medium text-slate-700">Fragile (Nothing heavy above)</span>
-                </label>
-                <label className="flex items-center gap-1.5 cursor-pointer">
-                  <input
-                    name="uprightOnly"
-                    type="checkbox"
-                    defaultChecked={editingProduct?.uprightOnly || false}
-                    className="rounded text-indigo-600 focus:ring-indigo-500"
-                  />
-                  <span className="font-medium text-slate-700">Upright Only (Bottles)</span>
-                </label>
-              </div>
-
-              <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setIsProductModalOpen(false)}
-                  className="px-3 py-1.5 rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-50"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold"
-                >
-                  Save SKU
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Box Edit / Create Modal */}
-      {isBoxModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl border border-slate-200 shadow-xl max-w-md w-full p-5 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="font-bold text-slate-900 text-sm">
-                {editingBox ? 'Edit Box Type' : 'Add New Box Type'}
-              </h3>
-              <button
-                onClick={() => setIsBoxModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600"
-              >
-                <X className="w-4 h-4" />
-              </button>
+          {/* Carriers */}
+          {activeTab === 'carriers' && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-fade-in">
+              {carriers.map(c => {
+                const maxPrice = Math.max(...c.tiers.map(t => t.priceEur), 1);
+                return (
+                  <section key={c.id} className="panel">
+                    <div className="panel-head items-start">
+                      <div>
+                        <h3 className="panel-title">
+                          <Truck className="w-4 h-4 text-ink-3" />
+                          {c.name}
+                        </h3>
+                        <p className="panel-meta mt-0.5">DIM divisor {c.dimDivisor}</p>
+                      </div>
+                      <span className="chip chip-neutral tabular-nums">Overweight €{c.overweightPerKgEur}/kg</span>
+                    </div>
+                    <div className="p-4">
+                      <div className="grid grid-cols-[96px_1fr_64px] gap-x-3 text-micro text-ink-4 pb-1.5">
+                        <span>Billable weight</span>
+                        <span />
+                        <span className="text-right">Price</span>
+                      </div>
+                      <ul className="space-y-0.5 max-h-60 overflow-y-auto scroll-thin">
+                        {c.tiers.map((t, idx) => (
+                          <li key={idx} className="grid grid-cols-[96px_1fr_64px] items-center gap-x-3 py-1">
+                            <span className="text-caption text-ink-2 tabular-nums">up to {t.maxBillableKg} kg</span>
+                            <span className="h-1.5 rounded-full bg-paper-2 overflow-hidden">
+                              <span
+                                className="block h-full rounded-full bg-cobalt-400"
+                                style={{ width: `${(t.priceEur / maxPrice) * 100}%` }}
+                              />
+                            </span>
+                            <span className="text-right text-small font-semibold text-ink tabular-nums">€{t.priceEur.toFixed(2)}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </section>
+                );
+              })}
             </div>
-
-            <form onSubmit={handleSaveBox} className="space-y-3 text-xs">
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block text-slate-600 font-medium mb-1">Code</label>
-                  <input
-                    name="code"
-                    defaultValue={editingBox?.code || ''}
-                    required
-                    placeholder="e.g. BOX-CUSTOM"
-                    className="w-full p-2 rounded-lg border border-slate-200 bg-slate-50"
-                  />
-                </div>
-                <div>
-                  <label className="block text-slate-600 font-medium mb-1">Box Name</label>
-                  <input
-                    name="name"
-                    defaultValue={editingBox?.name || ''}
-                    required
-                    placeholder="e.g. Box Custom Size"
-                    className="w-full p-2 rounded-lg border border-slate-200 bg-slate-50"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-3 gap-2">
-                <div>
-                  <label className="block text-slate-600 font-medium mb-1">Length (cm)</label>
-                  <input
-                    name="lengthCm"
-                    type="number"
-                    step="0.5"
-                    min="5"
-                    defaultValue={editingBox?.lengthCm || 32}
-                    required
-                    className="w-full p-2 rounded-lg border border-slate-200 bg-slate-50"
-                  />
-                </div>
-                <div>
-                  <label className="block text-slate-600 font-medium mb-1">Width (cm)</label>
-                  <input
-                    name="widthCm"
-                    type="number"
-                    step="0.5"
-                    min="5"
-                    defaultValue={editingBox?.widthCm || 24}
-                    required
-                    className="w-full p-2 rounded-lg border border-slate-200 bg-slate-50"
-                  />
-                </div>
-                <div>
-                  <label className="block text-slate-600 font-medium mb-1">Height (cm)</label>
-                  <input
-                    name="heightCm"
-                    type="number"
-                    step="0.5"
-                    min="5"
-                    defaultValue={editingBox?.heightCm || 18}
-                    required
-                    className="w-full p-2 rounded-lg border border-slate-200 bg-slate-50"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-3 gap-2">
-                <div>
-                  <label className="block text-slate-600 font-medium mb-1">Max Weight (kg)</label>
-                  <input
-                    name="maxWeightKg"
-                    type="number"
-                    step="1"
-                    min="1"
-                    defaultValue={editingBox?.maxWeightKg || 15}
-                    required
-                    className="w-full p-2 rounded-lg border border-slate-200 bg-slate-50"
-                  />
-                </div>
-                <div>
-                  <label className="block text-slate-600 font-medium mb-1">Carton Cost (€)</label>
-                  <input
-                    name="boxCostEur"
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    defaultValue={editingBox?.boxCostEur || 0.85}
-                    required
-                    className="w-full p-2 rounded-lg border border-slate-200 bg-slate-50"
-                  />
-                </div>
-                <div>
-                  <label className="block text-slate-600 font-medium mb-1">Tare Wt (kg)</label>
-                  <input
-                    name="cardboardWeightKg"
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    defaultValue={editingBox?.cardboardWeightKg || 0.28}
-                    required
-                    className="w-full p-2 rounded-lg border border-slate-200 bg-slate-50"
-                  />
-                </div>
-              </div>
-
-              <div className="pt-1">
-                <label className="flex items-center gap-1.5 cursor-pointer">
-                  <input
-                    name="active"
-                    type="checkbox"
-                    defaultChecked={editingBox?.active ?? true}
-                    className="rounded text-indigo-600 focus:ring-indigo-500"
-                  />
-                  <span className="font-medium text-slate-700">Active (Included in 3D optimization)</span>
-                </label>
-              </div>
-
-              <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setIsBoxModalOpen(false)}
-                  className="px-3 py-1.5 rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-50"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold"
-                >
-                  Save Box
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+          )}
+        </>
       )}
+
+      {/* Product create / edit */}
+      <Modal
+        open={isProductModalOpen}
+        onClose={() => setIsProductModalOpen(false)}
+        icon={<Package className="w-4 h-4" />}
+        title={editingProduct ? `Edit ${editingProduct.sku}` : 'Add SKU'}
+        subtitle="Dimensions and handling rules decide how the engine orients and stacks this item."
+        footer={
+          <>
+            <button type="button" onClick={() => setIsProductModalOpen(false)} className="btn btn-secondary">
+              Cancel
+            </button>
+            <button type="submit" form="product-form" className="btn btn-primary">
+              <Check className="w-4 h-4" /> Save SKU
+            </button>
+          </>
+        }
+      >
+        <form id="product-form" onSubmit={handleSaveProduct} className="space-y-4">
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="SKU">
+              <input name="sku" defaultValue={editingProduct?.sku || ''} required className="input" autoFocus />
+            </Field>
+            <Field label="Category">
+              <input name="category" defaultValue={editingProduct?.category || 'General'} required className="input" />
+            </Field>
+          </div>
+          <Field label="Product name">
+            <input name="name" defaultValue={editingProduct?.name || ''} required className="input" />
+          </Field>
+
+          <fieldset>
+            <legend className="field-label">Dimensions (cm)</legend>
+            <div className="grid grid-cols-3 gap-3">
+              <Field label="Length">
+                <input name="lengthCm" type="number" step="0.1" min="1" defaultValue={editingProduct?.lengthCm || 15} required className="input tabular-nums" />
+              </Field>
+              <Field label="Width">
+                <input name="widthCm" type="number" step="0.1" min="1" defaultValue={editingProduct?.widthCm || 10} required className="input tabular-nums" />
+              </Field>
+              <Field label="Height">
+                <input name="heightCm" type="number" step="0.1" min="1" defaultValue={editingProduct?.heightCm || 8} required className="input tabular-nums" />
+              </Field>
+            </div>
+          </fieldset>
+
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Weight (kg)">
+              <input name="weightKg" type="number" step="0.05" min="0.05" defaultValue={editingProduct?.weightKg || 0.5} required className="input tabular-nums" />
+            </Field>
+            <Field label="3D mesh color">
+              <input name="color" type="color" defaultValue={editingProduct?.color || '#3b82f6'} className="input p-1 cursor-pointer" />
+            </Field>
+          </div>
+
+          <div className="grid sm:grid-cols-2 gap-2">
+            <label className="flex items-start gap-2.5 p-3 rounded-ctl border border-line hover:border-line-strong cursor-pointer has-[:checked]:border-warn-500 has-[:checked]:bg-warn-50/50 transition-colors">
+              <input name="fragile" type="checkbox" defaultChecked={editingProduct?.fragile || false} className="mt-0.5" />
+              <span>
+                <span className="block text-small font-medium text-ink">Fragile</span>
+                <span className="block text-micro text-ink-3">Nothing heavy is stacked on top</span>
+              </span>
+            </label>
+            <label className="flex items-start gap-2.5 p-3 rounded-ctl border border-line hover:border-line-strong cursor-pointer has-[:checked]:border-cobalt-400 has-[:checked]:bg-cobalt-50/50 transition-colors">
+              <input name="uprightOnly" type="checkbox" defaultChecked={editingProduct?.uprightOnly || false} className="mt-0.5" />
+              <span>
+                <span className="block text-small font-medium text-ink">Upright only</span>
+                <span className="block text-micro text-ink-3">Never tilted, e.g. bottles</span>
+              </span>
+            </label>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Box create / edit */}
+      <Modal
+        open={isBoxModalOpen}
+        onClose={() => setIsBoxModalOpen(false)}
+        icon={<Box className="w-4 h-4" />}
+        title={editingBox ? `Edit ${editingBox.code}` : 'Add carton size'}
+        subtitle="Inner dimensions, load limit and unit cost of one carton type."
+        footer={
+          <>
+            <button type="button" onClick={() => setIsBoxModalOpen(false)} className="btn btn-secondary">
+              Cancel
+            </button>
+            <button type="submit" form="box-form" className="btn btn-primary">
+              <Check className="w-4 h-4" /> Save carton
+            </button>
+          </>
+        }
+      >
+        <form id="box-form" onSubmit={handleSaveBox} className="space-y-4">
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Code">
+              <input name="code" defaultValue={editingBox?.code || ''} required placeholder="BOX-CUSTOM" className="input" autoFocus />
+            </Field>
+            <Field label="Name">
+              <input name="name" defaultValue={editingBox?.name || ''} required placeholder="Custom carton" className="input" />
+            </Field>
+          </div>
+
+          <fieldset>
+            <legend className="field-label">Inner dimensions (cm)</legend>
+            <div className="grid grid-cols-3 gap-3">
+              <Field label="Length">
+                <input name="lengthCm" type="number" step="0.5" min="5" defaultValue={editingBox?.lengthCm || 32} required className="input tabular-nums" />
+              </Field>
+              <Field label="Width">
+                <input name="widthCm" type="number" step="0.5" min="5" defaultValue={editingBox?.widthCm || 24} required className="input tabular-nums" />
+              </Field>
+              <Field label="Height">
+                <input name="heightCm" type="number" step="0.5" min="5" defaultValue={editingBox?.heightCm || 18} required className="input tabular-nums" />
+              </Field>
+            </div>
+          </fieldset>
+
+          <div className="grid grid-cols-3 gap-3">
+            <Field label="Max weight (kg)">
+              <input name="maxWeightKg" type="number" step="1" min="1" defaultValue={editingBox?.maxWeightKg || 15} required className="input tabular-nums" />
+            </Field>
+            <Field label="Carton cost (€)">
+              <input name="boxCostEur" type="number" step="0.01" min="0" defaultValue={editingBox?.boxCostEur || 0.85} required className="input tabular-nums" />
+            </Field>
+            <Field label="Tare (kg)">
+              <input name="cardboardWeightKg" type="number" step="0.01" min="0" defaultValue={editingBox?.cardboardWeightKg || 0.28} required className="input tabular-nums" />
+            </Field>
+          </div>
+
+          <label className="flex items-start gap-2.5 p-3 rounded-ctl border border-line hover:border-line-strong cursor-pointer has-[:checked]:border-ok-500 has-[:checked]:bg-ok-50/50 transition-colors">
+            <input name="active" type="checkbox" defaultChecked={editingBox?.active ?? true} className="mt-0.5" />
+            <span>
+              <span className="block text-small font-medium text-ink">Active</span>
+              <span className="block text-micro text-ink-3">Included when the optimizer chooses a carton</span>
+            </span>
+          </label>
+        </form>
+      </Modal>
     </div>
   );
 };

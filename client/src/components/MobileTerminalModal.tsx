@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
-import { Smartphone, X, Sparkles, CheckCircle2, AlertTriangle, Printer, Layers } from 'lucide-react';
+import { Smartphone, CheckCircle2, AlertTriangle, Printer, ScanLine } from 'lucide-react';
+import { Modal } from './ui.js';
 
 interface MobileTerminalModalProps {
   isOpen: boolean;
@@ -58,134 +59,107 @@ export const MobileTerminalModal: React.FC<MobileTerminalModalProps> = ({
         width: 220,
         margin: 2,
         color: {
-          dark: scenario === 'pass' ? '#064e3b' : '#881337',
+          dark: scenario === 'pass' ? '#08694A' : '#9C1C30',
           light: '#ffffff'
         }
       });
     }
   }
 
-  if (!isOpen) return null;
+  const isPass = selectedScenario === 'pass';
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-lg w-full p-6 space-y-4">
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white shadow-sm">
-              <Smartphone className="w-4 h-4" />
-            </div>
-            <div>
-              <h3 className="font-bold text-slate-900 text-sm">
-                Skeniranje Otpremnice za Mobilni Terminal
-              </h3>
-              <p className="text-[11px] text-slate-500">
-                Izaberite scenario i skenirajte kamerom telefona
-              </p>
-            </div>
-          </div>
-          <button
-            onClick={onClose}
-            className="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
-          >
-            <X className="w-4 h-4" />
+    <Modal
+      open={isOpen}
+      onClose={onClose}
+      icon={<Smartphone className="w-4 h-4" />}
+      title="Mobilni terminal: skeniranje otpremnice"
+      subtitle="Izaberite scenario i skenirajte QR kod kamerom telefona."
+      footer={
+        <>
+          <button onClick={() => window.open('/slips.html', '_blank')} className="btn btn-ghost mr-auto">
+            <Printer className="w-4 h-4" />
+            Otpremnice za štampu
           </button>
-        </div>
-
-        {/* 2 Scenario Tabs (Pass vs Violation) */}
-        <div className="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl">
-          <button
-            onClick={() => setSelectedScenario('pass')}
-            className={`py-2 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-              selectedScenario === 'pass'
-                ? 'bg-white text-emerald-800 shadow-sm border border-emerald-200'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-            <span>Primer 1: Odgovara (PASS)</span>
+          <button onClick={onClose} className="btn btn-secondary">
+            Zatvori
           </button>
-
-          <button
-            onClick={() => setSelectedScenario('violation')}
-            className={`py-2 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-              selectedScenario === 'violation'
-                ? 'bg-white text-rose-800 shadow-sm border border-rose-200'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <AlertTriangle className="w-4 h-4 text-rose-600" />
-            <span>Primer 2: Prekoračenje (FAIL)</span>
-          </button>
-        </div>
-
-        {/* Order Details & QR Code */}
-        <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 flex flex-col items-center justify-center space-y-3">
-          <div className="flex items-center gap-2">
-            <span className="font-mono text-xs font-black text-slate-800 bg-white px-2 py-1 rounded border border-slate-200 shadow-sm">
-              {selectedScenario === 'pass' ? 'ORD-2026-0042' : 'ORD-2026-9041'}
-            </span>
-            {selectedScenario === 'pass' ? (
-              <span className="text-[11px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded">
-                Standardno (Kutija BOX-M postoji)
-              </span>
-            ) : (
-              <span className="text-[11px] font-bold text-rose-700 bg-rose-100 px-2 py-0.5 rounded">
-                Problematično (Prazno &gt; 50%, nema knap kutije)
-              </span>
-            )}
-          </div>
-
-          {/* QR Canvas */}
-          <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-md">
-            <canvas ref={canvasRef} className="rounded-lg" />
-          </div>
-
-          <div className="text-center space-y-1 max-w-sm">
-            <div className="flex items-center justify-center gap-1.5 text-xs font-bold text-indigo-700">
-              <Sparkles className="w-3.5 h-3.5 text-indigo-500" />
-              <span>Uperite kameru telefona u ovaj QR kod</span>
-            </div>
-            <p className="text-[11px] text-slate-500 leading-relaxed">
-              Telefon će se oglasiti zvučnim signalom <strong className="font-mono text-indigo-600">[BEEP]</strong>,
-              prikazati listu artikala, i nakon potvrde izračunati 3D pakovanje.
-            </p>
-          </div>
-        </div>
-
-        {/* Bottom Actions */}
-        <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
           <button
             onClick={() => {
-              window.open('/slips.html', '_blank');
+              onClose();
+              onSwitchToMobileMode();
             }}
-            className="flex items-center gap-1.5 text-xs text-indigo-700 hover:text-indigo-900 font-semibold py-1.5 px-2.5 rounded-lg hover:bg-indigo-50 transition-colors cursor-pointer"
+            className="btn btn-primary"
           >
-            <Printer className="w-3.5 h-3.5" />
-            <span>Otvori Otpremnice u novom tabu</span>
+            <Smartphone className="w-4 h-4" />
+            Simuliraj na računaru
           </button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        <div className="seg w-full" role="tablist">
+          <button
+            role="tab"
+            aria-selected={isPass}
+            data-active={isPass}
+            onClick={() => setSelectedScenario('pass')}
+            className="seg-item flex-1 h-9"
+          >
+            <CheckCircle2 className={`w-4 h-4 ${isPass ? 'text-ok-500' : ''}`} />
+            Odgovara normi
+          </button>
+          <button
+            role="tab"
+            aria-selected={!isPass}
+            data-active={!isPass}
+            onClick={() => setSelectedScenario('violation')}
+            className="seg-item flex-1 h-9"
+          >
+            <AlertTriangle className={`w-4 h-4 ${!isPass ? 'text-bad-500' : ''}`} />
+            Prekoračenje
+          </button>
+        </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              onClick={onClose}
-              className="px-3.5 py-2 rounded-lg border border-slate-300 text-slate-600 text-xs font-medium hover:bg-slate-50 transition-colors cursor-pointer"
-            >
-              Zatvori
-            </button>
-            <button
-              onClick={() => {
-                onClose();
-                onSwitchToMobileMode();
-              }}
-              className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition-colors flex items-center gap-1.5 cursor-pointer"
-            >
-              <Smartphone className="w-3.5 h-3.5" />
-              <span>Simuliraj na Računaru</span>
-            </button>
+        <div className="flex flex-col sm:flex-row items-center gap-5 p-4 rounded-panel border border-line bg-paper/50">
+          {/* QR with viewfinder corners */}
+          <div className="relative p-3 bg-white rounded-ctl shadow-panel shrink-0">
+            {['top-0 left-0 border-t-2 border-l-2', 'top-0 right-0 border-t-2 border-r-2', 'bottom-0 left-0 border-b-2 border-l-2', 'bottom-0 right-0 border-b-2 border-r-2'].map(pos => (
+              <span
+                key={pos}
+                className={`absolute w-5 h-5 ${pos} ${isPass ? 'border-ok-500' : 'border-bad-500'} rounded-[3px]`}
+                aria-hidden="true"
+              />
+            ))}
+            <canvas ref={canvasRef} className="block rounded-[4px]" />
+          </div>
+
+          <div className="space-y-3 text-center sm:text-left">
+            <div className="space-y-1.5">
+              <div className="text-h2 font-bold condensed tracking-wide">{isPass ? 'ORD-2026-0042' : 'ORD-2026-9041'}</div>
+              {isPass ? (
+                <span className="chip chip-ok">Standardno, kutija BOX-M postoji</span>
+              ) : (
+                <span className="chip chip-bad">Prazno &gt; 50%, nema odgovarajuće kutije</span>
+              )}
+            </div>
+            <div className="text-caption text-ink-2 leading-relaxed">
+              <p className="flex items-center justify-center sm:justify-start gap-1.5 font-semibold text-ink">
+                <ScanLine className="w-4 h-4 text-cobalt-500" />
+                Uperite kameru telefona u QR kod
+              </p>
+              <p className="mt-1 text-ink-3">
+                Telefon se oglasi zvučnim signalom, prikaže listu artikala i nakon potvrde izračuna 3D pakovanje.
+              </p>
+            </div>
+            {activeUrl && (
+              <p className="text-micro text-ink-4 break-all" title={activeUrl}>
+                {activeUrl}
+              </p>
+            )}
           </div>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 };

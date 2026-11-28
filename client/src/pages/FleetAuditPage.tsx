@@ -17,8 +17,7 @@ import {
   CartesianGrid,
   Tooltip,
   Legend,
-  ResponsiveContainer,
-  ReferenceLine
+  ResponsiveContainer
 } from 'recharts';
 import {
   TrendingDown,
@@ -35,8 +34,10 @@ import {
   Truck,
   ArrowRight,
   RefreshCw,
-  Info
+  Search,
+  Boxes
 } from 'lucide-react';
+import { EmptyState, IsoCarton, VoidGauge } from '../components/ui.js';
 
 interface FleetAuditPageProps {
   onInspectOrder: (items: OrderItemInput[], carrierId: string) => void;
@@ -154,364 +155,419 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
     return matchesSearch;
   });
 
+  const rec = auditData?.fleetOptimization.recommendations[0];
+  const axisTick = { fontSize: 11, fill: '#5F6B7E', fontFamily: 'Archivo' };
+  const tooltipStyle = {
+    borderRadius: 10,
+    border: '1px solid #DCE1E8',
+    boxShadow: '0 12px 32px -8px rgba(11,22,38,0.18)',
+    fontSize: 12,
+    fontFamily: 'Archivo'
+  };
+
   return (
-    <div className="space-y-5">
-      {/* Top Action Header */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-indigo-600" />
-              <h1 className="text-lg font-bold text-slate-900">
-                Batch Fleet Audit & EU PPWR Optimizer
-              </h1>
-            </div>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Simulate historical orders, detect catalog dimension gaps, and benchmark EU PPWR void ratio compliance.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5">
-            {/* Carrier dropdown */}
-            <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs">
-              <Truck className="w-3.5 h-3.5 text-slate-500" />
-              <select
-                value={selectedCarrierId}
-                onChange={e => {
-                  setSelectedCarrierId(e.target.value);
-                  handleRunAudit(e.target.value);
-                }}
-                className="bg-transparent font-medium text-slate-800 focus:outline-none cursor-pointer"
-              >
-                {carriers.map(c => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* Run Demo Audit Button */}
-            <button
-              onClick={() => handleRunAudit(selectedCarrierId)}
-              disabled={isLoading}
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-semibold text-xs shadow-sm transition-colors"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
-              Run Demo Audit (120 Orders)
-            </button>
-
-            {/* Upload CSV */}
-            <label className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-medium text-xs shadow-sm cursor-pointer transition-colors">
-              <UploadCloud className="w-3.5 h-3.5 text-slate-500" />
-              Upload Order CSV
-              <input
-                type="file"
-                accept=".csv"
-                onChange={handleFileUpload}
-                className="hidden"
-              />
-            </label>
-
-            {/* Download Sample CSV */}
-            <a
-              href="/api/audit/sample-csv"
-              download="sampleOrders.csv"
-              className="flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-slate-500 hover:text-indigo-600 font-medium text-xs transition-colors"
-              title="Download standard CSV format with 120 orders"
-            >
-              <Download className="w-3.5 h-3.5" />
-              Sample CSV
-            </a>
-          </div>
+    <div className="space-y-4 sm:space-y-5">
+      {/* Page header */}
+      <header className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div>
+          <h1 className="text-h1 font-bold tracking-tight condensed">Fleet audit</h1>
+          <p className="text-small text-ink-3 mt-1 max-w-[62ch]">
+            Replay historical orders against your carton fleet, find dimension gaps, and benchmark EU PPWR void compliance.
+          </p>
         </div>
-      </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="relative">
+            <span className="sr-only">Carrier</span>
+            <Truck className="w-4 h-4 text-ink-3 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <select
+              value={selectedCarrierId}
+              onChange={e => {
+                setSelectedCarrierId(e.target.value);
+                handleRunAudit(e.target.value);
+              }}
+              className="select pl-9 w-auto min-w-[180px]"
+            >
+              {carriers.map(c => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <button onClick={() => handleRunAudit(selectedCarrierId)} disabled={isLoading} className="btn btn-primary">
+            <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
+            {isLoading ? 'Running audit…' : 'Run demo audit'}
+            <span className="hidden sm:inline opacity-70 font-normal">120 orders</span>
+          </button>
+
+          <label className="btn btn-secondary">
+            <UploadCloud className="w-4 h-4 text-ink-3" />
+            Upload order CSV
+            <input type="file" accept=".csv" onChange={handleFileUpload} className="sr-only" />
+          </label>
+
+          <a
+            href="/api/audit/sample-csv"
+            download="sampleOrders.csv"
+            className="btn btn-ghost"
+            title="Download the expected CSV format with 120 orders"
+          >
+            <Download className="w-4 h-4" />
+            Sample CSV
+          </a>
+        </div>
+      </header>
 
       {error && (
-        <div className="bg-rose-50 border border-rose-200 text-rose-700 p-3 rounded-xl text-xs flex items-center gap-2">
-          <ShieldAlert className="w-4 h-4 shrink-0" />
-          <span>{error}</span>
+        <div className="alert alert-bad" role="alert">
+          <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
+          <div className="flex-1">
+            <p className="font-semibold">Audit didn't run</p>
+            <p className="text-caption opacity-90">{error}. Check the CSV columns against the sample file, or run the demo audit.</p>
+          </div>
         </div>
       )}
 
       {boxAddedMessage && (
-        <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 p-3 rounded-xl text-xs flex items-center gap-2 animate-in fade-in">
-          <CheckCircle className="w-4 h-4 shrink-0 text-emerald-600" />
+        <div className="alert alert-ok" role="status">
+          <CheckCircle className="w-4 h-4 shrink-0 mt-0.5" />
           <span>{boxAddedMessage}</span>
         </div>
       )}
 
+      {!auditData && isLoading && (
+        <div className="space-y-4" aria-busy="true" aria-label="Running audit">
+          <div className="skeleton h-[118px] rounded-panel" />
+          <div className="skeleton h-[220px] rounded-panel" />
+          <div className="grid lg:grid-cols-2 gap-4">
+            <div className="skeleton h-[300px] rounded-panel" />
+            <div className="skeleton h-[300px] rounded-panel" />
+          </div>
+        </div>
+      )}
+
+      {!auditData && !isLoading && !error && (
+        <div className="panel">
+          <EmptyState
+            icon={<FileSpreadsheet className="w-5 h-5" />}
+            title="No audit yet"
+            hint="Run the demo audit on 120 sample orders, or upload your own order CSV."
+            action={
+              <button onClick={() => handleRunAudit(selectedCarrierId)} className="btn btn-primary btn-sm">
+                <RefreshCw className="w-3.5 h-3.5" /> Run demo audit
+              </button>
+            }
+          />
+        </div>
+      )}
+
       {auditData && (
-        <>
-          {/* 4 Executive KPI Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-            {/* KPI 1: Projected Monthly Savings */}
-            <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-1">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 flex items-center justify-between">
-                <span>Projected Monthly Savings</span>
-                <TrendingDown className="w-4 h-4 text-emerald-600" />
+        <div className={`space-y-4 sm:space-y-5 transition-opacity ${isLoading ? 'opacity-60' : ''}`}>
+          {/* KPI strip */}
+          <section className="panel grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 overflow-hidden">
+            <div className="p-4 sm:p-5 border-b sm:border-r xl:border-b-0 border-line">
+              <div className="flex items-center justify-between text-caption text-ink-3">
+                Projected monthly savings
+                <TrendingDown className="w-4 h-4 text-ok-500" />
               </div>
-              <div className="text-2xl font-extrabold text-emerald-600 leading-tight">
+              <div className="figure text-[36px] leading-[40px] text-ok-600 mt-2">
                 €{auditData.fleetOptimization.projectedMonthlySavingsEur.toLocaleString()}
               </div>
-              <div className="text-[11px] text-slate-500">
-                Scaled to 3,000 orders/mo (Total vs. Manual)
-              </div>
+              <div className="text-caption text-ink-3 mt-1">Scaled to 3,000 orders a month, vs manual</div>
             </div>
 
-            {/* KPI 2: PPWR Violations */}
-            <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-1">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 flex items-center justify-between">
-                <span>EU PPWR Violations (&gt;50% void)</span>
-                <ShieldCheck className="w-4 h-4 text-indigo-600" />
+            <div className="p-4 sm:p-5 border-b xl:border-b-0 xl:border-r border-line">
+              <div className="flex items-center justify-between text-caption text-ink-3">
+                Orders over 50% void
+                <ShieldCheck className="w-4 h-4 text-cobalt-500" />
               </div>
-              <div className="flex items-baseline gap-2">
-                <span className="text-xl font-bold text-rose-600 line-through">
+              <div className="flex items-baseline gap-2 mt-2">
+                <span className="figure text-h1 text-bad-500 line-through decoration-2 decoration-bad-500/40">
                   {auditData.currentCatalogSummary.naivePpwrFailRatePct}%
                 </span>
-                <ArrowRight className="w-4 h-4 text-slate-400" />
-                <span className="text-2xl font-extrabold text-emerald-600">
+                <ArrowRight className="w-4 h-4 text-ink-4 self-center" />
+                <span className="figure text-[36px] leading-[40px] text-ok-600">
                   {auditData.fleetOptimization.ppwrFailRateAfterRecommendationPct}%
                 </span>
               </div>
-              <div className="text-[11px] text-slate-500">
-                Drastic compliance gain under EU 2025/40
-              </div>
+              <div className="text-caption text-ink-3 mt-1">EU PPWR violations, manual vs BoxFit</div>
             </div>
 
-            {/* KPI 3: Average Void Space */}
-            <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-1">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 flex items-center justify-between">
-                <span>Average Void Space</span>
-                <Package className="w-4 h-4 text-slate-600" />
+            <div className="p-4 sm:p-5 border-b sm:border-b-0 sm:border-r border-line">
+              <div className="flex items-center justify-between text-caption text-ink-3">
+                Average empty space
+                <Package className="w-4 h-4 text-ink-4" />
               </div>
-              <div className="flex items-baseline gap-2">
-                <span className="text-xl font-bold text-slate-400 line-through">
+              <div className="flex items-baseline gap-2 mt-2">
+                <span className="figure text-h1 text-ink-4 line-through decoration-2 decoration-ink-4/50">
                   {auditData.currentCatalogSummary.naiveAvgEmptySpacePct}%
                 </span>
-                <ArrowRight className="w-4 h-4 text-slate-400" />
-                <span className="text-2xl font-extrabold text-indigo-600">
+                <ArrowRight className="w-4 h-4 text-ink-4 self-center" />
+                <span className="figure text-[36px] leading-[40px] text-ink">
                   {auditData.fleetOptimization.avgEmptySpaceAfterRecommendationPct}%
                 </span>
               </div>
-              <div className="text-[11px] text-slate-500">
-                Reduced shipping air and carton oversized tiers
+              <div className="mt-2.5">
+                <VoidGauge pct={auditData.fleetOptimization.avgEmptySpaceAfterRecommendationPct} size="sm" />
               </div>
             </div>
 
-            {/* KPI 4: Cardboard Waste Saved */}
-            <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-1">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 flex items-center justify-between">
-                <span>Cardboard Waste Saved</span>
-                <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
+            <div className="p-4 sm:p-5">
+              <div className="flex items-center justify-between text-caption text-ink-3">
+                Cardboard saved
+                <Boxes className="w-4 h-4 text-kraft-500" />
               </div>
-              <div className="text-2xl font-extrabold text-slate-900 leading-tight">
-                {auditData.fleetOptimization.totalCardboardSavedKg} kg
+              <div className="figure text-[36px] leading-[40px] text-ink mt-2">
+                {auditData.fleetOptimization.totalCardboardSavedKg}
+                <span className="text-h2 font-semibold text-ink-3 ml-1">kg</span>
               </div>
-              <div className="text-[11px] text-slate-500">
-                Lower packaging footprint & material cost
-              </div>
+              <div className="text-caption text-ink-3 mt-1">Less packaging material in this batch</div>
             </div>
-          </div>
+          </section>
 
-          {/* Hero Action: Recommended New Box Candidate */}
-          {auditData.fleetOptimization.recommendations.length > 0 && (
-            <div className="bg-gradient-to-r from-indigo-900 to-slate-900 text-white rounded-xl p-5 shadow-md border border-indigo-800">
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                <div className="space-y-1.5 max-w-2xl">
-                  <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-500/30 text-indigo-200 border border-indigo-400/30">
-                    <Sparkles className="w-3.5 h-3.5 text-indigo-300" />
-                    Fleet Recommendation (Discovered Catalog Gap)
+          {/* Recommendation hero */}
+          {rec && (
+            <section className="relative overflow-hidden rounded-panel bg-ink text-white shadow-lift animate-rise-in">
+              <div
+                className="absolute inset-0 opacity-[0.07] pointer-events-none"
+                style={{
+                  backgroundImage:
+                    'linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px)',
+                  backgroundSize: '24px 24px'
+                }}
+                aria-hidden="true"
+              />
+              <div className="relative grid md:grid-cols-[minmax(0,1fr)_260px] lg:grid-cols-[minmax(0,1fr)_300px] gap-6 p-5 sm:p-7">
+                <div className="space-y-4 min-w-0">
+                  <div className="flex items-center gap-2 text-caption text-cobalt-200">
+                    <Sparkles className="w-4 h-4" />
+                    Catalog gap found in this batch
                   </div>
-                  <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                    Introduce Dimension: {auditData.fleetOptimization.recommendations[0].suggestedBox.lengthCm} × {auditData.fleetOptimization.recommendations[0].suggestedBox.widthCm} × {auditData.fleetOptimization.recommendations[0].suggestedBox.heightCm} cm
-                  </h3>
-                  <p className="text-xs text-indigo-200/90 leading-relaxed">
-                    {auditData.fleetOptimization.recommendations[0].rationale}
-                  </p>
-                  <div className="flex flex-wrap items-center gap-3 pt-1 text-xs">
-                    <span className="bg-slate-800/80 px-2 py-0.5 rounded border border-slate-700">
-                      Estimated Cost: €{auditData.fleetOptimization.recommendations[0].suggestedBox.boxCostEur.toFixed(2)}
-                    </span>
-                    <span className="bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded border border-emerald-500/30 font-semibold">
-                      +€{auditData.fleetOptimization.recommendations[0].monthlySavingsEur.toLocaleString()} / mo added savings
-                    </span>
-                    <span className="text-indigo-300">
-                      Eliminates {auditData.fleetOptimization.recommendations[0].ppwrViolationsReduced} PPWR fines
-                    </span>
-                  </div>
+                  <h2 className="text-[26px] leading-[30px] sm:text-[32px] sm:leading-[36px] font-bold condensed tracking-tight">
+                    Add a{' '}
+                    <span className="whitespace-nowrap">
+                      {rec.suggestedBox.lengthCm} × {rec.suggestedBox.widthCm} × {rec.suggestedBox.heightCm} cm
+                    </span>{' '}
+                    carton
+                  </h2>
+                  <p className="text-small text-bay-text leading-relaxed max-w-[64ch]">{rec.rationale}</p>
+
+                  <dl className="grid grid-cols-3 gap-px bg-white/10 rounded-ctl overflow-hidden max-w-lg">
+                    <div className="bg-ink/90 p-3">
+                      <dt className="text-micro text-bay-text">Added savings</dt>
+                      <dd className="figure text-h1 text-[#6EE7B7] mt-0.5">+€{rec.monthlySavingsEur.toLocaleString()}</dd>
+                      <dd className="text-micro text-bay-text">per month</dd>
+                    </div>
+                    <div className="bg-ink/90 p-3">
+                      <dt className="text-micro text-bay-text">PPWR fines avoided</dt>
+                      <dd className="figure text-h1 mt-0.5">{rec.ppwrViolationsReduced}</dd>
+                      <dd className="text-micro text-bay-text">orders</dd>
+                    </div>
+                    <div className="bg-ink/90 p-3">
+                      <dt className="text-micro text-bay-text">Carton cost</dt>
+                      <dd className="figure text-h1 mt-0.5">€{rec.suggestedBox.boxCostEur.toFixed(2)}</dd>
+                      <dd className="text-micro text-bay-text">estimated</dd>
+                    </div>
+                  </dl>
+
+                  <button
+                    onClick={handleAddRecommendedBox}
+                    disabled={isAddingBox}
+                    className="btn btn-lg bg-white text-ink hover:bg-cobalt-50 font-bold"
+                  >
+                    <PlusCircle className="w-4 h-4 text-cobalt-500" />
+                    {isAddingBox ? 'Adding to catalog…' : 'Add this box to the catalog'}
+                  </button>
                 </div>
 
-                <button
-                  onClick={handleAddRecommendedBox}
-                  disabled={isAddingBox}
-                  className="px-5 py-3 rounded-lg bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-bold text-xs shadow-lg transition-all flex items-center justify-center gap-2 shrink-0 cursor-pointer"
-                >
-                  <PlusCircle className="w-4 h-4" />
-                  {isAddingBox ? 'Adding to Catalog...' : 'Add This Box to Active Catalog'}
-                </button>
+                <div className="hidden md:flex flex-col items-center justify-center">
+                  <IsoCarton l={rec.suggestedBox.lengthCm} w={rec.suggestedBox.widthCm} h={rec.suggestedBox.heightCm} />
+                  <span className="box-tag mt-2 bg-transparent text-kraft-300 border-kraft-500">{rec.suggestedBox.code}</span>
+                </div>
               </div>
-            </div>
+            </section>
           )}
 
-          {/* 2 Recharts Charts Side by Side */}
+          {/* Charts */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            {/* Chart 1: Cost Comparison */}
-            <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
-              <div className="flex items-center justify-between mb-3 border-b border-slate-100 pb-2">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                  Total Shipping & Carton Cost (€)
-                </h3>
-                <span className="text-[11px] text-slate-400">Sample Batch Total</span>
+            <section className="panel">
+              <div className="panel-head">
+                <h3 className="panel-title">Shipping + carton cost</h3>
+                <span className="panel-meta">Batch total, €</span>
               </div>
-              <div className="h-64">
+              <div className="h-72 p-2 pr-4">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={costChartData} margin={{ top: 20, right: 30, left: 10, bottom: 5 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                    <XAxis dataKey="name" tick={{ fontSize: 11 }} />
-                    <YAxis unit="€" tick={{ fontSize: 11 }} />
+                  <BarChart data={costChartData} margin={{ top: 16, right: 8, left: 0, bottom: 4 }} barGap={6}>
+                    <CartesianGrid strokeDasharray="2 4" stroke="#DCE1E8" vertical={false} />
+                    <XAxis dataKey="name" tick={axisTick} axisLine={{ stroke: '#C4CBD6' }} tickLine={false} />
+                    <YAxis unit="€" tick={axisTick} axisLine={false} tickLine={false} width={56} />
                     <Tooltip
                       formatter={(val: any) => [`€${Number(val).toFixed(2)}`, '']}
-                      contentStyle={{ borderRadius: '8px', fontSize: '12px' }}
+                      contentStyle={tooltipStyle}
+                      cursor={{ fill: 'rgba(46,91,255,0.06)' }}
                     />
-                    <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '8px' }} />
-                    <Bar dataKey="Today (Manual)" fill="#94a3b8" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="BoxFit 3D (Current)" fill="#4f46e5" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="With Recommended Box" fill="#059669" radius={[4, 4, 0, 0]} />
+                    <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12, paddingTop: 8, fontFamily: 'Archivo' }} />
+                    <Bar dataKey="Today (Manual)" fill="#949DAD" radius={[5, 5, 0, 0]} maxBarSize={72} />
+                    <Bar dataKey="BoxFit 3D (Current)" fill="#2E5BFF" radius={[5, 5, 0, 0]} maxBarSize={72} />
+                    <Bar dataKey="With Recommended Box" fill="#0F9D6B" radius={[5, 5, 0, 0]} maxBarSize={72} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
-            </div>
+            </section>
 
-            {/* Chart 2: Void Space Distribution */}
-            <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
-              <div className="flex items-center justify-between mb-3 border-b border-slate-100 pb-2">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                  Void Space Distribution vs. EU PPWR 50% Threshold
-                </h3>
-                <span className="text-[11px] text-rose-600 font-semibold">PPWR Limit: 50%</span>
+            <section className="panel">
+              <div className="panel-head">
+                <h3 className="panel-title">Empty-space distribution</h3>
+                <span className="chip chip-bad">PPWR limit 50%</span>
               </div>
-              <div className="h-64">
+              <div className="h-72 p-2 pr-4">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={voidChartData} margin={{ top: 20, right: 30, left: 10, bottom: 5 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                    <XAxis dataKey="name" tick={{ fontSize: 11 }} />
-                    <YAxis unit=" pkts" tick={{ fontSize: 11 }} />
-                    <Tooltip contentStyle={{ borderRadius: '8px', fontSize: '12px' }} />
-                    <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '8px' }} />
-                    <Bar dataKey="Manual" fill="#f43f5e" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="BoxFit Current" fill="#6366f1" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="With Recommended" fill="#10b981" radius={[4, 4, 0, 0]} />
+                  <BarChart data={voidChartData} margin={{ top: 16, right: 8, left: 0, bottom: 4 }} barGap={2}>
+                    <CartesianGrid strokeDasharray="2 4" stroke="#DCE1E8" vertical={false} />
+                    <XAxis dataKey="name" tick={axisTick} axisLine={{ stroke: '#C4CBD6' }} tickLine={false} />
+                    <YAxis tick={axisTick} axisLine={false} tickLine={false} width={40} />
+                    <Tooltip contentStyle={tooltipStyle} cursor={{ fill: 'rgba(46,91,255,0.06)' }} formatter={(val: any) => [`${val} orders`, '']} />
+                    <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12, paddingTop: 8, fontFamily: 'Archivo' }} />
+                    <Bar dataKey="Manual" fill="#E0364F" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="BoxFit Current" fill="#2E5BFF" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="With Recommended" fill="#0F9D6B" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
-            </div>
+            </section>
           </div>
 
-          {/* Interactive Audited Orders Table */}
-          <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-            <div className="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          {/* Orders table */}
+          <section className="panel overflow-hidden">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 px-4 py-3.5 border-b border-line">
               <div>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800">
-                  Simulated Orders ({filteredOrders.length} of {auditData.orderCount})
+                <h3 className="panel-title">
+                  Simulated orders
+                  <span className="text-ink-4 font-normal tabular-nums">
+                    {filteredOrders.length} of {auditData.orderCount}
+                  </span>
                 </h3>
-                <span className="text-[11px] text-slate-500">
-                  Click "Inspect in 3D" on any order to verify cartonization physics live.
-                </span>
+                <p className="text-caption text-ink-3 mt-0.5">Open any order in 3D to verify the packing physics.</p>
               </div>
 
-              <div className="flex items-center gap-3">
-                <label className="flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setFilterPpwrOnly(v => !v)}
+                  aria-pressed={filterPpwrOnly}
+                  className={`btn btn-sm ${filterPpwrOnly ? 'bg-bad-50 text-bad-700 border border-bad-100' : 'btn-secondary'}`}
+                >
+                  <ShieldAlert className="w-3.5 h-3.5" />
+                  Manual violations only
+                </button>
+                <label className="relative flex-1 md:flex-none">
+                  <span className="sr-only">Filter orders</span>
+                  <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-ink-4" />
                   <input
-                    type="checkbox"
-                    checked={filterPpwrOnly}
-                    onChange={e => setFilterPpwrOnly(e.target.checked)}
-                    className="rounded text-indigo-600 focus:ring-indigo-500"
+                    type="search"
+                    placeholder="Order ID or box"
+                    value={searchTerm}
+                    onChange={e => setSearchTerm(e.target.value)}
+                    className="input h-8 pl-9 w-full md:w-52 text-caption"
                   />
-                  <span>Show PPWR Violations Only</span>
                 </label>
-
-                <input
-                  type="text"
-                  placeholder="Filter order ID..."
-                  value={searchTerm}
-                  onChange={e => setSearchTerm(e.target.value)}
-                  className="px-2.5 py-1 text-xs rounded-lg border border-slate-200 bg-slate-50 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-                />
               </div>
             </div>
 
-            <div className="overflow-x-auto max-h-[380px] overflow-y-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200 sticky top-0">
-                  <tr>
-                    <th className="py-2.5 px-3">Order ID</th>
-                    <th className="py-2.5 px-3">Items</th>
-                    <th className="py-2.5 px-3">Manual Box</th>
-                    <th className="py-2.5 px-3">Manual Void</th>
-                    <th className="py-2.5 px-3">BoxFit Box</th>
-                    <th className="py-2.5 px-3">BoxFit Void</th>
-                    <th className="py-2.5 px-3">Saved (€)</th>
-                    <th className="py-2.5 px-3">EU PPWR</th>
-                    <th className="py-2.5 px-3 text-right">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {filteredOrders.map(ord => (
-                    <tr key={ord.orderId} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="py-2 px-3 font-mono font-semibold text-slate-900">
-                        {ord.orderId}
-                      </td>
-                      <td className="py-2 px-3 text-slate-600">
-                        {ord.itemCount} pkts
-                      </td>
-                      <td className="py-2 px-3 text-slate-600 truncate max-w-[120px]">
-                        {ord.naiveBoxName}
-                      </td>
-                      <td className="py-2 px-3 font-semibold text-rose-600">
-                        {ord.naiveEmptySpacePct}%
-                      </td>
-                      <td className="py-2 px-3 font-semibold text-indigo-700 truncate max-w-[140px]">
-                        {ord.optimizedBoxNames.join(', ')}
-                      </td>
-                      <td className="py-2 px-3 font-semibold text-emerald-600">
-                        {ord.optimizedEmptySpacePct}%
-                      </td>
-                      <td className="py-2 px-3 font-bold text-emerald-600">
-                        €{ord.savingsEur.toFixed(2)}
-                      </td>
-                      <td className="py-2 px-3">
-                        {ord.ppwrBefore !== ord.ppwrAfter ? (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">
-                            RESCUED
-                          </span>
-                        ) : ord.ppwrAfter ? (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">
-                            PASS
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-100 text-rose-800">
-                            FAIL
-                          </span>
-                        )}
-                      </td>
-                      <td className="py-2 px-3 text-right">
-                        <button
-                          onClick={() => onInspectOrder(ord.items, selectedCarrierId)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold text-[11px] transition-colors"
-                          title="Open this order in 3D Pack Station"
-                        >
-                          <Eye className="w-3 h-3" />
-                          Inspect 3D
-                        </button>
-                      </td>
+            {filteredOrders.length === 0 ? (
+              <EmptyState
+                icon={<Search className="w-5 h-5" />}
+                title="No orders match"
+                hint="Clear the search or turn off the violations filter."
+                action={
+                  <button
+                    onClick={() => {
+                      setSearchTerm('');
+                      setFilterPpwrOnly(false);
+                    }}
+                    className="btn btn-secondary btn-sm"
+                  >
+                    Clear filters
+                  </button>
+                }
+              />
+            ) : (
+              <div className="overflow-auto max-h-[460px] scroll-thin">
+                <table className="table min-w-[880px]">
+                  <thead>
+                    <tr>
+                      <th>Order</th>
+                      <th className="text-right">Items</th>
+                      <th>Manual box</th>
+                      <th className="w-[120px]">Manual void</th>
+                      <th>BoxFit box</th>
+                      <th className="w-[120px]">BoxFit void</th>
+                      <th className="text-right">Saved</th>
+                      <th>EU PPWR</th>
+                      <th className="text-right">
+                        <span className="sr-only">Action</span>
+                      </th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </>
+                  </thead>
+                  <tbody>
+                    {filteredOrders.map(ord => (
+                      <tr key={ord.orderId}>
+                        <td className="font-semibold text-ink condensed whitespace-nowrap">{ord.orderId}</td>
+                        <td className="text-right text-ink-2 tabular-nums">{ord.itemCount}</td>
+                        <td className="text-ink-3 truncate max-w-[130px]">{ord.naiveBoxName}</td>
+                        <td>
+                          <div className="flex items-center gap-2">
+                            <span className={`w-9 text-right tabular-nums font-medium ${ord.naiveEmptySpacePct > 50 ? 'text-bad-600' : 'text-ink-2'}`}>
+                              {ord.naiveEmptySpacePct}%
+                            </span>
+                            <div className="flex-1 min-w-[48px]">
+                              <VoidGauge pct={ord.naiveEmptySpacePct} size="sm" tone="neutral" />
+                            </div>
+                          </div>
+                        </td>
+                        <td className="truncate max-w-[150px]">
+                          <span className="font-medium text-ink">{ord.optimizedBoxNames.join(', ')}</span>
+                        </td>
+                        <td>
+                          <div className="flex items-center gap-2">
+                            <span className={`w-9 text-right tabular-nums font-semibold ${ord.optimizedEmptySpacePct > 50 ? 'text-bad-600' : 'text-ok-600'}`}>
+                              {ord.optimizedEmptySpacePct}%
+                            </span>
+                            <div className="flex-1 min-w-[48px]">
+                              <VoidGauge pct={ord.optimizedEmptySpacePct} size="sm" />
+                            </div>
+                          </div>
+                        </td>
+                        <td className="text-right font-semibold text-ok-600 tabular-nums">€{ord.savingsEur.toFixed(2)}</td>
+                        <td>
+                          {ord.ppwrBefore !== ord.ppwrAfter ? (
+                            <span className="chip chip-ok">Rescued</span>
+                          ) : ord.ppwrAfter ? (
+                            <span className="chip chip-neutral">Pass</span>
+                          ) : (
+                            <span className="chip chip-bad">Fail</span>
+                          )}
+                        </td>
+                        <td className="text-right">
+                          <button
+                            onClick={() => onInspectOrder(ord.items, selectedCarrierId)}
+                            className="btn btn-sm btn-ghost text-cobalt-600 hover:text-cobalt-700 hover:bg-cobalt-50"
+                            title="Open this order in the 3D pack station"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            Inspect 3D
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        </div>
       )}
     </div>
   );

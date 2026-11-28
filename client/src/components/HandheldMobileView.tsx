@@ -4,6 +4,7 @@ import { BoxType, CarrierTariff, DemoPreset, OrderItemInput, PackResponse, Place
 import { fetchCatalog, fetchPresets, packOrderApi } from '../api/client.js';
 import { playScannerBeep } from '../utils/beep.js';
 import { Html5Qrcode } from 'html5-qrcode';
+import { BrandMark, Dim, PpwrBadge, Swatch } from './ui.js';
 import {
   Smartphone,
   Barcode,
@@ -337,52 +338,66 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
   );
   const totalManifestUnits = scannedItems.reduce((sum, cur) => sum + cur.quantity, 0);
 
+  const STAGES: { id: MobileStage; label: string }[] = [
+    { id: 'scan', label: 'Skeniranje' },
+    { id: 'manifest', label: 'Provera' },
+    { id: 'pack', label: '3D slaganje' }
+  ];
+  const stageIndex = STAGES.findIndex(s => s.id === stage);
+
   return (
     <div
-      className={`h-[100dvh] max-h-[100dvh] w-full max-w-md mx-auto bg-slate-950 text-white overflow-hidden shadow-2xl transition-all duration-200 flex flex-col justify-between ${
-        scanFlash ? 'ring-4 ring-emerald-400 ring-inset' : ''
+      className={`relative h-[100dvh] max-h-[100dvh] w-full max-w-md mx-auto bg-bay text-white overflow-hidden flex flex-col sm:border-x sm:border-bay-line ${
+        scanFlash ? 'after:absolute after:inset-0 after:ring-4 after:ring-inset after:ring-ok-500 after:pointer-events-none after:z-50' : ''
       }`}
     >
-      {/* Handheld Header Bar */}
-      <div className="bg-slate-900 border-b border-slate-800 p-3 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg bg-indigo-600 flex items-center justify-center text-white shrink-0">
-            <Barcode className="w-4 h-4" />
-          </div>
-          <div>
-            <div className="flex items-center gap-1.5">
-              <span className="text-[10px] font-bold tracking-wider uppercase text-indigo-400">
-                Warehouse Scanner
-              </span>
-              <span className="text-xs font-mono font-bold text-white bg-slate-800 px-1.5 py-0.2 rounded border border-slate-700">
-                {currentOrderId}
-              </span>
-            </div>
-            <div className="text-[10px] text-slate-400 font-semibold flex items-center gap-1">
-              {stage === 'scan' && '📷 Čeka skeniranje barkoda'}
-              {stage === 'manifest' && <span className="text-amber-400">📋 Provera artikala pre slaganja</span>}
-              {stage === 'pack' && <span className="text-emerald-400">📦 3D Uputstvo spremno</span>}
+      {/* Header */}
+      <header className="shrink-0 bg-bay-2 border-b border-bay-line px-3 pt-3 pb-2.5 space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <BrandMark className="w-8 h-8" tone="dark" />
+            <div className="min-w-0">
+              <div className="text-micro text-bay-text">Magacinski skener</div>
+              <div className="text-body font-bold condensed tracking-wide truncate">{currentOrderId}</div>
             </div>
           </div>
+          {onExitMobileMode && (
+            <button onClick={onExitMobileMode} className="bay-btn h-9 shrink-0">
+              <Monitor className="w-4 h-4" />
+              Desktop
+            </button>
+          )}
         </div>
 
-        {onExitMobileMode && (
-          <button
-            onClick={onExitMobileMode}
-            className="flex items-center gap-1 text-[11px] font-semibold text-slate-400 hover:text-white bg-slate-800 hover:bg-slate-700 px-2.5 py-1.5 rounded-lg transition-colors border border-slate-700 cursor-pointer"
-          >
-            <Monitor className="w-3.5 h-3.5" />
-            <span>Desktop</span>
-          </button>
-        )}
-      </div>
+        {/* Stage progress */}
+        <ol className="grid grid-cols-3 gap-1.5" aria-label="Koraci">
+          {STAGES.map((s, i) => {
+            const done = i < stageIndex;
+            const current = i === stageIndex;
+            return (
+              <li key={s.id} className="space-y-1">
+                <span
+                  className={`block h-1 rounded-full transition-colors duration-300 ${
+                    done ? 'bg-ok-500' : current ? 'bg-cobalt-400' : 'bg-bay-3'
+                  }`}
+                />
+                <span
+                  className={`flex items-center gap-1 text-micro ${current ? 'text-white font-semibold' : done ? 'text-[#6EE7B7]' : 'text-bay-text/70'}`}
+                  aria-current={current ? 'step' : undefined}
+                >
+                  {done ? <Check className="w-3 h-3" /> : <span className="tabular-nums">{i + 1}</span>}
+                  {s.label}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      </header>
 
-      {/* ─────────────────────────────────────────────────────────────
-          STAGE 1: SCANNER MODE (Camera Viewfinder + Guaranteed Simulator)
-          ───────────────────────────────────────────────────────────── */}
+      {/* ── Stage 1: scan ── */}
       {stage === 'scan' && (
-        <div className="flex-1 p-3.5 flex flex-col justify-between space-y-3 animate-in fade-in overflow-y-auto">
-          {/* Hidden HTML5 Native Camera Input for 100% Reliable Scanning on any Phone */}
+        <div className="flex-1 min-h-0 overflow-y-auto scroll-thin-dark p-4 flex flex-col gap-4 animate-fade-in">
+          {/* Native camera snapshot input: works on iOS over plain HTTP */}
           <input
             ref={fileInputRef}
             type="file"
@@ -393,314 +408,231 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
           />
           <div id="qr-photo-reader" className="hidden" />
 
-          <div className="space-y-3">
-            {/* Camera Viewfinder Box */}
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 text-center space-y-3 overflow-hidden relative shadow-lg">
-              {isCameraActive ? (
-                <div className="space-y-3">
-                  <div
-                    id="mobile-camera-reader"
-                    className="w-full h-56 rounded-xl overflow-hidden bg-black border border-indigo-500/50 shadow-inner"
-                  />
-                  <button
-                    onClick={stopActiveCamera}
-                    className="py-2 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-xs transition-colors flex items-center justify-center gap-1.5 mx-auto cursor-pointer"
-                  >
-                    <CameraOff className="w-3.5 h-3.5 text-rose-400" />
-                    <span>Isključi Video Strim</span>
-                  </button>
+          <div className="rounded-panel border border-bay-line bg-bay-2 overflow-hidden">
+            {isCameraActive ? (
+              <div className="p-3 space-y-3">
+                <div className="relative">
+                  <div id="mobile-camera-reader" className="w-full h-64 rounded-ctl overflow-hidden bg-black" />
+                  <span className="pointer-events-none absolute inset-x-6 h-0.5 bg-cobalt-400 shadow-[0_0_12px_2px_rgba(46,91,255,0.6)] animate-scan-line" aria-hidden="true" />
                 </div>
-              ) : (
-                <div className="py-4 space-y-3">
-                  <div className="w-12 h-12 rounded-2xl bg-indigo-600/20 border border-indigo-500/40 text-indigo-400 flex items-center justify-center mx-auto shadow-md">
-                    <Camera className="w-6 h-6 animate-pulse" />
-                  </div>
-                  <div>
-                    <h3 className="font-extrabold text-white text-sm">
-                      Skeniranje Otpremnice
-                    </h3>
-                    <p className="text-[11px] text-slate-400 max-w-xs mx-auto pt-0.5 leading-relaxed">
-                      Slikajte QR kod kamerom telefona ili pokrenite direktnu simulaciju.
-                    </p>
-                  </div>
-
-                  {cameraError && (
-                    <div className="p-2.5 rounded-xl bg-rose-950/80 border border-rose-800/80 text-[11px] text-rose-200 text-left leading-relaxed animate-in fade-in">
-                      {cameraError}
-                    </div>
-                  )}
-
-                  {/* Dual Camera Trigger Buttons */}
-                  <div className="flex flex-col gap-2 pt-1 max-w-xs mx-auto">
-                    {/* Primary Button: Native Camera Snapshot (Works 100% on iOS over HTTP without any cert warning!) */}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCameraError(null);
-                        fileInputRef.current?.click();
-                      }}
-                      disabled={isScanningPhoto}
-                      className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-indigo-600 hover:from-emerald-400 hover:to-indigo-500 text-white font-black text-xs shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95"
-                    >
-                      <Camera className="w-4 h-4 text-emerald-200" />
-                      <span>{isScanningPhoto ? 'Skeniram fotografiju...' : '📷 Slikaj QR Kod Kamerom'}</span>
-                    </button>
-
-                    {/* Secondary Button: Live Video Stream */}
-                    <button
-                      type="button"
-                      onClick={startLiveCamera}
-                      className="w-full py-2 px-3 rounded-lg bg-slate-800 hover:bg-slate-750 text-slate-300 font-semibold text-[11px] border border-slate-700 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
-                    >
-                      <span>🎥 Pokreni Uživo Video Strim</span>
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Instant Scanner Simulator (ALWAYS VISIBLE & GUARANTEED FOR PRESENTATION) */}
-            <div className="space-y-2 p-3 rounded-2xl bg-slate-900/80 border border-slate-800">
-              <div className="flex items-center justify-between text-xs font-bold text-slate-400 px-0.5">
-                <span className="uppercase tracking-wider text-[10px] text-indigo-400 flex items-center gap-1">
-                  <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
-                  Simulacija Skeniranja (Za Demo):
-                </span>
-                <span className="text-[10px] text-emerald-400 font-mono font-bold">1-Klik</span>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => handleSimulatedScan('ORD-2026-0042', 'preset-electronics')}
-                  className="p-2.5 rounded-xl bg-slate-950 hover:bg-slate-850 active:scale-95 border border-emerald-500/40 text-left transition-all group cursor-pointer flex flex-col justify-between"
-                >
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="font-mono text-[11px] font-black text-emerald-400">#ORD-0042</span>
-                    <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300">
-                      PASS
-                    </span>
-                  </div>
-                  <div className="text-[11px] text-white font-bold truncate">Standardni Robni Paket</div>
-                  <div className="text-[9px] text-slate-400">36% void (PPWR Zadovoljava)</div>
+                <button onClick={stopActiveCamera} className="bay-btn w-full h-11">
+                  <CameraOff className="w-4 h-4 text-[#FDA4AF]" />
+                  Isključi kameru
                 </button>
+              </div>
+            ) : (
+              <div className="px-5 py-8 text-center">
+                {/* viewfinder glyph */}
+                <div className="relative w-24 h-24 mx-auto mb-5">
+                  {['top-0 left-0 border-t-2 border-l-2', 'top-0 right-0 border-t-2 border-r-2', 'bottom-0 left-0 border-b-2 border-l-2', 'bottom-0 right-0 border-b-2 border-r-2'].map(pos => (
+                    <span key={pos} className={`absolute w-6 h-6 ${pos} border-cobalt-400 rounded-[4px]`} />
+                  ))}
+                  <span className="absolute inset-x-3 h-0.5 bg-cobalt-400/80 animate-scan-line" />
+                  <QrCode className="absolute inset-0 m-auto w-9 h-9 text-bay-text" />
+                </div>
+                <h2 className="text-h2 font-semibold">Skenirajte QR kod ili barkod</h2>
+                <p className="text-caption text-bay-text mt-1.5 max-w-[30ch] mx-auto leading-relaxed">
+                  Uperite kameru u otpremnicu na ekranu računara ili na paketu. Artikli se učitavaju automatski.
+                </p>
+
+                {cameraError && (
+                  <div className="mt-4 p-3 rounded-ctl bg-bad-500/10 border border-bad-500/30 text-caption text-[#FDA4AF] text-left flex gap-2">
+                    <AlertTriangle className="w-4 h-4 shrink-0 mt-px" />
+                    {cameraError}
+                  </div>
+                )}
 
                 <button
                   type="button"
-                  onClick={() => handleSimulatedScan('ORD-2026-9041', 'preset-bulky')}
-                  className="p-2.5 rounded-xl bg-slate-950 hover:bg-slate-850 active:scale-95 border border-rose-500/40 text-left transition-all group cursor-pointer flex flex-col justify-between"
+                  onClick={() => {
+                    setCameraError(null);
+                    fileInputRef.current?.click();
+                  }}
+                  disabled={isScanningPhoto}
+                  className="btn btn-primary btn-lg w-full mt-5 h-12"
                 >
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="font-mono text-[11px] font-black text-rose-400">#ORD-9041</span>
-                    <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-rose-500/20 text-rose-300">
-                      FAIL
-                    </span>
-                  </div>
-                  <div className="text-[11px] text-white font-bold truncate">Glomazna Roba</div>
-                  <div className="text-[9px] text-slate-400">80% void (Prekoračenje &gt; 50%)</div>
+                  <Camera className="w-5 h-5" />
+                  {isScanningPhoto ? 'Skeniram fotografiju…' : 'Slikaj QR kod kamerom'}
+                </button>
+                <button type="button" onClick={startLiveCamera} className="bay-btn w-full h-11 mt-2">
+                  <RefreshCw className="w-4 h-4" />
+                  Pokreni kameru uživo
                 </button>
               </div>
-            </div>
+            )}
+          </div>
 
-            {/* Additional WMS Manual Fallback (Collapsible) */}
-            <div className="space-y-1.5">
+          {/* One-tap scan simulation (reliable for demos) */}
+          <div className="rounded-panel border border-bay-line bg-bay-2 p-3 space-y-2">
+            <div className="flex items-center justify-between px-0.5">
+              <span className="text-micro font-semibold uppercase tracking-wider text-cobalt-300 flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5" />
+                Simulacija skeniranja
+              </span>
+              <span className="text-micro text-bay-text">1 klik</span>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
-                onClick={() => setShowManualFallback(prev => !prev)}
-                className="w-full py-1.5 px-2 rounded-lg text-slate-400 hover:text-slate-200 text-[10px] font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                onClick={() => handleSimulatedScan('ORD-2026-0042', 'preset-electronics')}
+                className="min-h-[64px] p-3 rounded-ctl bg-bay-3 border border-bay-line hover:border-[#34456A] active:scale-[0.98] text-left transition-all cursor-pointer"
               >
-                <Keyboard className="w-3 h-3 text-slate-500" />
-                <span>{showManualFallback ? 'Sakrij ostale artikle' : 'Prikaži ostale magacinske artikle (Ručni unos)'}</span>
+                <span className="flex items-center justify-between mb-1">
+                  <span className="font-mono text-caption font-semibold text-[#6EE7B7]">#ORD-0042</span>
+                  <span className="text-micro font-semibold px-1.5 rounded text-[#6EE7B7]">PASS</span>
+                </span>
+                <span className="block text-small font-semibold truncate">Standardni paket</span>
               </button>
-
-              {showManualFallback && (
-                <div className="space-y-1 animate-in fade-in duration-150">
-                  {presets.map(pres => (
-                    <button
-                      key={pres.id}
-                      onClick={() => handleSelectDemoPreset(pres)}
-                      className="w-full p-2 rounded-xl bg-slate-900 hover:bg-slate-850 active:bg-slate-800 border border-slate-800 text-left transition-all flex items-center justify-between group cursor-pointer"
-                    >
-                      <div className="flex items-center gap-2 min-w-0">
-                        <Barcode className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                        <div className="min-w-0">
-                          <div className="text-[11px] font-bold text-white truncate">
-                            {pres.name}
-                          </div>
-                          <div className="text-[9px] text-slate-400 font-mono">
-                            {pres.items.length} stavki • {pres.badge}
-                          </div>
-                        </div>
-                      </div>
-                      <ArrowRight className="w-3.5 h-3.5 text-slate-500 group-hover:text-indigo-400 shrink-0" />
-                    </button>
-                  ))}
-                </div>
-              )}
+              <button
+                type="button"
+                onClick={() => handleSimulatedScan('ORD-2026-9041', 'preset-bulky')}
+                className="min-h-[64px] p-3 rounded-ctl bg-bay-3 border border-bay-line hover:border-[#34456A] active:scale-[0.98] text-left transition-all cursor-pointer"
+              >
+                <span className="flex items-center justify-between mb-1">
+                  <span className="font-mono text-caption font-semibold text-[#FDA4AF]">#ORD-9041</span>
+                  <span className="text-micro font-semibold px-1.5 rounded text-[#FDA4AF]">FAIL</span>
+                </span>
+                <span className="block text-small font-semibold truncate">Glomazna roba</span>
+              </button>
             </div>
           </div>
 
-          <div className="text-center text-[10px] text-slate-500 pb-1">
-            BoxFit 3D Mobile Terminal • Integrisano sa magacinskim skenerima
+          {/* Manual fallback */}
+          <div className="space-y-2">
+            <button
+              type="button"
+              onClick={() => setShowManualFallback(prev => !prev)}
+              aria-expanded={showManualFallback}
+              className="w-full h-11 px-3 rounded-ctl text-caption font-semibold text-bay-text hover:text-white flex items-center justify-center gap-2 border border-dashed border-bay-line hover:border-[#34456A] transition-colors cursor-pointer"
+            >
+              <Keyboard className="w-4 h-4" />
+              {showManualFallback ? 'Sakrij ručni unos' : 'Ručni unos (oštećen barkod)'}
+            </button>
+
+            {showManualFallback && (
+              <div className="space-y-1.5 animate-rise-in">
+                {presets.map(pres => (
+                  <button
+                    key={pres.id}
+                    onClick={() => handleSelectDemoPreset(pres)}
+                    className="group w-full min-h-[56px] p-3 rounded-ctl bg-bay-2 border border-bay-line hover:border-[#34456A] active:bg-bay-3 text-left transition-colors flex items-center gap-3 cursor-pointer"
+                  >
+                    <span className="w-9 h-9 rounded-ctl bg-bay-3 text-cobalt-300 flex items-center justify-center shrink-0">
+                      <Barcode className="w-4 h-4" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-small font-semibold truncate">{pres.name}</span>
+                      <span className="block text-micro text-bay-text">
+                        {pres.items.length} stavki · {pres.badge}
+                      </span>
+                    </span>
+                    <ChevronRight className="w-4 h-4 text-bay-text group-hover:text-white group-hover:translate-x-0.5 transition-all shrink-0" />
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
+
+          <p className="mt-auto text-center text-micro text-bay-text/60 pb-safe">BoxFit 3D mobilni terminal, radi sa magacinskim skenerima</p>
         </div>
       )}
 
-      {/* ─────────────────────────────────────────────────────────────
-          STAGE 2: MANIFEST CONFIRMATION (Product List & Pack Trigger)
-          ───────────────────────────────────────────────────────────── */}
+      {/* ── Stage 2: manifest ── */}
       {stage === 'manifest' && (
-        <div className="flex-1 p-4 flex flex-col justify-between space-y-4 animate-in fade-in">
-          <div className="space-y-3.5">
-            {/* Scanned Success Banner */}
-            <div className="p-3 bg-gradient-to-r from-emerald-950/80 to-slate-900 border border-emerald-500/40 rounded-2xl flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
-                  <CheckCircle2 className="w-5 h-5" />
-                </div>
-                <div>
-                  <div className="text-xs font-bold text-white">
-                    Otpremnica #{currentOrderId}
-                  </div>
-                  <div className="text-[11px] text-emerald-300 font-medium">
-                    Skenirano: {totalManifestUnits} kom ({totalManifestWeight.toFixed(2)} kg)
-                  </div>
+        <div className="flex-1 min-h-0 flex flex-col animate-fade-in">
+          <div className="flex-1 min-h-0 overflow-y-auto scroll-thin-dark p-4 space-y-4">
+            <div className="p-3.5 rounded-panel bg-ok-500/10 border border-ok-500/30 flex items-center gap-3">
+              <span className="w-10 h-10 rounded-ctl bg-ok-500/20 text-[#6EE7B7] flex items-center justify-center shrink-0">
+                <CheckCircle2 className="w-5 h-5" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="text-small font-semibold truncate">Otpremnica {currentOrderId}</div>
+                <div className="text-caption text-[#6EE7B7] tabular-nums">
+                  {totalManifestUnits} kom · {totalManifestWeight.toFixed(2)} kg
                 </div>
               </div>
-              <button
-                onClick={() => setStage('scan')}
-                className="text-[11px] text-slate-400 hover:text-white bg-slate-800 px-2 py-1 rounded-lg border border-slate-700"
-              >
+              <button onClick={() => setStage('scan')} className="bay-btn h-9 shrink-0">
                 Poništi
               </button>
             </div>
 
-            {/* List of Products (Manifest) */}
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-xs font-bold text-slate-400 px-1">
-                <span className="uppercase tracking-wider text-[10px]">Artikli za pakovanje:</span>
-                <span className="text-[10px] text-indigo-400 font-mono">{scannedItems.length} SKU</span>
+            <div>
+              <div className="flex items-center justify-between px-0.5 mb-2">
+                <h2 className="text-small font-semibold">Artikli za pakovanje</h2>
+                <span className="text-micro text-bay-text tabular-nums">{scannedItems.length} SKU</span>
               </div>
-
-              <div className="space-y-2 max-h-[320px] overflow-y-auto pr-1">
+              <ul className="rounded-panel border border-bay-line bg-bay-2 divide-y divide-bay-line overflow-hidden">
                 {manifestItemsDetailed.map(({ item, prod }) => {
                   if (!prod) return null;
                   return (
-                    <div
-                      key={item.productId}
-                      className="p-2.5 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between gap-2"
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <span
-                          className="w-3.5 h-3.5 rounded-full shrink-0 border border-white/20"
-                          style={{ backgroundColor: prod.color }}
-                        />
-                        <div className="min-w-0">
-                          <div className="font-bold text-xs text-white truncate">
-                            {prod.name}
-                          </div>
-                          <div className="text-[10px] text-slate-400 font-mono">
-                            {prod.lengthCm}×{prod.widthCm}×{prod.heightCm}cm • {prod.weightKg}kg
-                          </div>
+                    <li key={item.productId} className="flex items-center gap-3 px-3 py-3">
+                      <Swatch color={prod.color} size={14} />
+                      <div className="min-w-0 flex-1">
+                        <div className="text-small font-medium truncate">{prod.name}</div>
+                        <div className="text-micro text-bay-text">
+                          <Dim l={prod.lengthCm} w={prod.widthCm} h={prod.heightCm} /> · {prod.weightKg} kg
                         </div>
                       </div>
-
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        {prod.fragile && (
-                          <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                            Fragile
-                          </span>
-                        )}
-                        <span className="px-2 py-0.5 rounded-lg bg-indigo-900/60 text-indigo-200 border border-indigo-700/60 font-mono font-bold text-xs">
-                          ×{item.quantity}
-                        </span>
-                      </div>
-                    </div>
+                      {prod.fragile && (
+                        <span className="chip bg-warn-500/15 text-[#FCD34D] ring-1 ring-inset ring-warn-500/30">Fragile</span>
+                      )}
+                      <span className="figure text-h2 tabular-nums w-10 text-right">×{item.quantity}</span>
+                    </li>
                   );
                 })}
-              </div>
+              </ul>
             </div>
 
-            {/* Regulatory Notice */}
-            <div className="p-3 rounded-xl bg-slate-900/90 border border-slate-800 text-xs text-slate-400 space-y-1">
-              <div className="flex items-center gap-1.5 text-indigo-400 font-bold text-[11px]">
-                <ShieldCheck className="w-3.5 h-3.5" />
-                <span>EU PPWR Validacija Ambalaže</span>
-              </div>
-              <p className="text-[11px] leading-relaxed">
-                Algoritam će izabrati najmanju kutiju koja garantuje zaštitu artikala i popunjenost prostora $\ge 50\%$.
+            <div className="p-3 rounded-ctl border border-bay-line text-caption text-bay-text flex gap-2.5">
+              <ShieldCheck className="w-4 h-4 text-cobalt-300 shrink-0 mt-px" />
+              <p>
+                <span className="text-white font-semibold">EU PPWR provera ambalaže.</span> Algoritam bira najmanju kutiju koja štiti artikle i drži prazan prostor na najviše 50%.
               </p>
             </div>
           </div>
 
-          {/* Action Button: Confirm & Pack */}
-          <div className="space-y-2 pt-2">
-            <button
-              onClick={handleConfirmAndPack}
-              disabled={isPacking}
-              className="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-indigo-600 hover:from-emerald-400 hover:to-indigo-500 active:scale-[0.98] text-white font-black text-xs uppercase tracking-wider shadow-xl transition-all flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <Sparkles className="w-4 h-4 text-emerald-200" />
-              <span>{isPacking ? '3D Algoritam Računa...' : 'Potvrdi & Izaberi Najbolju Kutiju'}</span>
-              <ArrowRight className="w-4 h-4" />
+          <div className="shrink-0 p-4 pt-3 border-t border-bay-line bg-bay-2 space-y-1 pb-safe">
+            <button onClick={handleConfirmAndPack} disabled={isPacking} className="btn btn-primary btn-lg w-full h-12">
+              <Sparkles className={`w-5 h-5 ${isPacking ? 'animate-pulse' : ''}`} />
+              {isPacking ? '3D algoritam računa…' : 'Potvrdi i izaberi kutiju'}
             </button>
-
-            <button
-              onClick={() => setStage('scan')}
-              className="w-full text-center text-xs text-slate-500 hover:text-slate-300 py-1"
-            >
+            <button onClick={() => setStage('scan')} className="w-full h-10 text-caption text-bay-text hover:text-white cursor-pointer">
               Vrati se na skeniranje
             </button>
           </div>
         </div>
       )}
 
-      {/* ─────────────────────────────────────────────────────────────
-          STAGE 3: 3D PACKING INSTRUCTIONS & COMPLIANCE
-          ───────────────────────────────────────────────────────────── */}
+      {/* ── Stage 3: 3D packing ── */}
       {stage === 'pack' && currentBox && (
-        <div className="flex-1 flex flex-col justify-between animate-in fade-in">
-          {/* Compact Top Status Bar */}
-          <div className="p-2.5 bg-gradient-to-r from-indigo-950 via-slate-900 to-indigo-950 border-b border-slate-800 space-y-1">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="text-xl font-black text-white font-mono">{currentBox.box.code}</span>
-                <span className="text-[11px] text-slate-300 font-mono">
-                  {currentBox.box.lengthCm}×{currentBox.box.widthCm}×{currentBox.box.heightCm} cm
-                </span>
-                <span className="text-[10px] text-slate-400 font-semibold bg-slate-800 px-1.5 py-0.5 rounded">
-                  Polica A-2
-                </span>
+        <div className="flex-1 min-h-0 flex flex-col animate-fade-in">
+          {/* Carton readout */}
+          <div className="shrink-0 px-3 py-2.5 bg-bay-2 border-b border-bay-line space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-baseline gap-2 min-w-0">
+                <span className="figure text-[26px] leading-7 text-kraft-300">{currentBox.box.code}</span>
+                <Dim l={currentBox.box.lengthCm} w={currentBox.box.widthCm} h={currentBox.box.heightCm} className="text-caption text-bay-text" />
               </div>
-
-              <div className="flex items-center gap-1.5">
-                {currentBox.ppwrCompliant ? (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                    <CheckCircle2 className="w-3 h-3" /> PASS ({currentBox.emptySpacePct}% void)
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-extrabold bg-rose-500/20 text-rose-300 border border-rose-500/30">
-                    <AlertTriangle className="w-3 h-3" /> FAIL ({currentBox.emptySpacePct}% void)
-                  </span>
-                )}
-              </div>
+              <span className="chip bg-bay-3 text-bay-text shrink-0">Polica A-2</span>
             </div>
-
-            {/* Quick 1-line Naive vs Optimized comparison */}
+            <div className="flex items-center justify-between gap-2">
+              <PpwrBadge compliant={currentBox.ppwrCompliant} size="sm" dark />
+              <span className="text-micro text-bay-text tabular-nums">{currentBox.emptySpacePct}% prazno</span>
+            </div>
             {packResult?.naiveBaseline && (
-              <div className="flex items-center justify-between text-[10px] pt-0.5 border-t border-slate-800/60">
-                <span className="text-slate-400">
-                  Ljudski: <span className="line-through text-rose-300 font-mono">{packResult.naiveBaseline.box.code}</span> (€{packResult.naiveBaseline.totalCostEur.toFixed(2)})
+              <div className="flex items-center justify-between text-micro pt-1.5 border-t border-bay-line">
+                <span className="text-bay-text">
+                  Ručno: <span className="line-through">{packResult.naiveBaseline.box.code}</span> €{packResult.naiveBaseline.totalCostEur.toFixed(2)}
                 </span>
-                <span className="text-emerald-400 font-bold font-mono">
-                  Ušteda: €{packResult.savings.eurPerOrder.toFixed(2)} (-{packResult.savings.pctSaved}%)
+                <span className="text-[#6EE7B7] font-semibold tabular-nums">
+                  Ušteda €{packResult.savings.eurPerOrder.toFixed(2)} (−{packResult.savings.pctSaved}%)
                 </span>
               </div>
             )}
           </div>
 
-          {/* 3D Touch Canvas: Fills the available central area dynamically */}
-          <div className="relative flex-1 min-h-[200px] w-full bg-slate-950 overflow-hidden">
+          {/* 3D canvas */}
+          <div className="relative flex-1 min-h-[200px] w-full">
             <BoxViewer3D
               box={currentBox.box}
               items={currentBox.items}
@@ -712,124 +644,109 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
               className="w-full h-full min-h-[200px]"
               fov={52}
             />
-
-            {/* Quick Floating Toggles */}
-            <div className="absolute top-2.5 right-2.5 z-10 flex flex-col gap-1.5">
-              <button
-                onClick={() => setIsExploded(prev => !prev)}
-                className={`p-2 rounded-xl text-xs font-semibold backdrop-blur border transition-all cursor-pointer ${
-                  isExploded
-                    ? 'bg-indigo-600 border-indigo-400 text-white'
-                    : 'bg-slate-900/80 border-slate-700 text-slate-300'
-                }`}
-                title="Eksplodirani prikaz"
-              >
-                <Layers className="w-4 h-4" />
-              </button>
-            </div>
+            <button
+              onClick={() => setIsExploded(prev => !prev)}
+              data-active={isExploded}
+              aria-pressed={isExploded}
+              className="bay-btn absolute top-2.5 right-2.5 z-10 w-11 h-11 px-0 backdrop-blur bg-bay-2/80"
+              title="Eksplodirani prikaz"
+              aria-label="Eksplodirani prikaz"
+            >
+              <Layers className="w-5 h-5" />
+            </button>
           </div>
 
-          {/* Current Step Instruction for Picker */}
+          {/* Current step */}
           {currentItem && (
-            <div className="p-2.5 bg-slate-900 border-t border-slate-800 space-y-1.5 shrink-0">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-bold text-indigo-400 uppercase tracking-wider text-[10px]">
+            <div className="shrink-0 px-3 pt-3 pb-2 bg-bay-2 border-t border-bay-line space-y-2.5">
+              <div className="flex items-center justify-between text-micro">
+                <span className="font-semibold text-cobalt-300 tabular-nums">
                   Korak {visibleStep} od {totalSteps}
                 </span>
-                <span className="text-slate-400 text-[10px] font-mono">
-                  Visina: y={currentItem.y} cm
-                </span>
+                <span className="text-bay-text tabular-nums">Visina y = {currentItem.y} cm</span>
               </div>
-
-              <div className="flex items-center gap-2 p-1.5 rounded-xl bg-slate-950 border border-slate-800">
-                <span
-                  className="w-3.5 h-3.5 rounded-full shrink-0 border border-white/20"
-                  style={{ backgroundColor: currentItem.color }}
+              <div className="h-1 rounded-full bg-bay-3 overflow-hidden">
+                <div
+                  className="h-full bg-cobalt-400 rounded-full transition-[width] duration-300"
+                  style={{ width: `${(visibleStep / totalSteps) * 100}%` }}
                 />
+              </div>
+              <div className="flex items-center gap-2.5 p-2.5 rounded-ctl bg-bay border border-bay-line">
+                <Swatch color={currentItem.color} size={16} />
                 <div className="min-w-0 flex-1">
-                  <div className="font-bold text-xs text-white truncate">
-                    {currentItem.name}
-                  </div>
-                  <div className="text-[10px] text-slate-400 font-mono truncate">
-                    {currentItem.sku} • {currentItem.dx}×{currentItem.dz}×{currentItem.dy}cm
+                  <div className="text-small font-semibold truncate">{currentItem.name}</div>
+                  <div className="text-micro text-bay-text truncate">
+                    {currentItem.sku} · <Dim l={currentItem.dx} w={currentItem.dz} h={currentItem.dy} />
                   </div>
                 </div>
                 {currentItem.fragile && (
-                  <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                    Fragile
-                  </span>
+                  <span className="chip bg-warn-500/15 text-[#FCD34D] ring-1 ring-inset ring-warn-500/30">Fragile</span>
                 )}
                 {currentItem.uprightOnly && (
-                  <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-blue-500/20 text-blue-300 border border-blue-500/30">
-                    Upright
-                  </span>
+                  <span className="chip bg-cobalt-500/15 text-cobalt-200 ring-1 ring-inset ring-cobalt-500/30">Upright</span>
                 )}
               </div>
-
-              {/* Stepper Navigation */}
-              <div className="grid grid-cols-2 gap-2 pt-0.5">
+              <div className="grid grid-cols-[1fr_1.4fr] gap-2">
                 <button
                   onClick={() => setVisibleStep(prev => Math.max(1, prev - 1))}
                   disabled={visibleStep <= 1}
-                  className="py-1 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-xs font-semibold text-slate-200 transition-colors flex items-center justify-center gap-1 cursor-pointer"
+                  className="bay-btn h-11 text-small"
                 >
-                  <ChevronLeft className="w-3.5 h-3.5" /> Prethodni
+                  <ChevronLeft className="w-4 h-4" /> Prethodni
                 </button>
                 <button
                   onClick={() => setVisibleStep(prev => Math.min(totalSteps, prev + 1))}
                   disabled={visibleStep >= totalSteps}
-                  className="py-1 px-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white text-xs font-bold transition-colors flex items-center justify-center gap-1 shadow-sm cursor-pointer"
+                  className="btn btn-primary h-11"
                 >
-                  Sledeći Artikal <ChevronRight className="w-3.5 h-3.5" />
+                  Sledeći artikal <ChevronRight className="w-4 h-4" />
                 </button>
               </div>
             </div>
           )}
 
-          {/* Bottom Complete & Next Scan Buttons (iOS Toolbar Clearance) */}
-          <div className="p-3 bg-slate-950 border-t border-slate-800/80 space-y-2 pb-7 sm:pb-3 shrink-0">
+          {/* Complete */}
+          <div className="shrink-0 px-3 pt-2 bg-bay-2 pb-safe sm:pb-3">
             {isOrderSealed ? (
-              <div className="space-y-2 animate-in zoom-in-95 duration-200">
-                <div className="p-2 rounded-xl bg-emerald-950/80 border border-emerald-500/50 text-center space-y-0.5">
-                  <div className="text-xs font-bold text-emerald-300 flex items-center justify-center gap-1.5">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>Paket Spakovan & Zapečaćen!</span>
+              <div className="space-y-2 animate-pop-in">
+                <div className="p-2.5 rounded-ctl bg-ok-500/10 border border-ok-500/30 text-center">
+                  <div className="text-small font-semibold text-[#6EE7B7] flex items-center justify-center gap-1.5">
+                    <CheckCircle2 className="w-4 h-4" />
+                    Paket spakovan i zapečaćen
                   </div>
-                  <div className="text-[10px] text-emerald-200/80">
-                    Transportna nalepnica je odštampana. Spreman za utovar.
-                  </div>
+                  <div className="text-micro text-bay-text mt-0.5">Transportna nalepnica je odštampana. Spreman za utovar.</div>
                 </div>
                 <button
                   onClick={() => {
                     setStage('scan');
                     setIsOrderSealed(false);
                   }}
-                  className="w-full py-2.5 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] text-slate-950 font-black text-xs uppercase tracking-wider shadow-md transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="btn btn-ok btn-lg w-full h-12"
                 >
-                  <Camera className="w-4 h-4" />
-                  <span>[BEEP] Skeniraj Sledeću Otpremnicu</span>
+                  <Camera className="w-5 h-5" />
+                  Skeniraj sledeću otpremnicu
                 </button>
               </div>
             ) : (
-              <div className="space-y-1.5">
+              <div className="space-y-0.5">
                 <button
                   onClick={() => {
                     playScannerBeep();
                     setIsOrderSealed(true);
                   }}
-                  className="w-full py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="btn btn-ok btn-lg w-full h-12"
                 >
-                  <CheckCircle2 className="w-4 h-4 text-indigo-200" />
-                  <span>✅ Potvrdi: Spakovano po 3D Uputstvu</span>
+                  <CheckCircle2 className="w-5 h-5" />
+                  Potvrdi: spakovano po uputstvu
                 </button>
                 <button
                   onClick={() => {
                     setStage('scan');
                     setIsOrderSealed(false);
                   }}
-                  className="w-full text-center text-[10px] text-slate-400 hover:text-slate-200 py-0.5 cursor-pointer"
+                  className="w-full h-9 text-caption text-bay-text hover:text-white cursor-pointer"
                 >
-                  ← Prekini ili skeniraj novu otpremnicu
+                  Prekini i skeniraj novu otpremnicu
                 </button>
               </div>
             )}

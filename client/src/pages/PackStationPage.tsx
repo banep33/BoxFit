@@ -15,6 +15,7 @@ import { BoxViewer3D } from '../components/BoxViewer3D.js';
 import { StepControls } from '../components/StepControls.js';
 import { ItemBadge } from '../components/ItemBadge.js';
 import { playScannerBeep } from '../utils/beep.js';
+import { Dim, EmptyState, Swatch, VoidGauge } from '../components/ui.js';
 import {
   Package,
   Plus,
@@ -272,525 +273,545 @@ export const PackStationPage: React.FC<PackStationPageProps> = ({
       p.category.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  return (
-    <div className="space-y-3.5">
-      {/* Top Presets & Real-Time Barcode Scanner Control Bar */}
-      <div className={`bg-white rounded-xl border p-2.5 sm:p-3 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3 transition-colors duration-200 ${
-        scanFlash ? 'border-emerald-500 bg-emerald-50/40 ring-2 ring-emerald-400' : 'border-slate-200'
-      }`}>
-        {/* Preset Chips */}
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mr-1 hidden sm:inline">
-            Presets:
-          </span>
-          {presets.map(preset => {
-            const isSelected = activePresetId === preset.id;
-            return (
-              <button
-                key={preset.id}
-                onClick={() => handlePresetClick(preset)}
-                data-testid={`preset-${preset.id}`}
-                className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 ${
-                  isSelected
-                    ? 'bg-indigo-600 text-white shadow-sm'
-                    : 'bg-slate-100 hover:bg-slate-200/80 text-slate-700'
-                }`}
-                title={preset.description}
-              >
-                <span>{preset.name}</span>
-                <span
-                  className={`text-[9px] px-1 py-0.2 rounded font-mono ${
-                    isSelected ? 'bg-indigo-700 text-indigo-100' : 'bg-slate-200 text-slate-600'
-                  }`}
-                >
-                  {preset.badge}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+  const cartUnits = orderItems.reduce((acc, it) => acc + it.quantity, 0);
+  const cartIds = new Set(orderItems.map(i => i.productId));
 
-        {/* Real-time Barcode Scanner Simulator */}
-        <div className="flex items-center gap-2 shrink-0">
-          <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 px-2.5 py-1 rounded-lg">
-            <Barcode className="w-3.5 h-3.5 text-indigo-600" />
-            <input
-              type="text"
-              value={scannedOrderId}
-              onChange={e => setScannedOrderId(e.target.value)}
-              className="bg-transparent text-xs font-mono font-bold text-slate-800 w-28 focus:outline-none"
-              title="Barcode Order ID"
-            />
+  return (
+    <div className="space-y-4">
+      {/* ── Station bar: scan an order, or load a scenario ── */}
+      <section
+        className={`panel relative overflow-hidden transition-[border-color,box-shadow] duration-200 ${
+          scanFlash ? 'border-ok-500 shadow-[0_0_0_3px_rgba(15,157,107,0.22)]' : ''
+        }`}
+      >
+        {scanFlash && (
+          <span
+            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-ok-500/15 to-transparent animate-scan-sweep"
+            aria-hidden="true"
+          />
+        )}
+        <div className="flex flex-col xl:flex-row xl:items-center gap-3 p-3 sm:p-3.5">
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
+            <label className="relative basis-full sm:basis-auto">
+              <span className="sr-only">Order barcode</span>
+              <Barcode className="w-4 h-4 text-ink-3 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={scannedOrderId}
+                onChange={e => setScannedOrderId(e.target.value)}
+                className="input h-10 pl-9 w-full sm:w-44 font-semibold tracking-wide condensed text-body"
+                title="Barcode order ID"
+              />
+            </label>
+            <button
+              onClick={handleSimulateScan}
+              data-testid="scan-order"
+              className="btn btn-primary h-10 flex-1 sm:flex-none"
+              title="Simulate a barcode scan and pack the order live"
+            >
+              <Barcode className="w-4 h-4" />
+              Scan order
+            </button>
+            {onOpenMobileModal && (
+              <button
+                onClick={() => onOpenMobileModal(scannedOrderId, activePresetId)}
+                className="btn btn-secondary h-10 flex-1 sm:flex-none"
+                title="Prikaži QR kod ove otpremnice za skeniranje telefonom"
+              >
+                <QrCode className="w-4 h-4 text-cobalt-500" />
+                QR otpremnica
+              </button>
+            )}
           </div>
 
-          <button
-            onClick={handleSimulateScan}
-            data-testid="scan-order"
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-bold text-xs shadow-sm transition-all cursor-pointer"
-            title="Simulate barcode scanner beep and pack order live"
-          >
-            <Barcode className="w-3.5 h-3.5" />
-            <span>[BEEP] Scan Order</span>
-          </button>
+          <div className="hidden xl:block w-px h-7 bg-line mx-1" aria-hidden="true" />
 
-          {onOpenMobileModal && (
-            <button
-              onClick={() => onOpenMobileModal(scannedOrderId, activePresetId)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs border border-indigo-200 transition-colors shadow-sm cursor-pointer"
-              title="Prikaži QR kod ove otpremnice za skeniranje telefonom"
-            >
-              <QrCode className="w-3.5 h-3.5 text-indigo-600" />
-              <span>📱 QR Otpremnica</span>
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="text-caption text-ink-3 shrink-0">Scenario</span>
+            <div className="flex gap-1.5 overflow-x-auto no-scrollbar fade-x -mx-1 px-1 pr-8">
+              {isLoading && presets.length === 0
+                ? [0, 1, 2, 3].map(i => <span key={i} className="skeleton h-8 w-28 shrink-0" />)
+                : presets.map(preset => {
+                    const isSelected = activePresetId === preset.id;
+                    return (
+                      <button
+                        key={preset.id}
+                        onClick={() => handlePresetClick(preset)}
+                        data-testid={`preset-${preset.id}`}
+                        aria-pressed={isSelected}
+                        title={preset.description}
+                        className={`shrink-0 inline-flex items-center gap-1.5 h-8 pl-3 pr-1.5 rounded-full border text-caption font-semibold transition-all cursor-pointer ${
+                          isSelected
+                            ? 'bg-ink text-white border-ink'
+                            : 'bg-white text-ink-2 border-line-strong hover:border-ink-4 hover:text-ink'
+                        }`}
+                      >
+                        {preset.name}
+                        <span
+                          className={`px-1.5 h-5 inline-flex items-center rounded-full text-[10px] font-bold ${
+                            isSelected ? 'bg-white/15 text-white' : 'bg-paper-2 text-ink-3'
+                          }`}
+                        >
+                          {preset.badge}
+                        </span>
+                      </button>
+                    );
+                  })}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {error && (
+        <div className="alert alert-bad" role="alert">
+          <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
+          <div className="flex-1">
+            <p className="font-semibold">Packing didn't complete</p>
+            <p className="text-caption opacity-90">{error}. Check that the API server is running on port 3001, then try again.</p>
+          </div>
+          {orderItems.length > 0 && (
+            <button onClick={() => triggerPack(orderItems, selectedCarrierId)} className="btn btn-secondary btn-sm shrink-0">
+              <RotateCcw className="w-3.5 h-3.5" /> Retry
             </button>
           )}
         </div>
-      </div>
+      )}
 
-      {/* Main 3-Column Work Area */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
-        {/* Left Column: Segmented Order Builder (3 cols on lg) */}
-        <div className="lg:col-span-3 space-y-3">
-          <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-            {/* Segmented Tab Header */}
-            <div className="p-2 border-b border-slate-100 bg-slate-50/80 flex items-center gap-1">
-              <button
-                onClick={() => setLeftTab('cart')}
-                className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
-                  leftTab === 'cart'
-                    ? 'bg-white text-indigo-700 shadow-sm border border-slate-200/80'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
+      {/* ── Work area ── */}
+      <div className="grid grid-cols-1 lg:grid-cols-[280px_minmax(0,1fr)] xl:grid-cols-[292px_minmax(0,1fr)_340px] gap-4 items-start">
+        {/* Left: order builder */}
+        <aside className="order-2 lg:order-1 panel overflow-hidden lg:sticky lg:top-[72px]">
+          <div className="p-2 border-b border-line">
+            <div className="seg w-full">
+              <button onClick={() => setLeftTab('cart')} data-active={leftTab === 'cart'} className="seg-item flex-1">
                 <Package className="w-3.5 h-3.5" />
-                <span>Order Cart ({orderItems.reduce((acc, it) => acc + it.quantity, 0)})</span>
+                Order
+                <span className="tabular-nums text-ink-4">{cartUnits}</span>
               </button>
-              <button
-                onClick={() => setLeftTab('catalog')}
-                className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
-                  leftTab === 'catalog'
-                    ? 'bg-white text-indigo-700 shadow-sm border border-slate-200/80'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
+              <button onClick={() => setLeftTab('catalog')} data-active={leftTab === 'catalog'} className="seg-item flex-1">
                 <Plus className="w-3.5 h-3.5" />
-                <span>Add SKU ({products.length})</span>
+                Add SKU
+                <span className="tabular-nums text-ink-4">{products.length}</span>
               </button>
             </div>
+          </div>
 
-            {/* TAB 1: Active Cart View */}
-            {leftTab === 'cart' && (
-              <div className="p-3 space-y-3">
-                {/* Carrier Selector */}
-                <div className="space-y-1">
-                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1">
-                    <Truck className="w-3 h-3 text-indigo-600" /> Courier DIM Tariffs
-                  </label>
-                  <select
-                    value={selectedCarrierId}
-                    onChange={e => handleCarrierChange(e.target.value)}
-                    className="w-full text-xs font-medium border border-slate-200 rounded-lg p-1.5 bg-slate-50 text-slate-900 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-                  >
-                    {carriers.map(c => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                {/* Items in Cart */}
-                <div className="space-y-1.5 max-h-[300px] overflow-y-auto pr-1">
-                  {orderItems.length === 0 ? (
-                    <div className="text-center py-8 text-slate-400 text-xs">
-                      Cart is empty.<br />Click a preset or switch to "Add SKU".
-                    </div>
-                  ) : (
-                    orderItems.map(item => {
-                      const prod = products.find(p => p.id === item.productId);
-                      if (!prod) return null;
-                      return (
-                        <div
-                          key={item.productId}
-                          className="flex items-center justify-between p-2 rounded-lg bg-slate-50 border border-slate-200/80 text-xs"
-                        >
-                          <div className="min-w-0 pr-1.5">
-                            <div className="flex items-center gap-1.5">
-                              <span
-                                className="w-2.5 h-2.5 rounded-full shrink-0"
-                                style={{ backgroundColor: prod.color }}
-                              />
-                              <span className="font-semibold text-slate-900 truncate">
-                                {prod.name}
-                              </span>
-                            </div>
-                            <div className="text-[10px] text-slate-500 font-mono">
-                              {prod.lengthCm}×{prod.widthCm}×{prod.heightCm}cm • {prod.weightKg}kg
-                            </div>
-                          </div>
-
-                          <div className="flex items-center gap-1 shrink-0">
-                            <button
-                              onClick={() => handleQuantityChange(prod.id, -1)}
-                              data-testid={`qty-dec-${prod.id}`}
-                              aria-label={`Decrease quantity of ${prod.name}`}
-                              className="w-5 h-5 rounded bg-white border border-slate-300 flex items-center justify-center text-slate-600 hover:bg-slate-100"
-                            >
-                              <Minus className="w-3 h-3" />
-                            </button>
-                            <span className="w-4 text-center font-bold text-slate-800 text-xs">
-                              {item.quantity}
-                            </span>
-                            <button
-                              onClick={() => handleQuantityChange(prod.id, 1)}
-                              data-testid={`qty-inc-${prod.id}`}
-                              aria-label={`Increase quantity of ${prod.name}`}
-                              className="w-5 h-5 rounded bg-white border border-slate-300 flex items-center justify-center text-slate-600 hover:bg-slate-100"
-                            >
-                              <Plus className="w-3 h-3" />
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
-
-                {/* Cart Action Buttons */}
-                <div className="pt-2 border-t border-slate-100 space-y-1.5">
-                  <button
-                    onClick={() => triggerPack(orderItems, selectedCarrierId)}
-                    data-testid="recalculate"
-                    disabled={orderItems.length === 0 || isPacking}
-                    className="w-full py-2 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold text-xs shadow-sm transition-colors flex items-center justify-center gap-1.5"
-                  >
-                    <Package className="w-3.5 h-3.5" />
-                    <span>{isPacking ? 'Packing...' : 'Recalculate 3D'}</span>
-                  </button>
-
-                  {orderItems.length > 0 && (
-                    <button
-                      onClick={handleClearOrder}
-                      data-testid="clear-cart"
-                      className="w-full text-center text-[11px] text-slate-400 hover:text-rose-600 transition-colors py-0.5"
-                    >
-                      Clear All Items
-                    </button>
-                  )}
-                </div>
+          {leftTab === 'cart' && (
+            <div className="p-3 space-y-3">
+              <div>
+                <label className="field-label flex items-center gap-1.5" htmlFor="carrier-select">
+                  <Truck className="w-3.5 h-3.5 text-ink-3" /> Carrier tariff
+                </label>
+                <select
+                  id="carrier-select"
+                  value={selectedCarrierId}
+                  onChange={e => handleCarrierChange(e.target.value)}
+                  className="select"
+                >
+                  {carriers.map(c => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
               </div>
-            )}
 
-            {/* TAB 2: SKU Catalog Quick Add */}
-            {leftTab === 'catalog' && (
-              <div className="p-3 space-y-2">
-                <div className="relative">
-                  <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400" />
-                  <input
-                    type="text"
-                    placeholder="Search SKU..."
-                    value={searchQuery}
-                    onChange={e => setSearchQuery(e.target.value)}
-                    className="w-full pl-8 pr-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+              <div className="space-y-1.5 max-h-[320px] overflow-y-auto scroll-thin -mr-1 pr-1">
+                {isLoading ? (
+                  [0, 1, 2].map(i => <div key={i} className="skeleton h-[52px]" />)
+                ) : orderItems.length === 0 ? (
+                  <EmptyState
+                    icon={<Package className="w-5 h-5" />}
+                    title="No items in this order"
+                    hint="Pick a scenario above, or add SKUs from the catalog."
+                    action={
+                      <button onClick={() => setLeftTab('catalog')} className="btn btn-secondary btn-sm">
+                        <Plus className="w-3.5 h-3.5" /> Add SKU
+                      </button>
+                    }
+                    className="py-6"
                   />
-                </div>
-
-                <div className="space-y-1.5 max-h-[340px] overflow-y-auto pr-1">
-                  {filteredProducts.map(prod => (
-                    <div
-                      key={prod.id}
-                      className="flex items-center justify-between p-2 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200/80 text-xs transition-colors"
-                    >
-                      <div className="min-w-0 pr-1.5">
-                        <div className="flex items-center gap-1.5">
-                          <span
-                            className="w-2 h-2 rounded-full shrink-0"
-                            style={{ backgroundColor: prod.color }}
-                          />
-                          <span className="font-semibold text-slate-900 truncate">
-                            {prod.name}
-                          </span>
+                ) : (
+                  orderItems.map(item => {
+                    const prod = products.find(p => p.id === item.productId);
+                    if (!prod) return null;
+                    return (
+                      <div
+                        key={item.productId}
+                        className="flex items-center gap-2 p-2 pl-2.5 rounded-ctl border border-line hover:border-line-strong transition-colors"
+                      >
+                        <Swatch color={prod.color} />
+                        <div className="min-w-0 flex-1">
+                          <div className="text-small font-medium text-ink truncate">{prod.name}</div>
+                          <div className="text-micro text-ink-3">
+                            <Dim l={prod.lengthCm} w={prod.widthCm} h={prod.heightCm} /> · {prod.weightKg} kg
+                          </div>
                         </div>
-                        <div className="text-[10px] text-slate-500 font-mono">
-                          {prod.sku} • {prod.lengthCm}×{prod.widthCm}×{prod.heightCm}cm
+                        <div className="flex items-center rounded-ctl border border-line-strong shrink-0">
+                          <button
+                            onClick={() => handleQuantityChange(prod.id, -1)}
+                            data-testid={`qty-dec-${prod.id}`}
+                            className="w-7 h-7 flex items-center justify-center text-ink-3 hover:text-ink hover:bg-paper rounded-l-[8px] cursor-pointer"
+                            aria-label={`Remove one ${prod.name}`}
+                          >
+                            <Minus className="w-3.5 h-3.5" />
+                          </button>
+                          <span className="w-6 text-center text-small font-semibold tabular-nums">{item.quantity}</span>
+                          <button
+                            onClick={() => handleQuantityChange(prod.id, 1)}
+                            data-testid={`qty-inc-${prod.id}`}
+                            className="w-7 h-7 flex items-center justify-center text-ink-3 hover:text-ink hover:bg-paper rounded-r-[8px] cursor-pointer"
+                            aria-label={`Add one ${prod.name}`}
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                          </button>
                         </div>
                       </div>
-
-                      <button
-                        onClick={() => handleQuantityChange(prod.id, 1)}
-                        className="px-2 py-1 rounded bg-white border border-slate-300 hover:bg-indigo-50 text-indigo-700 font-bold text-xs shrink-0 transition-colors"
-                      >
-                        + Add
-                      </button>
-                    </div>
-                  ))}
-                </div>
+                    );
+                  })
+                )}
               </div>
-            )}
-          </div>
-        </div>
 
-        {/* Center Column: Interactive 3D Viewport (6 cols on lg) */}
-        <div className="lg:col-span-6 space-y-3">
-          {packResponse && (
+              <div className="pt-3 border-t border-line flex items-center gap-2">
+                <button
+                  onClick={() => triggerPack(orderItems, selectedCarrierId)}
+                  data-testid="recalculate"
+                  disabled={orderItems.length === 0 || isPacking}
+                  className="btn btn-primary flex-1"
+                >
+                  <Sparkles className={`w-4 h-4 ${isPacking ? 'animate-pulse' : ''}`} />
+                  {isPacking ? 'Packing…' : 'Recalculate 3D'}
+                </button>
+                {orderItems.length > 0 && (
+                  <button onClick={handleClearOrder} data-testid="clear-cart" className="btn btn-danger-ghost px-2.5" title="Clear all items" aria-label="Clear all items">
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {leftTab === 'catalog' && (
+            <div className="p-3 space-y-2.5">
+              <label className="relative block">
+                <span className="sr-only">Search SKUs</span>
+                <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-ink-4" />
+                <input
+                  type="search"
+                  placeholder="Search name, SKU or category"
+                  value={searchQuery}
+                  onChange={e => setSearchQuery(e.target.value)}
+                  className="input pl-9"
+                />
+              </label>
+
+              <div className="space-y-1 max-h-[380px] overflow-y-auto scroll-thin -mr-1 pr-1">
+                {filteredProducts.length === 0 ? (
+                  <EmptyState
+                    icon={<Search className="w-5 h-5" />}
+                    title="No SKU matches"
+                    hint={`Nothing found for “${searchQuery}”. Try a shorter term.`}
+                    className="py-6"
+                  />
+                ) : (
+                  filteredProducts.map(prod => {
+                    const inCart = cartIds.has(prod.id);
+                    return (
+                      <div
+                        key={prod.id}
+                        className="group flex items-center gap-2 p-2 pl-2.5 rounded-ctl hover:bg-paper/70 transition-colors"
+                      >
+                        <Swatch color={prod.color} />
+                        <div className="min-w-0 flex-1">
+                          <div className="text-small font-medium text-ink truncate">{prod.name}</div>
+                          <div className="text-micro text-ink-3 truncate">
+                            {prod.sku} · <Dim l={prod.lengthCm} w={prod.widthCm} h={prod.heightCm} />
+                          </div>
+                        </div>
+                        <button
+                          onClick={() => handleQuantityChange(prod.id, 1)}
+                          className="btn btn-secondary btn-sm shrink-0"
+                          aria-label={`Add ${prod.name}`}
+                        >
+                          {inCart ? <Check className="w-3.5 h-3.5 text-ok-600" /> : <Plus className="w-3.5 h-3.5" />}
+                          Add
+                        </button>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+          )}
+        </aside>
+
+        {/* Center: readout + 3D bay */}
+        <div className="order-1 lg:order-2 space-y-4 min-w-0">
+          {packResponse ? (
             <PackKpiBar
               packResponse={packResponse}
               isExceptionLogged={!!ppwrExceptionLogged}
               exceptionId={ppwrExceptionLogged}
             />
-          )}
+          ) : isLoading ? (
+            <div className="skeleton h-[104px] rounded-panel" />
+          ) : null}
 
-          {/* EU PPWR Rescue Candidate Banner if current fleet violates PPWR */}
+          {/* PPWR rescue: no carton in the fleet meets the 50% limit */}
           {packResponse && packResponse.ppwrRescueCandidate && !packResponse.optimized.ppwrCompliant && (
-            <div className="bg-gradient-to-br from-amber-50/90 via-orange-50/70 to-rose-50/50 border border-amber-300 rounded-xl p-3.5 shadow-sm space-y-3 animate-in fade-in">
-              {/* Header */}
-              <div className="flex items-center justify-between gap-2 border-b border-amber-200/60 pb-2">
-                <div className="flex items-center gap-2">
-                  <div className="w-7 h-7 rounded-lg bg-rose-100 border border-rose-200 flex items-center justify-center text-rose-600 shrink-0">
-                    <ShieldAlert className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <div className="text-xs font-bold text-rose-800 uppercase tracking-wide flex items-center gap-1.5 flex-wrap">
-                      <span>EU PPWR Prekoračenje Praznog Prostora</span>
-                      <span className="font-mono bg-rose-200/80 text-rose-900 px-1.5 py-0.2 rounded text-[11px] font-bold">
-                        {packResponse.optimized.avgEmptySpacePct}% &gt; 50%
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-slate-600">
-                      Nijedna standardna kutija iz flote ne ispunjava normu. Izaberite operativnu proceduru:
-                    </p>
-                  </div>
+            <section className="panel overflow-hidden border-bad-100 animate-rise-in">
+              <div className="flex items-start gap-3 p-4 bg-bad-50/60 border-b border-bad-100">
+                <span className="w-8 h-8 rounded-ctl bg-white border border-bad-100 text-bad-600 flex items-center justify-center shrink-0">
+                  <ShieldAlert className="w-4 h-4" />
+                </span>
+                <div className="min-w-0">
+                  <h3 className="text-small font-semibold text-bad-700 flex flex-wrap items-center gap-2">
+                    EU PPWR: prekoračenje praznog prostora
+                    <span className="chip bg-white text-bad-700 ring-1 ring-inset ring-bad-100 tabular-nums">
+                      {packResponse.optimized.avgEmptySpacePct}% &gt; 50%
+                    </span>
+                  </h3>
+                  <p className="text-caption text-ink-2 mt-0.5">
+                    Nijedna standardna kutija iz flote ne ispunjava normu. Izaberite operativnu proceduru:
+                  </p>
                 </div>
               </div>
 
-              {/* Comparison Spec Cards */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                {/* Physical Box */}
-                <div className="p-2.5 rounded-lg bg-white/80 border border-amber-200 space-y-1">
-                  <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-                    Najmanja postojeća kutija na polici:
+              <div className="grid sm:grid-cols-2 gap-px bg-line">
+                <div className="bg-white p-4 space-y-2">
+                  <div className="text-caption text-ink-3">Najmanja postojeća kutija na polici</div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="box-tag text-caption h-6">{packResponse.optimized.boxes[0].box.code}</span>
+                    <Dim
+                      className="text-caption text-ink-2"
+                      l={packResponse.optimized.boxes[0].box.lengthCm}
+                      w={packResponse.optimized.boxes[0].box.widthCm}
+                      h={packResponse.optimized.boxes[0].box.heightCm}
+                    />
                   </div>
-                  <div className="flex items-baseline justify-between">
-                    <span className="font-extrabold text-slate-900 font-mono text-sm">
-                      {packResponse.optimized.boxes[0].box.code}
-                    </span>
-                    <span className="text-[11px] text-slate-500 font-mono">
-                      {packResponse.optimized.boxes[0].box.lengthCm}×{packResponse.optimized.boxes[0].box.widthCm}×{packResponse.optimized.boxes[0].box.heightCm} cm
-                    </span>
-                  </div>
-                  <div className="text-[11px] text-rose-600 font-semibold">
+                  <VoidGauge pct={packResponse.optimized.avgEmptySpacePct} size="sm" />
+                  <div className="text-caption font-medium text-bad-600">
                     {packResponse.optimized.avgEmptySpacePct}% prazno (BOX-XS do M su premale)
                   </div>
+                  <button
+                    onClick={handleLogException}
+                    data-testid="ppwr-exception"
+                    className="btn btn-warn w-full mt-1"
+                    title="Zapakuj u najmanju dostupnu kutiju i zabeleži zakonski izuzetak po Članu 24 EU PPWR za carinu"
+                  >
+                    <FileText className="w-4 h-4" />
+                    Pakuj u {packResponse.optimized.boxes[0].box.code} + izuzetak čl. 24
+                  </button>
                 </div>
 
-                {/* Custom Box */}
-                <div className="p-2.5 rounded-lg bg-white/80 border border-indigo-200 space-y-1">
-                  <div className="text-[10px] font-bold text-indigo-600 uppercase tracking-wider">
-                    Dimenzije po meri (Box-on-Demand):
+                <div className="bg-white p-4 space-y-2">
+                  <div className="text-caption text-cobalt-600 font-medium">Dimenzije po meri (box-on-demand)</div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="chip chip-cobalt h-6 text-caption">Krojena ambalaža</span>
+                    <Dim
+                      className="text-caption text-ink-2"
+                      l={packResponse.ppwrRescueCandidate.suggestedBox.lengthCm}
+                      w={packResponse.ppwrRescueCandidate.suggestedBox.widthCm}
+                      h={packResponse.ppwrRescueCandidate.suggestedBox.heightCm}
+                    />
                   </div>
-                  <div className="flex items-baseline justify-between">
-                    <span className="font-extrabold text-indigo-900 font-mono text-sm">
-                      Krojena Ambalaža
-                    </span>
-                    <span className="text-[11px] text-indigo-700 font-mono">
-                      {packResponse.ppwrRescueCandidate.suggestedBox.lengthCm}×{packResponse.ppwrRescueCandidate.suggestedBox.widthCm}×{packResponse.ppwrRescueCandidate.suggestedBox.heightCm} cm
-                    </span>
+                  <VoidGauge pct={packResponse.ppwrRescueCandidate.emptySpacePct} size="sm" />
+                  <div className="text-caption font-medium text-ok-600">
+                    {packResponse.ppwrRescueCandidate.emptySpacePct}% prazno (za automatski Packsize sekač)
                   </div>
-                  <div className="text-[11px] text-emerald-600 font-semibold">
-                    {packResponse.ppwrRescueCandidate.emptySpacePct}% prazno (Za automatski Packsize sekač)
-                  </div>
+                  <button
+                    onClick={handleAddRescueBox}
+                    data-testid="ppwr-rescue"
+                    disabled={isPacking}
+                    className="btn btn-primary w-full mt-1"
+                    title="Iseci prilagođeni karton na Packsize mašini ili testiraj u 3D"
+                  >
+                    <Sparkles className="w-4 h-4" />
+                    Iseci na mašini i testiraj u 3D
+                  </button>
                 </div>
               </div>
 
-              {/* Dual Action Buttons */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5">
-                <button
-                  onClick={handleLogException}
-                  data-testid="ppwr-exception"
-                  className="w-full py-2 px-3 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow-sm transition-all flex items-center justify-center gap-1.5 cursor-pointer text-center"
-                  title="Zapakuj u najmanju dostupnu kutiju i zabeleži zakonski izuzetak po Članu 24 EU PPWR za carinu"
-                >
-                  <FileText className="w-3.5 h-3.5 shrink-0" />
-                  <span>📦 Pakuj u {packResponse.optimized.boxes[0].box.code} + Član 24 Izuzetak</span>
-                </button>
-
-                <button
-                  onClick={handleAddRescueBox}
-                  data-testid="ppwr-rescue"
-                  disabled={isPacking}
-                  className="w-full py-2 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold text-xs shadow-sm transition-all flex items-center justify-center gap-1.5 cursor-pointer text-center"
-                  title="Iseci prilagođeni karton na Packsize mašini ili testiraj u 3D"
-                >
-                  <Sparkles className="w-3.5 h-3.5 text-indigo-200 shrink-0" />
-                  <span>⚡ Iseci na Mašini / 3D Test</span>
-                </button>
-              </div>
-
-              {/* Exception Confirmation */}
               {ppwrExceptionLogged && (
-                <div className="p-2.5 bg-emerald-50 border border-emerald-300 rounded-lg flex items-center justify-between animate-in fade-in duration-300">
-                  <div className="flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                    <div className="text-xs">
-                      <span className="font-bold text-emerald-900">
-                        Audit Izuzetak Evidentiran [{ppwrExceptionLogged}]:
-                      </span>{' '}
-                      <span className="text-emerald-800 text-[11px]">
-                        Član 24.3(b) - Tehnička nemogućnost standardnog formata / bezbednost robe. Porudžbina je odobrena za transport uz digitalni carinski sertifikat.
-                      </span>
-                    </div>
-                  </div>
-                  <span className="text-[10px] font-mono font-bold bg-emerald-200 text-emerald-900 px-2 py-0.5 rounded shrink-0">
-                    COMPLIANT FOR DISPATCH
+                <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 p-3.5 bg-ok-50 border-t border-ok-100 animate-rise-in">
+                  <CheckCircle2 className="w-4 h-4 text-ok-600 shrink-0 hidden sm:block" />
+                  <p className="text-caption text-ok-700 flex-1">
+                    <span className="font-semibold">Izuzetak evidentiran: {ppwrExceptionLogged}.</span>{' '}
+                    Član 24.3(b) — tehnička nemogućnost standardnog formata / bezbednost robe. Porudžbina je odobrena za transport uz digitalni carinski sertifikat.
+                  </p>
+                  <span className="chip chip-ok shrink-0 self-start sm:self-auto">Cleared for dispatch</span>
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* 3D bay with docked transport */}
+          <section className="rounded-panel overflow-hidden border border-bay-line bg-bay shadow-lift">
+            {packResponse && packResponse.optimized.boxes.length > 1 && (
+              <div className="flex items-center gap-2 px-3 py-2 bg-bay-2 border-b border-bay-line overflow-x-auto scroll-thin-dark">
+                <span className="text-caption text-bay-text shrink-0">Parcels</span>
+                {packResponse.optimized.boxes.map((b, idx) => (
+                  <button
+                    key={idx}
+                    onClick={() => {
+                      setSelectedBoxIndex(idx);
+                      setVisibleStep(b.items.length);
+                    }}
+                    data-active={selectedBoxIndex === idx}
+                    className="bay-btn h-8 shrink-0"
+                  >
+                    <span className="tabular-nums">#{idx + 1}</span>
+                    <span className="text-white font-semibold">{b.box.code}</span>
+                    <span className="opacity-70">{b.items.length} items</span>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <div className="relative h-[360px] sm:h-[460px] xl:h-[520px] w-full">
+              {currentBox ? (
+                <BoxViewer3D
+                  box={currentBox.box}
+                  items={currentBox.items}
+                  visibleStep={visibleStep}
+                  isExploded={isExploded}
+                  isWireframe={isWireframe}
+                  hoveredItemId={hoveredItemId}
+                  onHoverItem={setHoveredItemId}
+                  cameraResetKey={cameraResetKey}
+                  className="h-full"
+                />
+              ) : isLoading ? (
+                <div className="h-full flex flex-col items-center justify-center gap-3 text-bay-text">
+                  <Package className="w-8 h-8 animate-pulse" />
+                  <span className="text-caption">Loading catalog and scenarios…</span>
+                </div>
+              ) : (
+                <EmptyState
+                  dark
+                  className="h-full"
+                  icon={<Package className="w-5 h-5" />}
+                  title="Nothing to pack yet"
+                  hint="Scan an order, pick a scenario, or add SKUs. The engine chooses the carton and shows the loading sequence here."
+                />
+              )}
+
+              {currentBox && (
+                <div className="absolute top-3 right-3 z-10 flex items-center gap-2 pointer-events-none">
+                  {isPacking && (
+                    <span className="chip bg-cobalt-500/20 text-cobalt-200 ring-1 ring-inset ring-cobalt-400/40 animate-fade-in">
+                      <Sparkles className="w-3 h-3 animate-pulse" /> Computing
+                    </span>
+                  )}
+                  <span className="chip bg-bay-2/90 text-white ring-1 ring-inset ring-bay-line backdrop-blur">
+                    <span className="text-kraft-300 font-bold">{currentBox.box.code}</span>
+                    <Dim l={currentBox.box.lengthCm} w={currentBox.box.widthCm} h={currentBox.box.heightCm} className="text-bay-text" />
                   </span>
                 </div>
               )}
             </div>
-          )}
 
-          {/* Multi-Box Tabs if boxes.length > 1 */}
-          {packResponse && packResponse.optimized.boxes.length > 1 && (
-            <div className="flex items-center gap-2 bg-white p-2 rounded-xl border border-slate-200 shadow-sm">
-              <span className="text-xs font-bold text-slate-500 uppercase px-2">
-                Multi-Box Parcels:
-              </span>
-              {packResponse.optimized.boxes.map((b, idx) => (
-                <button
-                  key={idx}
-                  onClick={() => {
-                    setSelectedBoxIndex(idx);
-                    setVisibleStep(b.items.length);
-                  }}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                    selectedBoxIndex === idx
-                      ? 'bg-indigo-600 text-white shadow-sm'
-                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                  }`}
-                >
-                  Parcel #{idx + 1}: {b.box.code} ({b.items.length} items)
-                </button>
-              ))}
-            </div>
-          )}
-
-          {/* 3D Viewport Container */}
-          <div className="h-[490px] w-full rounded-xl overflow-hidden relative">
-            {currentBox ? (
-              <BoxViewer3D
-                box={currentBox.box}
-                items={currentBox.items}
-                visibleStep={visibleStep}
+            {currentBox && (
+              <StepControls
+                currentStep={visibleStep}
+                totalSteps={totalStepsInCurrentBox}
+                isPlaying={isPlaying}
                 isExploded={isExploded}
                 isWireframe={isWireframe}
-                hoveredItemId={hoveredItemId}
-                onHoverItem={setHoveredItemId}
-                cameraResetKey={cameraResetKey}
+                onStepChange={setVisibleStep}
+                onTogglePlay={() => setIsPlaying(prev => !prev)}
+                onToggleExploded={() => setIsExploded(prev => !prev)}
+                onToggleWireframe={() => setIsWireframe(prev => !prev)}
+                onResetCamera={() => setCameraResetKey(k => k + 1)}
               />
-            ) : (
-              <div className="h-full flex flex-col items-center justify-center bg-slate-900 text-slate-400 rounded-xl p-6 text-center">
-                <Package className="w-12 h-12 text-slate-600 mb-2 animate-pulse" />
-                <p className="text-sm font-medium">Select an order preset or add items to preview 3D packing.</p>
-              </div>
             )}
-          </div>
-
-          {/* Step Controls Bar */}
-          {currentBox && (
-            <StepControls
-              currentStep={visibleStep}
-              totalSteps={totalStepsInCurrentBox}
-              isPlaying={isPlaying}
-              isExploded={isExploded}
-              isWireframe={isWireframe}
-              onStepChange={setVisibleStep}
-              onTogglePlay={() => setIsPlaying(prev => !prev)}
-              onToggleExploded={() => setIsExploded(prev => !prev)}
-              onToggleWireframe={() => setIsWireframe(prev => !prev)}
-              onResetCamera={() => setCameraResetKey(k => k + 1)}
-            />
-          )}
+          </section>
         </div>
 
-        {/* Right Column: Comparison & Sequence Guide (3 cols on lg) */}
-        <div className="lg:col-span-3 space-y-3">
-          {packResponse && currentBox && (
+        {/* Right: comparison + loading sequence */}
+        <div className="order-3 lg:col-span-2 xl:col-span-1 grid md:grid-cols-2 xl:grid-cols-1 gap-4 items-start min-w-0">
+          {packResponse && currentBox ? (
             <ComparisonCard
               naive={packResponse.naiveBaseline}
               optimizedBox={currentBox}
               boxIndex={selectedBoxIndex + 1}
               totalBoxes={packResponse.optimized.boxes.length}
             />
-          )}
+          ) : isLoading ? (
+            <div className="skeleton h-[360px] rounded-panel" />
+          ) : null}
 
-          {/* Step-by-Step Packing Guide */}
-          <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-3.5 space-y-2">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-              <div className="flex items-center gap-1.5">
-                <Layers className="w-4 h-4 text-indigo-600" />
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-800">
-                  Packing Sequence ({currentBox?.items.length || 0})
-                </span>
-              </div>
-              <span className="text-[11px] text-slate-400">Bottom → Top</span>
+          <section className="panel">
+            <div className="panel-head">
+              <h3 className="panel-title">
+                <Layers className="w-4 h-4 text-ink-3" />
+                Loading sequence
+                <span className="text-ink-4 font-normal tabular-nums">{currentBox?.items.length || 0}</span>
+              </h3>
+              <span className="panel-meta">Bottom to top</span>
             </div>
 
             {currentBox ? (
-              <div className="space-y-1.5 max-h-[380px] overflow-y-auto pr-1">
-                {currentBox.items.map((item, idx) => {
+              <ol className="p-2 max-h-[420px] overflow-y-auto scroll-thin">
+                {currentBox.items.map(item => {
                   const isVisible = item.stepOrder <= visibleStep;
+                  const isCurrent = item.stepOrder === visibleStep;
                   const isHovered = item.instanceId === hoveredItemId;
                   return (
-                    <div
-                      key={item.instanceId}
-                      onMouseEnter={() => setHoveredItemId(item.instanceId)}
-                      onMouseLeave={() => setHoveredItemId(null)}
-                      onClick={() => setVisibleStep(item.stepOrder)}
-                      className={`p-2 rounded-lg border text-xs cursor-pointer transition-all ${
-                        isHovered
-                          ? 'bg-indigo-50 border-indigo-400 shadow-sm'
-                          : isVisible
-                          ? 'bg-slate-50 border-slate-200 hover:bg-slate-100'
-                          : 'bg-white border-slate-100 opacity-40 hover:opacity-75'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between mb-0.5">
-                        <div className="flex items-center gap-1.5 truncate">
-                          <span className="w-4 h-4 rounded-full bg-slate-200 text-slate-700 text-[10px] font-bold flex items-center justify-center shrink-0">
-                            {item.stepOrder}
-                          </span>
-                          <span
-                            className="w-2.5 h-2.5 rounded-full shrink-0"
-                            style={{ backgroundColor: item.color }}
-                          />
-                          <span className="font-bold text-slate-900 truncate">
-                            {item.name}
-                          </span>
-                        </div>
-                        <span className="text-[10px] font-mono text-slate-500 shrink-0">
-                          y={item.y}cm
+                    <li key={item.instanceId}>
+                      <button
+                        type="button"
+                        onMouseEnter={() => setHoveredItemId(item.instanceId)}
+                        onMouseLeave={() => setHoveredItemId(null)}
+                        onFocus={() => setHoveredItemId(item.instanceId)}
+                        onBlur={() => setHoveredItemId(null)}
+                        onClick={() => setVisibleStep(item.stepOrder)}
+                        className={`w-full text-left flex items-start gap-2.5 p-2 rounded-ctl transition-all cursor-pointer ${
+                          isHovered
+                            ? 'bg-cobalt-50 ring-1 ring-inset ring-cobalt-200'
+                            : isCurrent
+                            ? 'bg-paper/80'
+                            : 'hover:bg-paper/60'
+                        } ${isVisible ? '' : 'opacity-45 hover:opacity-80'}`}
+                      >
+                        <span
+                          className={`mt-0.5 w-6 h-6 rounded-full text-micro font-bold flex items-center justify-center shrink-0 tabular-nums ${
+                            isCurrent
+                              ? 'bg-cobalt-500 text-white'
+                              : isVisible
+                              ? 'bg-ink text-white'
+                              : 'border border-dashed border-line-strong text-ink-3'
+                          }`}
+                        >
+                          {item.stepOrder}
                         </span>
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-1 text-[10px] text-slate-500 pl-6">
-                        <span>{item.dx}×{item.dz}×{item.dy} cm</span>
-                        <span>•</span>
-                        <span>{item.weightKg} kg</span>
-                        {item.fragile && (
-                          <span className="text-amber-700 font-semibold">• Fragile</span>
-                        )}
-                        {item.uprightOnly && (
-                          <span className="text-blue-700 font-semibold">• Upright</span>
-                        )}
-                      </div>
-                    </div>
+                        <span className="min-w-0 flex-1">
+                          <span className="flex items-center gap-1.5">
+                            <Swatch color={item.color} />
+                            <span className="text-small font-medium text-ink truncate">{item.name}</span>
+                          </span>
+                          <span className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-0.5 text-micro text-ink-3">
+                            <Dim l={item.dx} w={item.dz} h={item.dy} />
+                            <span className="tabular-nums">{item.weightKg} kg</span>
+                            <span className="tabular-nums">at y {item.y} cm</span>
+                            {item.fragile && <span className="chip chip-warn h-[18px] px-1.5">Fragile</span>}
+                            {item.uprightOnly && <span className="chip chip-cobalt h-[18px] px-1.5">Upright</span>}
+                          </span>
+                        </span>
+                      </button>
+                    </li>
                   );
                 })}
-              </div>
+              </ol>
             ) : (
-              <div className="text-center py-8 text-slate-400 text-xs">
-                No packed parcel loaded.
-              </div>
+              <EmptyState
+                icon={<Layers className="w-5 h-5" />}
+                title="No parcel packed"
+                hint="The step-by-step loading order appears once an order is packed."
+                className="py-8"
+              />
             )}
-          </div>
+          </section>
         </div>
       </div>
     </div>

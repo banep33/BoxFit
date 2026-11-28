@@ -6,7 +6,16 @@ import { MobileTerminalModal } from './components/MobileTerminalModal.js';
 import { HandheldMobileView } from './components/HandheldMobileView.js';
 import { resetDemoData, packOrderApi, fetchCatalog, fetchPresets } from './api/client.js';
 import { OrderItemInput, PackResponse } from '@boxfit/shared';
-import { Box, Layers, BarChart3, Database, RotateCcw, Smartphone, QrCode } from 'lucide-react';
+import { Layers, BarChart3, Database, RotateCcw, QrCode } from 'lucide-react';
+import { BrandMark } from './components/ui.js';
+
+type TabId = 'pack' | 'audit' | 'catalog';
+
+const NAV_TABS: { id: TabId; label: string; short: string; icon: React.ElementType }[] = [
+  { id: 'pack', label: 'Pack station', short: 'Pack', icon: Layers },
+  { id: 'audit', label: 'Fleet audit', short: 'Audit', icon: BarChart3 },
+  { id: 'catalog', label: 'Catalog & tariffs', short: 'Catalog', icon: Database }
+];
 
 export function App() {
   const [activeTab, setActiveTab] = useState<'pack' | 'audit' | 'catalog'>('pack');
@@ -131,7 +140,7 @@ export function App() {
 
   if (isHandheldMode) {
     return (
-      <div className="h-[100dvh] w-full bg-slate-950 text-white flex flex-col antialiased overflow-hidden">
+      <div className="h-[100dvh] w-full bg-bay text-white flex flex-col overflow-hidden">
         <HandheldMobileView
           packResponse={handheldPackRes}
           orderId={handheldOrderId}
@@ -143,138 +152,132 @@ export function App() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 font-sans antialiased">
-      {/* Top Navbar */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-2">
-          {/* Logo & Product Title */}
-          <div className="flex items-center gap-3 shrink-0">
-            <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white shadow-sm">
-              <Box className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-1.5">
-                <span className="font-extrabold text-base tracking-tight text-slate-900">
-                  BoxFit <span className="text-indigo-600">3D</span>
-                </span>
-                <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-indigo-100 text-indigo-700">
-                  PPWR 2025/40
-                </span>
-              </div>
-              <p className="text-[10px] text-slate-500 font-medium leading-none hidden sm:block">
-                E-Commerce 3D Cartonization & Fleet Optimizer
-              </p>
-            </div>
-          </div>
+    <div className="min-h-screen flex flex-col text-ink">
+      {/* Top bar */}
+      <header className="sticky top-0 z-40 bg-white/85 backdrop-blur-md border-b border-line">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-14 flex items-center gap-4">
+          <a
+            href="/"
+            onClick={e => {
+              e.preventDefault();
+              setActiveTab('pack');
+            }}
+            className="flex items-center gap-2.5 shrink-0 rounded-ctl"
+            aria-label="BoxFit 3D — Pack station"
+          >
+            <BrandMark />
+            <span className="leading-none">
+              <span className="block text-[17px] font-bold tracking-tight condensed">BoxFit 3D</span>
+              <span className="hidden sm:block text-micro text-ink-3 mt-0.5">Cartonization & PPWR fleet optimizer</span>
+            </span>
+          </a>
 
-          {/* Desktop Nav Tabs */}
-          {!isHandheldMode && (
-            <nav className="hidden md:flex items-center gap-1 bg-slate-100/90 p-1 rounded-xl border border-slate-200/80">
-              <button
-                onClick={() => setActiveTab('pack')}
-                data-testid="nav-pack"
-                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                  activeTab === 'pack'
-                    ? 'bg-white text-indigo-700 shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <Layers className="w-3.5 h-3.5" />
-                <span>3D Pack Station</span>
-              </button>
+          {/* Desktop tabs */}
+          <nav className="hidden md:flex items-stretch h-14 ml-4 gap-1" aria-label="Main">
+            {NAV_TABS.map(tab => {
+              const Icon = tab.icon;
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  data-testid={`nav-${tab.id}`}
+                  aria-current={active ? 'page' : undefined}
+                  className={`relative flex items-center gap-2 px-3 text-small font-semibold transition-colors cursor-pointer ${
+                    active ? 'text-ink' : 'text-ink-3 hover:text-ink'
+                  }`}
+                >
+                  <Icon className={`w-4 h-4 ${active ? 'text-cobalt-500' : ''}`} />
+                  {tab.label}
+                  <span
+                    className={`absolute left-2 right-2 -bottom-px h-[2px] rounded-full bg-cobalt-500 transition-transform duration-200 origin-center ${
+                      active ? 'scale-x-100' : 'scale-x-0'
+                    }`}
+                  />
+                </button>
+              );
+            })}
+          </nav>
 
-              <button
-                onClick={() => setActiveTab('audit')}
-                data-testid="nav-audit"
-                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                  activeTab === 'audit'
-                    ? 'bg-white text-indigo-700 shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <BarChart3 className="w-3.5 h-3.5" />
-                <span>Batch Fleet Audit</span>
-              </button>
-
-              <button
-                onClick={() => setActiveTab('catalog')}
-                data-testid="nav-catalog"
-                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                  activeTab === 'catalog'
-                    ? 'bg-white text-indigo-700 shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <Database className="w-3.5 h-3.5" />
-                <span>Catalog & Tariffs</span>
-              </button>
-            </nav>
-          )}
-
-          {/* Top Right Action Buttons */}
-          <div className="flex items-center gap-2 shrink-0">
-            {/* Mobile Terminal QR Button */}
+          <div className="ml-auto flex items-center gap-2 shrink-0">
+            <span className="hidden xl:inline-flex chip chip-cobalt" title="Regulation (EU) 2025/40 — Packaging and Packaging Waste">
+              EU PPWR 2025/40
+            </span>
             <button
               onClick={() => setIsMobileModalOpen(true)}
               data-testid="open-mobile-modal"
-              className="flex items-center gap-1.5 text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-3 py-1.5 rounded-lg transition-all border border-indigo-200 shadow-sm"
-              title="Connect Phone or Zebra Scanner terminal via QR code"
+              className="btn btn-secondary btn-sm sm:h-9 sm:px-3.5 sm:text-small"
+              title="Connect a phone or Zebra scanner terminal via QR code"
             >
-              <QrCode className="w-3.5 h-3.5 text-indigo-600" />
-              <span>Mobile Picker</span>
+              <QrCode className="w-4 h-4 text-cobalt-500" />
+              <span>Mobile picker</span>
             </button>
-
-            {/* Reset Demo Button */}
             <button
               onClick={handleResetData}
               data-testid="reset-demo"
               aria-label="Reset demo data"
               disabled={isResetting}
-              className="flex items-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-slate-800 bg-slate-100 hover:bg-slate-200/80 px-2.5 py-1.5 rounded-lg transition-colors border border-slate-200"
-              title="Reset catalog and orders to default state"
+              className="btn btn-ghost btn-sm sm:h-9"
+              title="Reset catalog and orders to default demo state"
             >
-              <RotateCcw className={`w-3 h-3 ${isResetting ? 'animate-spin' : ''}`} />
-              <span className="hidden lg:inline">Reset</span>
+              <RotateCcw className={`w-4 h-4 ${isResetting ? 'animate-spin' : ''}`} />
+              <span className="hidden lg:inline">Reset demo</span>
             </button>
           </div>
         </div>
       </header>
 
-      {/* Main Content Area */}
-      <main className="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-5">
-        {isHandheldMode ? (
-          <HandheldMobileView
-            packResponse={handheldPackRes}
-            orderId={handheldOrderId}
-            onScanNextOrder={handleScanNextHandheldOrder}
-            onExitMobileMode={() => setIsHandheldMode(false)}
-          />
-        ) : (
-          <>
-            {activeTab === 'pack' && (
-              <PackStationPage
-                initialOrderItems={inspectOrderItems}
-                initialCarrierId={inspectCarrierId}
-                onClearInitialOrder={() => {
-                  setInspectOrderItems(undefined);
-                  setInspectCarrierId(undefined);
-                }}
-                onOpenMobileModal={(orderId, presetId) => {
-                  if (orderId) setModalOrderId(orderId);
-                  if (presetId !== undefined) setModalPresetId(presetId);
-                  setIsMobileModalOpen(true);
-                }}
-              />
-            )}
-            {activeTab === 'audit' && (
-              <FleetAuditPage onInspectOrder={handleInspectIn3D} />
-            )}
-            {activeTab === 'catalog' && <CatalogPage />}
-          </>
-        )}
+      {/* Main */}
+      <main className="flex-1 max-w-[1440px] w-full mx-auto px-3 sm:px-6 pt-4 sm:pt-5 pb-24 md:pb-8">
+        <div key={activeTab} className="animate-fade-in">
+          {activeTab === 'pack' && (
+            <PackStationPage
+              initialOrderItems={inspectOrderItems}
+              initialCarrierId={inspectCarrierId}
+              onClearInitialOrder={() => {
+                setInspectOrderItems(undefined);
+                setInspectCarrierId(undefined);
+              }}
+              onOpenMobileModal={(orderId, presetId) => {
+                if (orderId) setModalOrderId(orderId);
+                if (presetId !== undefined) setModalPresetId(presetId);
+                setIsMobileModalOpen(true);
+              }}
+            />
+          )}
+          {activeTab === 'audit' && <FleetAuditPage onInspectOrder={handleInspectIn3D} />}
+          {activeTab === 'catalog' && <CatalogPage />}
+        </div>
       </main>
 
-      {/* Mobile Connect QR Modal */}
+      {/* Mobile bottom tabs */}
+      <nav
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-line pb-safe"
+        aria-label="Main"
+      >
+        <div className="grid grid-cols-3">
+          {NAV_TABS.map(tab => {
+            const Icon = tab.icon;
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                aria-current={active ? 'page' : undefined}
+                className={`flex flex-col items-center justify-center gap-0.5 pt-2 pb-1 text-micro font-semibold cursor-pointer ${
+                  active ? 'text-cobalt-600' : 'text-ink-3'
+                }`}
+              >
+                <span className={`flex items-center justify-center w-12 h-7 rounded-full transition-colors ${active ? 'bg-cobalt-50' : ''}`}>
+                  <Icon className="w-[18px] h-[18px]" />
+                </span>
+                {tab.short}
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+
       <MobileTerminalModal
         isOpen={isMobileModalOpen}
         onClose={() => setIsMobileModalOpen(false)}
@@ -283,19 +286,14 @@ export function App() {
         activePresetId={modalPresetId}
       />
 
-      {/* Footer */}
-      {!isHandheldMode && (
-        <footer className="border-t border-slate-200 bg-white py-3.5 px-6 text-center text-xs text-slate-500 mt-auto">
-          <div className="max-w-4xl mx-auto space-y-1">
-            <p className="font-medium text-slate-600">
-              Demo SKU catalog and 120 sample orders are simulated data. 3D packing, DIM pricing, and fleet optimization run live on any input or uploaded CSV.
-            </p>
-            <p className="text-[11px] text-slate-400">
-              BoxFit 3D • 100% Deterministic TypeScript Core Engine • Compliant with EU PPWR (Regulation (EU) 2025/40)
-            </p>
-          </div>
-        </footer>
-      )}
+      <footer className="hidden md:block border-t border-line bg-white/60">
+        <div className="max-w-[1440px] mx-auto px-6 py-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-1 text-caption text-ink-3">
+          <p>
+            Demo catalog and the 120 sample orders are simulated. Packing, DIM pricing and fleet optimization run live on any input or uploaded CSV.
+          </p>
+          <p className="text-ink-4">Deterministic TypeScript engine, runs fully local</p>
+        </div>
+      </footer>
     </div>
   );
 }

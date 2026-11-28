@@ -1,6 +1,6 @@
 import React from 'react';
 import { PackResponse } from '@boxfit/shared';
-import { CheckCircle2, AlertTriangle, TrendingDown, Package, Coins } from 'lucide-react';
+import { VoidGauge, PpwrBadge } from './ui.js';
 
 interface PackKpiBarProps {
   packResponse: PackResponse;
@@ -16,93 +16,44 @@ export const PackKpiBar: React.FC<PackKpiBarProps> = ({
   const { optimized, savings } = packResponse;
 
   return (
-    <div className="grid grid-cols-2 md:grid-cols-4 gap-3 bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm">
-      {/* 1. Total Cost */}
-      <div className="flex items-center gap-3">
-        <div className="w-9 h-9 rounded-lg bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 shrink-0">
-          <Coins className="w-5 h-5" />
-        </div>
-        <div>
-          <div className="text-[11px] font-medium uppercase tracking-wider text-slate-500">Total Cost</div>
-          <div className="text-xl font-bold text-slate-900 leading-tight">
-            €{optimized.totalCostEur.toFixed(2)}
-          </div>
-          <div className="text-[11px] text-slate-500">
-            Ship: €{optimized.totalShippingEur} | Box: €{optimized.totalBoxCostEur}
-          </div>
+    <div className="panel grid grid-cols-2 md:grid-cols-[minmax(0,0.9fr)_minmax(0,0.9fr)_minmax(0,1.6fr)] overflow-hidden">
+      {/* Total cost */}
+      <div className="p-3.5 sm:px-4 border-r border-b md:border-b-0 border-line">
+        <div className="text-caption text-ink-3">Total cost</div>
+        <div className="figure text-display text-ink mt-1">€{optimized.totalCostEur.toFixed(2)}</div>
+        <div className="text-micro text-ink-3 mt-1">
+          Shipping €{optimized.totalShippingEur}, carton €{optimized.totalBoxCostEur}
         </div>
       </div>
 
-      {/* 2. Savings vs. Manual */}
-      <div className="flex items-center gap-3">
-        <div className="w-9 h-9 rounded-lg bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 shrink-0">
-          <TrendingDown className="w-5 h-5" />
+      {/* Savings */}
+      <div className="p-3.5 sm:px-4 border-b md:border-b-0 md:border-r border-line">
+        <div className="text-caption text-ink-3">Saved vs manual</div>
+        <div className="flex items-baseline gap-1.5 mt-1">
+          <span className="figure text-display text-ok-600">€{savings.eurPerOrder.toFixed(2)}</span>
+          <span className="text-small font-semibold text-ok-600">−{savings.pctSaved}%</span>
         </div>
-        <div>
-          <div className="text-[11px] font-medium uppercase tracking-wider text-slate-500">Savings vs Manual</div>
-          <div className="text-xl font-bold text-emerald-600 leading-tight">
-            €{savings.eurPerOrder.toFixed(2)}
-            <span className="text-xs font-semibold ml-1">({savings.pctSaved}%)</span>
-          </div>
-          <div className="text-[11px] text-slate-500">
-            Cardboard: -{savings.cardboardSavedKg} kg
-          </div>
-        </div>
+        <div className="text-micro text-ink-3 mt-1">{savings.cardboardSavedKg} kg less cardboard</div>
       </div>
 
-      {/* 3. Void Space */}
-      <div className="flex items-center gap-3">
-        <div className="w-9 h-9 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-600 shrink-0">
-          <Package className="w-5 h-5" />
+      {/* Empty space + PPWR verdict */}
+      <div className="col-span-2 md:col-span-1 p-3.5 sm:px-4">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-caption text-ink-3">Empty space, EU PPWR limit 50%</span>
+          <PpwrBadge compliant={optimized.ppwrCompliant} exempt={isExceptionLogged} size="sm" />
         </div>
-        <div>
-          <div className="text-[11px] font-medium uppercase tracking-wider text-slate-500">Void Space</div>
-          <div className="text-xl font-bold text-slate-900 leading-tight">
+        <div className="flex items-center gap-4 mt-1">
+          <span className={`figure text-display shrink-0 ${optimized.ppwrCompliant ? 'text-ink' : 'text-bad-600'}`}>
             {optimized.avgEmptySpacePct}%
-          </div>
-          <div className="text-[11px] text-slate-500">
-            Reduced by {savings.voidSpaceReducedPct}%
+          </span>
+          <div className="flex-1 pt-1.5">
+            <VoidGauge pct={optimized.avgEmptySpacePct} showScale />
           </div>
         </div>
-      </div>
-
-      {/* 4. EU PPWR Badge */}
-      <div className="flex items-center gap-3">
-        <div
-          className={`w-9 h-9 rounded-lg border flex items-center justify-center shrink-0 ${
-            optimized.ppwrCompliant
-              ? 'bg-emerald-50 border-emerald-200 text-emerald-600'
-              : isExceptionLogged
-              ? 'bg-amber-50 border-amber-200 text-amber-600'
-              : 'bg-rose-50 border-rose-200 text-rose-600'
-          }`}
-        >
-          {optimized.ppwrCompliant || isExceptionLogged ? (
-            <CheckCircle2 className="w-5 h-5" />
-          ) : (
-            <AlertTriangle className="w-5 h-5" />
-          )}
-        </div>
-        <div>
-          <div className="text-[11px] font-medium uppercase tracking-wider text-slate-500">EU PPWR (≤50%)</div>
-          <div>
-            {optimized.ppwrCompliant ? (
-              <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold bg-emerald-100 text-emerald-800">
-                COMPLIANT (PASS)
-              </span>
-            ) : isExceptionLogged ? (
-              <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300">
-                EXEMPT (ČLAN 24)
-              </span>
-            ) : (
-              <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold bg-rose-100 text-rose-800">
-                VIOLATION (&gt;50%)
-              </span>
-            )}
-          </div>
-          <div className="text-[11px] text-slate-500">
-            {isExceptionLogged && exceptionId ? exceptionId : 'Uredba (EU) 2025/40'}
-          </div>
+        <div className="text-micro text-ink-3 mt-1 tabular-nums">
+          {isExceptionLogged && exceptionId
+            ? `Exception ${exceptionId}`
+            : `${savings.voidSpaceReducedPct}% less than manual packing`}
         </div>
       </div>
     </div>
