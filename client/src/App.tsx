@@ -16,7 +16,12 @@ export function App() {
 
   // Mobile Handheld State
   const [isMobileModalOpen, setIsMobileModalOpen] = useState<boolean>(false);
-  const [isHandheldMode, setIsHandheldMode] = useState<boolean>(false);
+  const [isHandheldMode, setIsHandheldMode] = useState<boolean>(() => {
+    if (typeof window !== 'undefined') {
+      return window.innerWidth < 768 || window.location.search.includes('mobile');
+    }
+    return false;
+  });
   const [handheldPackRes, setHandheldPackRes] = useState<PackResponse | null>(null);
   const [handheldOrderId, setHandheldOrderId] = useState<string>(() => {
     return new URLSearchParams(window.location.search).get('orderId') || 'ORD-2026-0042';
@@ -26,9 +31,13 @@ export function App() {
 
   // Auto-detect if opened directly on a mobile screen or via ?mobile query
   useEffect(() => {
-    if (window.innerWidth < 768 || window.location.search.includes('mobile')) {
-      setIsHandheldMode(true);
-    }
+    const handleResize = () => {
+      if (window.innerWidth < 768 || window.location.search.includes('mobile')) {
+        setIsHandheldMode(true);
+      }
+    };
+    window.addEventListener('resize', handleResize);
+
     // Auto-redirect to HTTPS on LAN so live camera is allowed by mobile browsers
     if (
       window.location.protocol === 'http:' &&
@@ -37,6 +46,8 @@ export function App() {
     ) {
       window.location.href = window.location.href.replace('http:', 'https:');
     }
+
+    return () => window.removeEventListener('resize', handleResize);
   }, []);
 
   // Pre-load a sample order for handheld mode based on URL params or presets
@@ -236,36 +247,25 @@ export function App() {
 
       {/* Main Content Area */}
       <main className="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-5">
-        {isHandheldMode ? (
-          <HandheldMobileView
-            packResponse={handheldPackRes}
-            orderId={handheldOrderId}
-            onScanNextOrder={handleScanNextHandheldOrder}
-            onExitMobileMode={() => setIsHandheldMode(false)}
+        {activeTab === 'pack' && (
+          <PackStationPage
+            initialOrderItems={inspectOrderItems}
+            initialCarrierId={inspectCarrierId}
+            onClearInitialOrder={() => {
+              setInspectOrderItems(undefined);
+              setInspectCarrierId(undefined);
+            }}
+            onOpenMobileModal={(orderId, presetId) => {
+              if (orderId) setModalOrderId(orderId);
+              if (presetId !== undefined) setModalPresetId(presetId);
+              setIsMobileModalOpen(true);
+            }}
           />
-        ) : (
-          <>
-            {activeTab === 'pack' && (
-              <PackStationPage
-                initialOrderItems={inspectOrderItems}
-                initialCarrierId={inspectCarrierId}
-                onClearInitialOrder={() => {
-                  setInspectOrderItems(undefined);
-                  setInspectCarrierId(undefined);
-                }}
-                onOpenMobileModal={(orderId, presetId) => {
-                  if (orderId) setModalOrderId(orderId);
-                  if (presetId !== undefined) setModalPresetId(presetId);
-                  setIsMobileModalOpen(true);
-                }}
-              />
-            )}
-            {activeTab === 'audit' && (
-              <FleetAuditPage onInspectOrder={handleInspectIn3D} />
-            )}
-            {activeTab === 'catalog' && <CatalogPage />}
-          </>
         )}
+        {activeTab === 'audit' && (
+          <FleetAuditPage onInspectOrder={handleInspectIn3D} />
+        )}
+        {activeTab === 'catalog' && <CatalogPage />}
       </main>
 
       {/* Mobile Connect QR Modal */}

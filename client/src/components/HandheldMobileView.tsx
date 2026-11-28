@@ -1095,7 +1095,7 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
           )}
 
           {/* Bottom Confirmation Bar */}
-          <div className="p-3 bg-slate-950 border-t border-slate-800/80 space-y-2 pb-7 sm:pb-3 shrink-0">
+          <div className="p-3 bg-slate-950 border-t border-slate-800/80 space-y-2 pb-[calc(1.2rem+env(safe-area-inset-bottom,20px))] shrink-0">
             {isOrderSealed ? (
               <div className="space-y-2 animate-in zoom-in-95 duration-200">
                 <div className="p-2 rounded-xl bg-emerald-950/80 border border-emerald-500/50 text-center space-y-0.5">
