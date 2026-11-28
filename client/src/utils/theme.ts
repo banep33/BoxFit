@@ -19,7 +19,15 @@ function systemTheme(): Theme {
 }
 
 function applyTheme(theme: Theme): void {
-  document.documentElement.dataset.theme = theme;
+  const root = document.documentElement;
+  if (root.dataset.theme && root.dataset.theme !== theme) {
+    // Every token changes at once; without this, buttons and panels run their hover/press
+    // transitions and flash as if clicked.
+    root.setAttribute('data-theme-switching', '');
+    void root.offsetHeight;
+    window.setTimeout(() => root.removeAttribute('data-theme-switching'), 80);
+  }
+  root.dataset.theme = theme;
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLOR[theme]);
 }
 

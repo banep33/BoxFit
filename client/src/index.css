@@ -309,3 +309,10 @@
   animation-duration: 160ms;
   animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
+
+/* Theme switch: all colors change in one frame instead of animating per control. */
+:root[data-theme-switching] *,
+:root[data-theme-switching] *::before,
+:root[data-theme-switching] *::after {
+  transition: none !important;
+}

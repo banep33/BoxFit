@@ -137,18 +137,18 @@ export const MobileTerminalModal: React.FC<MobileTerminalModalProps> = ({
             <canvas ref={canvasRef} className="block rounded-[4px]" />
           </div>
 
-          <div className="space-y-3 text-center sm:text-left">
+          <div className="min-w-0 flex-1 space-y-3 text-center sm:text-left">
             <div className="space-y-1.5">
               <div className="text-h2 font-bold condensed tracking-wide">{isPass ? 'ORD-2026-0042' : 'ORD-2026-9041'}</div>
               {isPass ? (
-                <span className="chip chip-ok">Standard, BOX-M exists</span>
+                <span className="chip chip-ok !h-auto !whitespace-normal py-0.5 text-left">Standard, BOX-M exists</span>
               ) : (
-                <span className="chip chip-bad">Empty space &gt; 50%, no suitable carton</span>
+                <span className="chip chip-bad !h-auto !whitespace-normal py-0.5 text-left">Empty space &gt; 50%, no suitable carton</span>
               )}
             </div>
             <div className="text-caption text-ink-2 leading-relaxed">
-              <p className="flex items-center justify-center sm:justify-start gap-1.5 font-semibold text-ink">
-                <ScanLine className="w-4 h-4 text-cobalt-500" />
+              <p className="flex items-start justify-center sm:justify-start gap-1.5 font-semibold text-ink">
+                <ScanLine className="w-4 h-4 text-cobalt-500 shrink-0 mt-px" />
                 Point your phone camera at the QR code
               </p>
               <p className="mt-1 text-ink-3">
@@ -156,7 +156,7 @@ export const MobileTerminalModal: React.FC<MobileTerminalModalProps> = ({
               </p>
             </div>
             {activeUrl && (
-              <p className="text-micro text-ink-4 break-all" title={activeUrl}>
+              <p className="text-micro text-ink-4 [overflow-wrap:anywhere]" title={activeUrl}>
                 {activeUrl}
               </p>
             )}
