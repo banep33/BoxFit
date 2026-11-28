@@ -346,6 +346,30 @@ export const SEED_CARRIERS: CarrierTariff[] = [
 
 export const SEED_PRESETS: DemoPreset[] = [
   {
+    id: 'preset-electronics',
+    name: 'Standard Consumer Goods',
+    description: 'Portable BT Speaker + Linen Bed Sheets + USB-C Hubs. Neatly packs with 36% void space.',
+    badge: 'PPWR Compliant',
+    carrierId: 'eu-express',
+    items: [
+      { productId: 'prod-bt-speaker', quantity: 1 },
+      { productId: 'prod-linen-sheets', quantity: 1 },
+      { productId: 'prod-usbc-hub', quantity: 2 }
+    ]
+  },
+  {
+    id: 'preset-bulky',
+    name: 'Bulky Tech & Fragile Ceramic',
+    description: 'Long mechanical keyboard + smart scale + fragile ceramic mug. Exceeds 50% empty space.',
+    badge: 'PPWR Violation',
+    carrierId: 'eu-express',
+    items: [
+      { productId: 'prod-keyboard-box', quantity: 1 },
+      { productId: 'prod-smart-scale', quantity: 1 },
+      { productId: 'prod-ceramic-mug', quantity: 1 }
+    ]
+  },
+  {
     id: 'preset-wellness',
     name: 'Wellness & Fragile Mix',
     description: 'Heavy upright whey protein + shampoo + fragile glass serum + vitamins + ceramic mug.',

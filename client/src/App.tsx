@@ -29,6 +29,14 @@ export function App() {
     if (window.innerWidth < 768 || window.location.search.includes('mobile')) {
       setIsHandheldMode(true);
     }
+    // Auto-redirect to HTTPS on LAN so live camera is allowed by mobile browsers
+    if (
+      window.location.protocol === 'http:' &&
+      window.location.hostname !== 'localhost' &&
+      window.location.hostname !== '127.0.0.1'
+    ) {
+      window.location.href = window.location.href.replace('http:', 'https:');
+    }
   }, []);
 
   // Pre-load a sample order for handheld mode based on URL params or presets

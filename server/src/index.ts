@@ -56,7 +56,7 @@ app.get('/api/network-info', (req: Request, res: Response) => {
   }
 
   const localIp = selectedIp || 'localhost';
-  res.json({ localIp, clientPort: 5173, fullUrl: `http://${localIp}:5173` });
+  res.json({ localIp, clientPort: 5173, fullUrl: `https://${localIp}:5173` });
 });
 
 // Mount modular routes

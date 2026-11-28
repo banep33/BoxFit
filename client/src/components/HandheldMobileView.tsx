@@ -49,10 +49,22 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
   const [presets, setPresets] = useState<DemoPreset[]>([]);
   const [selectedCarrierId, setSelectedCarrierId] = useState<string>('eu-express');
 
-  // Camera State
-  const [isCameraActive, setIsCameraActive] = useState<boolean>(false);
+  // Camera State - Default to true so live camera turns on immediately!
+  const [isCameraActive, setIsCameraActive] = useState<boolean>(true);
   const [cameraError, setCameraError] = useState<string | null>(null);
+  const [isScanningPhoto, setIsScanningPhoto] = useState<boolean>(false);
   const scannerRef = useRef<Html5Qrcode | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const presetsRef = useRef<DemoPreset[]>([]);
+  const catalogProductsRef = useRef<Product[]>([]);
+
+  useEffect(() => {
+    presetsRef.current = presets;
+  }, [presets]);
+
+  useEffect(() => {
+    catalogProductsRef.current = catalogProducts;
+  }, [catalogProducts]);
 
   // Scanned Order State
   const [currentOrderId, setCurrentOrderId] = useState<string>(initialOrderId);
@@ -76,6 +88,8 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
         const [cat, pres] = await Promise.all([fetchCatalog(), fetchPresets()]);
         setCatalogProducts(cat.products);
         setPresets(pres);
+        catalogProductsRef.current = cat.products;
+        presetsRef.current = pres;
         if (cat.carriers[0]) setSelectedCarrierId(cat.carriers[0].id);
 
         // Check if opened with pre-filled order in URL
@@ -102,34 +116,49 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
   // Camera scanner lifecycle
   useEffect(() => {
     let qrScanner: Html5Qrcode | null = null;
+    let isCancelled = false;
 
     if (isCameraActive && stage === 'scan') {
-      qrScanner = new Html5Qrcode('mobile-camera-reader');
-      scannerRef.current = qrScanner;
+      const timer = setTimeout(() => {
+        if (isCancelled) return;
+        const domEl = document.getElementById('mobile-camera-reader');
+        if (!domEl) return;
 
-      qrScanner
-        .start(
-          { facingMode: 'environment' },
-          {
-            fps: 10,
-            qrbox: { width: 220, height: 220 }
-          },
-          (decodedText) => {
-            handleCodeScanned(decodedText);
-          },
-          () => {} // Frame error ignore
-        )
-        .catch((err) => {
-          setCameraError('Kamera nije dostupna ili dozvoljena u browseru. Koristite demo dugmad ispod.');
+        try {
+          qrScanner = new Html5Qrcode('mobile-camera-reader');
+          scannerRef.current = qrScanner;
+
+          qrScanner
+            .start(
+              { facingMode: 'environment' },
+              {
+                fps: 15,
+                qrbox: { width: 240, height: 240 },
+                aspectRatio: 1.0
+              },
+              (decodedText) => {
+                handleCodeScanned(decodedText);
+              },
+              () => {} // Frame error ignore
+            )
+            .catch((err) => {
+              console.warn('Camera start error:', err);
+              setCameraError('Omogućite dozvolu za kameru u browseru, ili koristite brzu simulaciju.');
+              setIsCameraActive(false);
+            });
+        } catch (e) {
           setIsCameraActive(false);
-        });
-    }
+        }
+      }, 150);
 
-    return () => {
-      if (qrScanner && qrScanner.isScanning) {
-        qrScanner.stop().then(() => qrScanner?.clear()).catch(() => {});
-      }
-    };
+      return () => {
+        isCancelled = true;
+        clearTimeout(timer);
+        if (qrScanner && qrScanner.isScanning) {
+          qrScanner.stop().then(() => qrScanner?.clear()).catch(() => {});
+        }
+      };
+    }
   }, [isCameraActive, stage]);
 
   const stopActiveCamera = async () => {
@@ -143,6 +172,58 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
     setIsCameraActive(false);
   };
 
+  const startLiveCamera = async () => {
+    setCameraError(null);
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      setCameraError('iOS Safari ne dozvoljava video strim preko nezaštićene HTTP IP adrese. Koristite dugme "Slikaj QR Kod Kamerom" (otvara native iOS kameru) ili brzu simulaciju ispod.');
+      return;
+    }
+
+    try {
+      // Test and request camera permission prompt directly from browser
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      stream.getTracks().forEach(t => t.stop());
+      setIsCameraActive(true);
+    } catch (err: any) {
+      setCameraError('Pristup kameri je odbijen. Dozvolite kameru u podešavanjima Safarija ili koristite "Slikaj QR Kod Kamerom".');
+      setIsCameraActive(false);
+    }
+  };
+
+  const handleFileScan = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsScanningPhoto(true);
+    setCameraError(null);
+
+    try {
+      const html5QrCode = new Html5Qrcode('qr-photo-reader');
+      const decodedText = await html5QrCode.scanFile(file, false);
+      await html5QrCode.clear();
+      await handleCodeScanned(decodedText);
+    } catch (err: any) {
+      setCameraError('QR kod nije prepoznat na fotografiji. Uperite kameru direktno u QR kod ili iskoristite brzu simulaciju ispod.');
+    } finally {
+      setIsScanningPhoto(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
+  const handleSimulatedScan = (orderId: string, presetId: string) => {
+    playScannerBeep();
+    if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
+    setScanFlash(true);
+    setTimeout(() => setScanFlash(false), 300);
+
+    const availablePresets = presetsRef.current.length > 0 ? presetsRef.current : presets;
+    const matched = availablePresets.find(p => p.id === presetId);
+    const items = matched ? matched.items : (availablePresets[0]?.items || []);
+    setCurrentOrderId(orderId);
+    setScannedItems(items);
+    setStage('manifest');
+  };
+
   const handleCodeScanned = async (codeText: string) => {
     await stopActiveCamera();
     playScannerBeep();
@@ -150,28 +231,59 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
     setScanFlash(true);
     setTimeout(() => setScanFlash(false), 300);
 
+    // Guaranteed fresh data from refs, never stale closure!
+    let currentPresets = presetsRef.current;
+    let currentProducts = catalogProductsRef.current;
+
+    if (currentPresets.length === 0 || currentProducts.length === 0) {
+      try {
+        const [cat, pres] = await Promise.all([fetchCatalog(), fetchPresets()]);
+        currentPresets = pres;
+        currentProducts = cat.products;
+        setPresets(pres);
+        setCatalogProducts(cat.products);
+        presetsRef.current = pres;
+        catalogProductsRef.current = cat.products;
+      } catch (e) {}
+    }
+
     let detectedOrderId = `ORD-2026-${Math.floor(1000 + Math.random() * 9000)}`;
     let matchedPreset: DemoPreset | undefined;
 
-    // Check if code contains URL parameters
+    // 1. Check if scanned text contains URL parameters
     if (codeText.includes('orderId=') || codeText.includes('preset=')) {
       try {
         const url = new URL(codeText.startsWith('http') ? codeText : `http://localhost/${codeText}`);
         const oId = url.searchParams.get('orderId');
         const pId = url.searchParams.get('preset');
         if (oId) detectedOrderId = oId;
-        if (pId) matchedPreset = presets.find(p => p.id === pId);
+        if (pId) {
+          matchedPreset = currentPresets.find(p => p.id === pId);
+        }
       } catch (e) {}
-    } else {
-      // Direct string match
-      matchedPreset = presets.find(p => p.id === codeText || p.name.toLowerCase().includes(codeText.toLowerCase()));
-      if (codeText.startsWith('ORD-')) detectedOrderId = codeText;
     }
 
-    const itemsToPack = matchedPreset ? matchedPreset.items : (presets[0]?.items || [
-      { productId: catalogProducts[0]?.id || 'p-1', quantity: 1 },
-      { productId: catalogProducts[1]?.id || 'p-2', quantity: 2 }
-    ]);
+    // 2. Intelligent mapping for demo barcodes / slips
+    if (!matchedPreset) {
+      if (codeText.includes('9041') || codeText.toLowerCase().includes('tech') || codeText.toLowerCase().includes('bulky')) {
+        detectedOrderId = 'ORD-2026-9041';
+        matchedPreset = currentPresets.find(p => p.id === 'preset-tech') || currentPresets[1];
+      } else if (codeText.includes('0042') || codeText.toLowerCase().includes('ppwr') || codeText.toLowerCase().includes('electro')) {
+        detectedOrderId = 'ORD-2026-0042';
+        matchedPreset = currentPresets.find(p => p.id === 'preset-ppwr') || currentPresets[0];
+      } else {
+        matchedPreset = currentPresets.find(
+          p => p.id === codeText || p.name.toLowerCase().includes(codeText.toLowerCase())
+        );
+        if (codeText.startsWith('ORD-')) detectedOrderId = codeText;
+      }
+    }
+
+    // 3. Fallback: ALWAYS valid database products, never dummy IDs!
+    const itemsToPack = matchedPreset?.items || currentPresets[0]?.items || [
+      { productId: currentProducts[0]?.id || 'prod-headphones', quantity: 1 },
+      { productId: currentProducts[1]?.id || 'prod-bt-speaker', quantity: 1 }
+    ];
 
     setCurrentOrderId(detectedOrderId);
     setScannedItems(itemsToPack);
@@ -266,94 +378,161 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
       </div>
 
       {/* ─────────────────────────────────────────────────────────────
-          STAGE 1: SCANNER MODE (Camera Viewfinder + Demo Barcodes)
+          STAGE 1: SCANNER MODE (Camera Viewfinder + Guaranteed Simulator)
           ───────────────────────────────────────────────────────────── */}
       {stage === 'scan' && (
-        <div className="flex-1 p-4 flex flex-col justify-between space-y-4 animate-in fade-in">
+        <div className="flex-1 p-3.5 flex flex-col justify-between space-y-3 animate-in fade-in overflow-y-auto">
+          {/* Hidden HTML5 Native Camera Input for 100% Reliable Scanning on any Phone */}
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            className="hidden"
+            onChange={handleFileScan}
+          />
+          <div id="qr-photo-reader" className="hidden" />
+
           <div className="space-y-3">
             {/* Camera Viewfinder Box */}
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 text-center space-y-3 overflow-hidden relative">
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 text-center space-y-3 overflow-hidden relative shadow-lg">
               {isCameraActive ? (
                 <div className="space-y-3">
                   <div
                     id="mobile-camera-reader"
-                    className="w-full h-60 rounded-xl overflow-hidden bg-black border border-indigo-500/50 shadow-inner"
+                    className="w-full h-56 rounded-xl overflow-hidden bg-black border border-indigo-500/50 shadow-inner"
                   />
                   <button
                     onClick={stopActiveCamera}
                     className="py-2 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-xs transition-colors flex items-center justify-center gap-1.5 mx-auto cursor-pointer"
                   >
                     <CameraOff className="w-3.5 h-3.5 text-rose-400" />
-                    <span>Isključi Kameru</span>
+                    <span>Isključi Video Strim</span>
                   </button>
                 </div>
               ) : (
-                <div className="py-6 space-y-3">
-                  <div className="w-14 h-14 rounded-2xl bg-indigo-600/20 border border-indigo-500/40 text-indigo-400 flex items-center justify-center mx-auto shadow-lg animate-pulse">
-                    <Camera className="w-7 h-7" />
+                <div className="py-4 space-y-3">
+                  <div className="w-12 h-12 rounded-2xl bg-indigo-600/20 border border-indigo-500/40 text-indigo-400 flex items-center justify-center mx-auto shadow-md">
+                    <Camera className="w-6 h-6 animate-pulse" />
                   </div>
                   <div>
-                    <h3 className="font-bold text-white text-sm">
-                      Skenirajte QR Kod ili Barkod
+                    <h3 className="font-extrabold text-white text-sm">
+                      Skeniranje Otpremnice
                     </h3>
-                    <p className="text-[11px] text-slate-400 max-w-xs mx-auto pt-1 leading-relaxed">
-                      Uperite kameru u otpremnicu sa ekrana računara ili paketa za automatsko učitavanje artikala.
+                    <p className="text-[11px] text-slate-400 max-w-xs mx-auto pt-0.5 leading-relaxed">
+                      Slikajte QR kod kamerom telefona ili pokrenite direktnu simulaciju.
                     </p>
                   </div>
 
                   {cameraError && (
-                    <div className="p-2 rounded-lg bg-rose-950/60 border border-rose-800/80 text-[11px] text-rose-300">
+                    <div className="p-2.5 rounded-xl bg-rose-950/80 border border-rose-800/80 text-[11px] text-rose-200 text-left leading-relaxed animate-in fade-in">
                       {cameraError}
                     </div>
                   )}
 
-                  <button
-                    onClick={() => {
-                      setCameraError(null);
-                      setIsCameraActive(true);
-                    }}
-                    className="py-3 px-5 rounded-xl bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-indigo-400 text-white font-extrabold text-xs shadow-lg transition-all flex items-center justify-center gap-2 mx-auto cursor-pointer active:scale-95"
-                  >
-                    <Camera className="w-4 h-4" />
-                    <span>Pokreni Kameru za Skeniranje</span>
-                  </button>
+                  {/* Dual Camera Trigger Buttons */}
+                  <div className="flex flex-col gap-2 pt-1 max-w-xs mx-auto">
+                    {/* Primary Button: Native Camera Snapshot (Works 100% on iOS over HTTP without any cert warning!) */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCameraError(null);
+                        fileInputRef.current?.click();
+                      }}
+                      disabled={isScanningPhoto}
+                      className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-indigo-600 hover:from-emerald-400 hover:to-indigo-500 text-white font-black text-xs shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95"
+                    >
+                      <Camera className="w-4 h-4 text-emerald-200" />
+                      <span>{isScanningPhoto ? 'Skeniram fotografiju...' : '📷 Slikaj QR Kod Kamerom'}</span>
+                    </button>
+
+                    {/* Secondary Button: Live Video Stream */}
+                    <button
+                      type="button"
+                      onClick={startLiveCamera}
+                      className="w-full py-2 px-3 rounded-lg bg-slate-800 hover:bg-slate-750 text-slate-300 font-semibold text-[11px] border border-slate-700 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <span>🎥 Pokreni Uživo Video Strim</span>
+                    </button>
+                  </div>
                 </div>
               )}
             </div>
 
-            {/* Professional WMS Manual Fallback (Collapsible for Clean Presentation) */}
-            <div className="space-y-2 pt-1 border-t border-slate-900">
+            {/* Instant Scanner Simulator (ALWAYS VISIBLE & GUARANTEED FOR PRESENTATION) */}
+            <div className="space-y-2 p-3 rounded-2xl bg-slate-900/80 border border-slate-800">
+              <div className="flex items-center justify-between text-xs font-bold text-slate-400 px-0.5">
+                <span className="uppercase tracking-wider text-[10px] text-indigo-400 flex items-center gap-1">
+                  <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
+                  Simulacija Skeniranja (Za Demo):
+                </span>
+                <span className="text-[10px] text-emerald-400 font-mono font-bold">1-Klik</span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleSimulatedScan('ORD-2026-0042', 'preset-electronics')}
+                  className="p-2.5 rounded-xl bg-slate-950 hover:bg-slate-850 active:scale-95 border border-emerald-500/40 text-left transition-all group cursor-pointer flex flex-col justify-between"
+                >
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="font-mono text-[11px] font-black text-emerald-400">#ORD-0042</span>
+                    <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300">
+                      PASS
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-white font-bold truncate">Standardni Robni Paket</div>
+                  <div className="text-[9px] text-slate-400">36% void (PPWR Zadovoljava)</div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleSimulatedScan('ORD-2026-9041', 'preset-bulky')}
+                  className="p-2.5 rounded-xl bg-slate-950 hover:bg-slate-850 active:scale-95 border border-rose-500/40 text-left transition-all group cursor-pointer flex flex-col justify-between"
+                >
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="font-mono text-[11px] font-black text-rose-400">#ORD-9041</span>
+                    <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-rose-500/20 text-rose-300">
+                      FAIL
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-white font-bold truncate">Glomazna Roba</div>
+                  <div className="text-[9px] text-slate-400">80% void (Prekoračenje &gt; 50%)</div>
+                </button>
+              </div>
+            </div>
+
+            {/* Additional WMS Manual Fallback (Collapsible) */}
+            <div className="space-y-1.5">
               <button
                 type="button"
                 onClick={() => setShowManualFallback(prev => !prev)}
-                className="w-full py-1.5 px-2 rounded-lg bg-slate-900/60 hover:bg-slate-800 text-slate-400 hover:text-slate-200 text-[11px] font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer border border-slate-800/60"
+                className="w-full py-1.5 px-2 rounded-lg text-slate-400 hover:text-slate-200 text-[10px] font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer"
               >
-                <Keyboard className="w-3.5 h-3.5 text-indigo-400" />
-                <span>{showManualFallback ? 'Sakrij ručni unos' : 'Ručni unos barkoda (Fallback za oštećen kod)'}</span>
+                <Keyboard className="w-3 h-3 text-slate-500" />
+                <span>{showManualFallback ? 'Sakrij ostale artikle' : 'Prikaži ostale magacinske artikle (Ručni unos)'}</span>
               </button>
 
               {showManualFallback && (
-                <div className="space-y-1.5 animate-in fade-in slide-in-from-top-1 duration-150">
+                <div className="space-y-1 animate-in fade-in duration-150">
                   {presets.map(pres => (
                     <button
                       key={pres.id}
                       onClick={() => handleSelectDemoPreset(pres)}
-                      className="w-full p-2.5 rounded-xl bg-slate-900 hover:bg-slate-850 active:bg-slate-800 border border-slate-800 hover:border-slate-700 text-left transition-all flex items-center justify-between group cursor-pointer"
+                      className="w-full p-2 rounded-xl bg-slate-900 hover:bg-slate-850 active:bg-slate-800 border border-slate-800 text-left transition-all flex items-center justify-between group cursor-pointer"
                     >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="w-7 h-7 rounded-lg bg-slate-800 group-hover:bg-indigo-600/30 text-indigo-400 flex items-center justify-center shrink-0">
-                          <Barcode className="w-4 h-4" />
-                        </div>
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Barcode className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                         <div className="min-w-0">
-                          <div className="text-xs font-bold text-white truncate">
+                          <div className="text-[11px] font-bold text-white truncate">
                             {pres.name}
                           </div>
-                          <div className="text-[10px] text-slate-400 font-mono">
+                          <div className="text-[9px] text-slate-400 font-mono">
                             {pres.items.length} stavki • {pres.badge}
                           </div>
                         </div>
                       </div>
-                      <ArrowRight className="w-4 h-4 text-slate-500 group-hover:text-indigo-400 group-hover:translate-x-0.5 transition-all shrink-0" />
+                      <ArrowRight className="w-3.5 h-3.5 text-slate-500 group-hover:text-indigo-400 shrink-0" />
                     </button>
                   ))}
                 </div>
