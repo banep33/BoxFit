@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { BoxViewer3D } from './BoxViewer3D.js';
+import { BoxViewer3D } from './LazyBoxViewer3D.js';
 import { BoxType, CarrierTariff, DemoPreset, OrderItemInput, PackResponse, PlacedItem, Product } from '@boxfit/shared';
 import { fetchCatalog, fetchPresets, packOrderApi, logIdealBox } from '../api/client.js';
 import { playScannerBeep } from '../utils/beep.js';
@@ -43,21 +43,21 @@ interface HandheldMobileViewProps {
 type MobileStage = 'scan' | 'manifest' | 'pack';
 
 const BOX_SHELVES: Record<string, string> = {
-  'BOX-XXS': 'Polica A-0',
-  'BOX-XS': 'Polica A-1',
-  'BOX-S': 'Polica A-2',
-  'BOX-S-CUBE': 'Polica A-3',
-  'BOX-FLAT-S': 'Polica B-0',
-  'BOX-M': 'Polica B-1',
-  'BOX-M-WIDE': 'Polica B-2',
-  'BOX-FLAT': 'Polica B-3',
-  'BOX-L': 'Polica C-1',
-  'BOX-XL': 'Polica C-2',
-  'BOX-XXL': 'Polica C-3'
+  'BOX-XXS': 'Shelf A-0',
+  'BOX-XS': 'Shelf A-1',
+  'BOX-S': 'Shelf A-2',
+  'BOX-S-CUBE': 'Shelf A-3',
+  'BOX-FLAT-S': 'Shelf B-0',
+  'BOX-M': 'Shelf B-1',
+  'BOX-M-WIDE': 'Shelf B-2',
+  'BOX-FLAT': 'Shelf B-3',
+  'BOX-L': 'Shelf C-1',
+  'BOX-XL': 'Shelf C-2',
+  'BOX-XXL': 'Shelf C-3'
 };
 
 function getBoxShelf(boxCode: string): string {
-  return BOX_SHELVES[boxCode] || 'Polica A-2';
+  return BOX_SHELVES[boxCode] || 'Shelf A-2';
 }
 
 export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
@@ -172,7 +172,7 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
             )
             .catch((err) => {
               console.warn('Camera start error:', err);
-              setCameraError('Omogućite dozvolu za kameru u browseru, ili koristite brzu simulaciju.');
+              setCameraError('Allow camera access in your browser, or use the quick simulation.');
               setIsCameraActive(false);
             });
         } catch (e) {
@@ -204,7 +204,7 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
   const startLiveCamera = async () => {
     setCameraError(null);
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      setCameraError('iOS Safari ne dozvoljava video strim preko nezaštićene HTTP IP adrese. Koristite dugme "Slikaj QR Kod Kamerom" (otvara native iOS kameru) ili brzu simulaciju ispod.');
+      setCameraError('iOS Safari blocks live video over an unsecured HTTP address. Use the "Photograph QR code" button (opens the native iOS camera) or the quick simulation below.');
       return;
     }
 
@@ -214,7 +214,7 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
       stream.getTracks().forEach(t => t.stop());
       setIsCameraActive(true);
     } catch (err: any) {
-      setCameraError('Pristup kameri je odbijen. Dozvolite kameru u podešavanjima Safarija ili koristite "Slikaj QR Kod Kamerom".');
+      setCameraError('Camera access was denied. Allow the camera in Safari settings or use "Photograph QR code".');
       setIsCameraActive(false);
     }
   };
@@ -232,7 +232,7 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
       await html5QrCode.clear();
       await handleCodeScanned(decodedText);
     } catch (err: any) {
-      setCameraError('QR kod nije prepoznat na fotografiji. Uperite kameru direktno u QR kod ili iskoristite brzu simulaciju ispod.');
+      setCameraError('The QR code was not recognized in the photo. Point the camera directly at the QR code or use the quick simulation below.');
     } finally {
       setIsScanningPhoto(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -347,7 +347,7 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
       setProcurementLogMsg(null);
       setStage('pack');
     } catch (err: any) {
-      alert('Greška pri pakovanju: ' + (err.message || 'Nepoznata greška'));
+      alert('Packing error: ' + (err.message || 'Unknown error'));
     } finally {
       setIsPacking(false);
     }
@@ -383,7 +383,7 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
       })
         .then(() => {
           setIsProcurementLogged(true);
-          setProcurementLogMsg(`Zahtev za kutiju (${idealLengthCm}×${idealWidthCm}×${idealHeightCm} cm) zabeležen u bazi nabavke.`);
+          setProcurementLogMsg(`Carton request (${idealLengthCm}×${idealWidthCm}×${idealHeightCm} cm) logged in the procurement database.`);
         })
         .catch(err => {
           console.warn('Procurement log error:', err);
@@ -404,9 +404,9 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
   const totalManifestUnits = scannedItems.reduce((sum, cur) => sum + cur.quantity, 0);
 
   const STAGES: { id: MobileStage; label: string }[] = [
-    { id: 'scan', label: 'Skeniranje' },
-    { id: 'manifest', label: 'Provera' },
-    { id: 'pack', label: '3D slaganje' }
+    { id: 'scan', label: 'Scan' },
+    { id: 'manifest', label: 'Review' },
+    { id: 'pack', label: '3D layout' }
   ];
   const stageIndex = STAGES.findIndex(s => s.id === stage);
 
@@ -417,17 +417,17 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
       }`}
     >
       {/* Header */}
-      <header className="shrink-0 bg-bay-2 border-b border-bay-line px-3 pt-3 pb-2.5 space-y-2.5">
+      <header className="shrink-0 bg-bay-2 border-b border-bay-line px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2.5 space-y-2.5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
             <BrandMark className="w-8 h-8" tone="dark" />
             <div className="min-w-0">
-              <div className="text-micro text-bay-text">Magacinski skener</div>
+              <div className="text-micro text-bay-text">Warehouse scanner</div>
               <div className="text-body font-bold condensed tracking-wide truncate">{currentOrderId}</div>
             </div>
           </div>
           {onExitMobileMode && (
-            <button onClick={onExitMobileMode} className="bay-btn h-9 shrink-0">
+            <button onClick={onExitMobileMode} data-testid="handheld-exit" className="bay-btn h-9 shrink-0">
               <Monitor className="w-4 h-4" />
               Desktop
             </button>
@@ -435,7 +435,7 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
         </div>
 
         {/* Stage progress */}
-        <ol className="grid grid-cols-3 gap-1.5" aria-label="Koraci">
+        <ol className="grid grid-cols-3 gap-1.5" aria-label="Steps">
           {STAGES.map((s, i) => {
             const done = i < stageIndex;
             const current = i === stageIndex;
@@ -482,7 +482,7 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
                 </div>
                 <button onClick={stopActiveCamera} className="bay-btn w-full h-11">
                   <CameraOff className="w-4 h-4 text-[#FDA4AF]" />
-                  Isključi kameru
+                  Turn camera off
                 </button>
               </div>
             ) : (
@@ -495,9 +495,9 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
                   <span className="absolute inset-x-3 h-0.5 bg-cobalt-400/80 animate-scan-line" />
                   <QrCode className="absolute inset-0 m-auto w-9 h-9 text-bay-text" />
                 </div>
-                <h2 className="text-h2 font-semibold">Skenirajte QR kod ili barkod</h2>
+                <h2 className="text-h2 font-semibold">Scan a QR code or barcode</h2>
                 <p className="text-caption text-bay-text mt-1.5 max-w-[30ch] mx-auto leading-relaxed">
-                  Uperite kameru u otpremnicu na ekranu računara ili na paketu. Artikli se učitavaju automatski.
+                  Point the camera at the packing slip on a screen or on the parcel. Items load automatically.
                 </p>
 
                 {cameraError && (
@@ -517,11 +517,11 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
                   className="btn btn-primary btn-lg w-full mt-5 h-12"
                 >
                   <Camera className="w-5 h-5" />
-                  {isScanningPhoto ? 'Skeniram fotografiju…' : 'Slikaj QR kod kamerom'}
+                  {isScanningPhoto ? 'Scanning photo…' : 'Photograph QR code'}
                 </button>
                 <button type="button" onClick={startLiveCamera} className="bay-btn w-full h-11 mt-2">
                   <RefreshCw className="w-4 h-4" />
-                  Pokreni kameru uživo
+                  Start live camera
                 </button>
               </div>
             )}
@@ -532,32 +532,34 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
             <div className="flex items-center justify-between px-0.5">
               <span className="text-micro font-semibold uppercase tracking-wider text-cobalt-300 flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5" />
-                Simulacija skeniranja
+                Scan simulation
               </span>
-              <span className="text-micro text-bay-text">1 klik</span>
+              <span className="text-micro text-bay-text">1 click</span>
             </div>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => handleSimulatedScan('ORD-2026-0042', 'preset-electronics')}
+                data-testid="handheld-scenario-0042"
                 className="min-h-[64px] p-3 rounded-ctl bg-bay-3 border border-bay-line hover:border-[#34456A] active:scale-[0.98] text-left transition-all cursor-pointer"
               >
                 <span className="flex items-center justify-between mb-1">
                   <span className="font-mono text-caption font-semibold text-[#6EE7B7]">#ORD-0042</span>
                   <span className="text-micro font-semibold px-1.5 rounded text-[#6EE7B7]">PASS</span>
                 </span>
-                <span className="block text-small font-semibold truncate">Standardni paket</span>
+                <span className="block text-small font-semibold truncate">Standard parcel</span>
               </button>
               <button
                 type="button"
                 onClick={() => handleSimulatedScan('ORD-2026-9041', 'preset-bulky')}
+                data-testid="handheld-scenario-9041"
                 className="min-h-[64px] p-3 rounded-ctl bg-bay-3 border border-bay-line hover:border-[#34456A] active:scale-[0.98] text-left transition-all cursor-pointer"
               >
                 <span className="flex items-center justify-between mb-1">
                   <span className="font-mono text-caption font-semibold text-[#FDA4AF]">#ORD-9041</span>
                   <span className="text-micro font-semibold px-1.5 rounded text-[#FDA4AF]">FAIL</span>
                 </span>
-                <span className="block text-small font-semibold truncate">Glomazna roba</span>
+                <span className="block text-small font-semibold truncate">Bulky goods</span>
               </button>
             </div>
           </div>
@@ -571,7 +573,7 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
               className="w-full h-11 px-3 rounded-ctl text-caption font-semibold text-bay-text hover:text-white flex items-center justify-center gap-2 border border-dashed border-bay-line hover:border-[#34456A] transition-colors cursor-pointer"
             >
               <Keyboard className="w-4 h-4" />
-              {showManualFallback ? 'Sakrij ručni unos' : 'Ručni unos (oštećen barkod)'}
+              {showManualFallback ? 'Hide manual entry' : 'Manual entry (damaged barcode)'}
             </button>
 
             {showManualFallback && (
@@ -588,7 +590,7 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
                     <span className="min-w-0 flex-1">
                       <span className="block text-small font-semibold truncate">{pres.name}</span>
                       <span className="block text-micro text-bay-text">
-                        {pres.items.length} stavki · {pres.badge}
+                        {pres.items.length} items · {pres.badge}
                       </span>
                     </span>
                     <ChevronRight className="w-4 h-4 text-bay-text group-hover:text-white group-hover:translate-x-0.5 transition-all shrink-0" />
@@ -598,7 +600,7 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
             )}
           </div>
 
-          <p className="mt-auto text-center text-micro text-bay-text/60 pb-safe">BoxFit 3D mobilni terminal, radi sa magacinskim skenerima</p>
+          <p className="mt-auto text-center text-micro text-bay-text/60 pb-safe">BoxFit 3D mobile terminal, works with warehouse scanners</p>
         </div>
       )}
 
@@ -611,19 +613,19 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
                 <CheckCircle2 className="w-5 h-5" />
               </span>
               <div className="min-w-0 flex-1">
-                <div className="text-small font-semibold truncate">Otpremnica {currentOrderId}</div>
+                <div className="text-small font-semibold truncate">Packing slip {currentOrderId}</div>
                 <div className="text-caption text-[#6EE7B7] tabular-nums">
-                  {totalManifestUnits} kom · {totalManifestWeight.toFixed(2)} kg
+                  {totalManifestUnits} pcs · {totalManifestWeight.toFixed(2)} kg
                 </div>
               </div>
               <button onClick={() => setStage('scan')} className="bay-btn h-9 shrink-0">
-                Poništi
+                Cancel
               </button>
             </div>
 
             <div>
               <div className="flex items-center justify-between px-0.5 mb-2">
-                <h2 className="text-small font-semibold">Artikli za pakovanje</h2>
+                <h2 className="text-small font-semibold">Items to pack</h2>
                 <span className="text-micro text-bay-text tabular-nums">{scannedItems.length} SKU</span>
               </div>
               <ul className="rounded-panel border border-bay-line bg-bay-2 divide-y divide-bay-line overflow-hidden">
@@ -651,18 +653,18 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
             <div className="p-3 rounded-ctl border border-bay-line text-caption text-bay-text flex gap-2.5">
               <ShieldCheck className="w-4 h-4 text-cobalt-300 shrink-0 mt-px" />
               <p>
-                <span className="text-white font-semibold">EU PPWR provera ambalaže.</span> Algoritam bira najmanju kutiju koja štiti artikle i drži prazan prostor na najviše 50%.
+                <span className="text-white font-semibold">EU PPWR packaging check.</span> The algorithm picks the smallest carton that protects the items and keeps empty space at 50% or less.
               </p>
             </div>
           </div>
 
           <div className="shrink-0 p-4 pt-3 border-t border-bay-line bg-bay-2 space-y-1 pb-safe">
-            <button onClick={handleConfirmAndPack} disabled={isPacking} className="btn btn-primary btn-lg w-full h-12">
+            <button onClick={handleConfirmAndPack} disabled={isPacking} data-testid="handheld-confirm-manifest" className="btn btn-primary btn-lg w-full h-12">
               <Sparkles className={`w-5 h-5 ${isPacking ? 'animate-pulse' : ''}`} />
-              {isPacking ? '3D algoritam računa…' : 'Potvrdi i izaberi kutiju'}
+              {isPacking ? 'Calculating 3D layout…' : 'Confirm and choose carton'}
             </button>
             <button onClick={() => setStage('scan')} className="w-full h-10 text-caption text-bay-text hover:text-white cursor-pointer">
-              Vrati se na skeniranje
+              Back to scanning
             </button>
           </div>
         </div>
@@ -685,15 +687,15 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
             </div>
             <div className="flex items-center justify-between gap-2">
               <PpwrBadge compliant={currentBox.ppwrCompliant} size="sm" dark />
-              <span className="text-micro text-bay-text tabular-nums">{currentBox.emptySpacePct}% prazno</span>
+              <span className="text-micro text-bay-text tabular-nums">{currentBox.emptySpacePct}% empty</span>
             </div>
             {packResult?.naiveBaseline && (
               <div className="flex items-center justify-between text-micro pt-1.5 border-t border-bay-line">
                 <span className="text-bay-text">
-                  Ručno: <span className="line-through">{packResult.naiveBaseline.box.code}</span> €{packResult.naiveBaseline.totalCostEur.toFixed(2)}
+                  Manual: <span className="line-through">{packResult.naiveBaseline.box.code}</span> €{packResult.naiveBaseline.totalCostEur.toFixed(2)}
                 </span>
                 <span className="text-[#6EE7B7] font-semibold tabular-nums">
-                  Ušteda €{packResult.savings.eurPerOrder.toFixed(2)} (−{packResult.savings.pctSaved}%)
+                  Saved €{packResult.savings.eurPerOrder.toFixed(2)} (−{packResult.savings.pctSaved}%)
                 </span>
               </div>
             )}
@@ -705,17 +707,17 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
               <div className="p-3 rounded-panel bg-bad-500/15 border border-bad-500/40 space-y-1">
                 <div className="flex items-center gap-2 text-[#FDA4AF] font-bold text-caption uppercase tracking-wide">
                   <AlertTriangle className="w-4 h-4 shrink-0" />
-                  <span>EU PPWR Prekoračenje ({emptySpacePct}% &gt; 50%)</span>
+                  <span>EU PPWR violation ({emptySpacePct}% &gt; 50%)</span>
                 </div>
                 <p className="text-micro text-bay-text leading-relaxed">
-                  Nijedna standardna kutija ne ispunjava normu. Pakuje se u najmanju dostupnu kutiju ({currentBox.box.code}, {getBoxShelf(currentBox.box.code)}) uz Član 24 izuzetak.
+                  No standard carton meets the limit. Packing into the smallest available carton ({currentBox.box.code}, {getBoxShelf(currentBox.box.code)}) under an Article 24 exception.
                 </p>
               </div>
 
               {rescueCand && (
                 <div className="p-3 rounded-panel bg-cobalt-500/15 border border-cobalt-400/40 space-y-1.5">
                   <div className="flex items-center justify-between text-micro">
-                    <span className="font-bold text-cobalt-200 uppercase">Preporučena nova dimenzija:</span>
+                    <span className="font-bold text-cobalt-200 uppercase">Recommended new size:</span>
                     <span className="text-[#6EE7B7] font-semibold">+{potentialSavingsEur.toFixed(2)}€/pkt</span>
                   </div>
                   <div className="font-mono font-bold text-body text-white">
@@ -723,7 +725,7 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
                   </div>
                   <div className="flex items-center gap-1.5 text-micro text-[#6EE7B7]">
                     <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                    <span>{procurementLogMsg || 'Evidentirano u centralnom izveštaju nabavke (Član 24).'}</span>
+                    <span>{procurementLogMsg || 'Logged in the central procurement report (Article 24).'}</span>
                   </div>
                 </div>
               )}
@@ -746,7 +748,7 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
                 className="bay-btn w-full h-9 text-caption"
               >
                 {show3dOptional ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                {show3dOptional ? 'Sakrij 3D model' : 'Prikaži 3D model (opciono)'}
+                {show3dOptional ? 'Hide 3D model' : 'Show 3D model (optional)'}
               </button>
               {show3dOptional && (
                 <div className="h-48 w-full rounded-panel overflow-hidden border border-bay-line">
@@ -762,10 +764,10 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
               <div className="p-3 rounded-panel bg-ok-500/15 border border-ok-500/40 space-y-1">
                 <div className="flex items-center gap-2 text-[#6EE7B7] font-bold text-caption uppercase tracking-wide">
                   <CheckCircle2 className="w-4 h-4 shrink-0" />
-                  <span>Brzo magacinsko pakovanje ({fillRatePct}% puno)</span>
+                  <span>Quick warehouse packing ({fillRatePct}% full)</span>
                 </div>
                 <p className="text-micro text-bay-text">
-                  Kutija ima dovoljno prostora — uzmite <strong>{currentBox.box.code}</strong> sa police <strong>{getBoxShelf(currentBox.box.code)}</strong>, 3D uputstvo nije potrebno.
+                  The carton has plenty of room. Take <strong>{currentBox.box.code}</strong> from shelf <strong>{getBoxShelf(currentBox.box.code)}</strong>, no 3D guide needed.
                 </p>
               </div>
 
@@ -787,7 +789,7 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
                 className="bay-btn w-full h-9 text-caption"
               >
                 {show3dOptional ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                {show3dOptional ? 'Sakrij 3D model' : 'Prikaži 3D model (opciono)'}
+                {show3dOptional ? 'Hide 3D model' : 'Show 3D model (optional)'}
               </button>
               {show3dOptional && (
                 <div className="h-48 w-full rounded-panel overflow-hidden border border-bay-line">
@@ -818,8 +820,8 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
               data-active={isExploded}
               aria-pressed={isExploded}
               className="bay-btn absolute top-2.5 right-2.5 z-10 w-11 h-11 px-0 backdrop-blur bg-bay-2/80"
-              title="Eksplodirani prikaz"
-              aria-label="Eksplodirani prikaz"
+              title="Exploded view"
+              aria-label="Exploded view"
             >
               <Layers className="w-5 h-5" />
             </button>
@@ -830,7 +832,7 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
             <div className="shrink-0 px-3 pt-3 pb-2 bg-bay-2 border-t border-bay-line space-y-2.5">
               <div className="flex items-center justify-between text-micro">
                 <span className="font-semibold text-cobalt-300 tabular-nums">
-                  Korak {visibleStep} od {totalSteps}
+                  Step {visibleStep} of {totalSteps}
                 </span>
                 <span className="text-bay-text tabular-nums">Visina y = {currentItem.y} cm</span>
               </div>
@@ -868,7 +870,7 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
                   disabled={visibleStep >= totalSteps}
                   className="btn btn-primary h-11"
                 >
-                  Sledeći artikal <ChevronRight className="w-4 h-4" />
+                  Next item <ChevronRight className="w-4 h-4" />
                 </button>
               </div>
             </div>
@@ -883,19 +885,20 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
                 <div className="p-2.5 rounded-ctl bg-ok-500/10 border border-ok-500/30 text-center">
                   <div className="text-small font-semibold text-[#6EE7B7] flex items-center justify-center gap-1.5">
                     <CheckCircle2 className="w-4 h-4" />
-                    Paket spakovan i zapečaćen
+                    Parcel packed and sealed
                   </div>
-                  <div className="text-micro text-bay-text mt-0.5">Transportna nalepnica je odštampana. Spreman za utovar.</div>
+                  <div className="text-micro text-bay-text mt-0.5">Shipping label printed. Ready for loading.</div>
                 </div>
                 <button
                   onClick={() => {
                     setStage('scan');
                     setIsOrderSealed(false);
                   }}
+                  data-testid="handheld-scan-next"
                   className="btn btn-ok btn-lg w-full h-12"
                 >
                   <Camera className="w-5 h-5" />
-                  Skeniraj sledeću otpremnicu
+                  Scan next packing slip
                 </button>
               </div>
             ) : (
@@ -905,10 +908,11 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
                     playScannerBeep();
                     setIsOrderSealed(true);
                   }}
+                  data-testid="handheld-confirm-packed"
                   className="btn btn-ok btn-lg w-full h-12"
                 >
                   <CheckCircle2 className="w-5 h-5" />
-                  Potvrdi: spakovano po uputstvu
+                  Confirm: packed as instructed
                 </button>
                 <button
                   onClick={() => {
@@ -917,7 +921,7 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
                   }}
                   className="w-full h-9 text-caption text-bay-text hover:text-white cursor-pointer"
                 >
-                  Prekini i skeniraj novu otpremnicu
+                  Cancel and scan a new packing slip
                 </button>
               </div>
             )}

@@ -4,6 +4,7 @@
 // kraft: reserved for cartons/boxes; ok/warn/bad: PPWR status semantics;
 // bay: the dark 3D inspection viewport and handheld terminal.
 export default {
+  // Theme is switched by data-theme on <html>; tokens live in src/styles/tokens.css.
   content: [
     "./index.html",
     "./src/**/*.{js,ts,jsx,tsx}",
@@ -11,21 +12,24 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['Archivo', 'ui-sans-serif', 'system-ui', 'Segoe UI', 'sans-serif'],
+        sans: ['Archivo Variable', 'Archivo', 'ui-sans-serif', 'system-ui', 'Segoe UI', 'sans-serif'],
       },
       colors: {
-        paper: { DEFAULT: '#EDF0F4', 2: '#E3E7ED' },
-        ink: { DEFAULT: '#0B1626', 2: '#364256', 3: '#5F6B7E', 4: '#949DAD' },
-        line: { DEFAULT: '#DCE1E8', strong: '#C4CBD6' },
+        paper: { DEFAULT: 'oklch(var(--paper) / <alpha-value>)', 2: 'oklch(var(--paper-2) / <alpha-value>)' },
+        inverse: 'oklch(var(--inverse) / <alpha-value>)',
+        surface: { DEFAULT: 'oklch(var(--surface) / <alpha-value>)', 2: 'oklch(var(--surface-2) / <alpha-value>)' },
+        ink: { DEFAULT: 'oklch(var(--ink) / <alpha-value>)', 2: 'oklch(var(--ink-2) / <alpha-value>)', 3: 'oklch(var(--ink-3) / <alpha-value>)', 4: 'oklch(var(--ink-4) / <alpha-value>)' },
+        // Borders are alpha of the ink channel, so they adapt to both themes.
+        line: { DEFAULT: 'oklch(var(--ink) / 0.11)', strong: 'oklch(var(--ink) / 0.2)' },
         cobalt: {
-          50: '#EEF2FF', 100: '#DDE5FF', 200: '#BCCBFF', 300: '#93AAFF',
-          400: '#6B88FF', 500: '#2E5BFF', 600: '#1F45E0', 700: '#1A37B3', 900: '#0E1D5C',
+          50: 'oklch(var(--cobalt-50) / <alpha-value>)', 100: 'oklch(var(--cobalt-100) / <alpha-value>)', 200: 'oklch(var(--cobalt-200) / <alpha-value>)', 300: 'oklch(var(--cobalt-300) / <alpha-value>)',
+          400: 'oklch(var(--cobalt-400) / <alpha-value>)', 500: 'oklch(var(--cobalt-500) / <alpha-value>)', 600: 'oklch(var(--cobalt-600) / <alpha-value>)', 700: 'oklch(var(--cobalt-700) / <alpha-value>)', 900: 'oklch(var(--cobalt-900) / <alpha-value>)',
         },
-        kraft: { 50: '#FAF3EA', 100: '#F2E4D0', 300: '#DDB88A', 500: '#B47E3D', 700: '#7A5222' },
-        ok: { 50: '#E6F6EF', 100: '#C9EDDD', 500: '#0F9D6B', 600: '#0B8059', 700: '#08694A' },
-        warn: { 50: '#FFF4DE', 100: '#FDE6B5', 500: '#D98A00', 700: '#8A5800' },
-        bad: { 50: '#FDECEE', 100: '#F9D0D6', 500: '#E0364F', 600: '#C42840', 700: '#9C1C30' },
-        bay: { DEFAULT: '#0A1220', 2: '#111B2D', 3: '#18243A', line: '#24324B', text: '#AEB9CC' },
+        kraft: { 50: 'oklch(var(--kraft-50) / <alpha-value>)', 100: 'oklch(var(--kraft-100) / <alpha-value>)', 300: 'oklch(var(--kraft-300) / <alpha-value>)', 500: 'oklch(var(--kraft-500) / <alpha-value>)', 700: 'oklch(var(--kraft-700) / <alpha-value>)' },
+        ok: { 50: 'oklch(var(--ok-50) / <alpha-value>)', 100: 'oklch(var(--ok-100) / <alpha-value>)', 500: 'oklch(var(--ok-500) / <alpha-value>)', 600: 'oklch(var(--ok-600) / <alpha-value>)', 700: 'oklch(var(--ok-700) / <alpha-value>)' },
+        warn: { 50: 'oklch(var(--warn-50) / <alpha-value>)', 100: 'oklch(var(--warn-100) / <alpha-value>)', 500: 'oklch(var(--warn-500) / <alpha-value>)', 700: 'oklch(var(--warn-700) / <alpha-value>)' },
+        bad: { 50: 'oklch(var(--bad-50) / <alpha-value>)', 100: 'oklch(var(--bad-100) / <alpha-value>)', 500: 'oklch(var(--bad-500) / <alpha-value>)', 600: 'oklch(var(--bad-600) / <alpha-value>)', 700: 'oklch(var(--bad-700) / <alpha-value>)' },
+        bay: { DEFAULT: 'oklch(var(--bay) / <alpha-value>)', 2: 'oklch(var(--bay-2) / <alpha-value>)', 3: 'oklch(var(--bay-3) / <alpha-value>)', line: 'oklch(var(--bay-line) / <alpha-value>)', text: 'oklch(var(--bay-text) / <alpha-value>)' },
       },
       fontSize: {
         micro: ['11px', { lineHeight: '14px' }],
@@ -42,10 +46,10 @@ export default {
         panel: '14px',
       },
       boxShadow: {
-        panel: '0 1px 0 rgba(11,22,38,0.03), 0 1px 3px rgba(11,22,38,0.06)',
-        lift: '0 2px 4px rgba(11,22,38,0.05), 0 12px 32px -8px rgba(11,22,38,0.18)',
-        modal: '0 24px 64px -12px rgba(11,22,38,0.35)',
-        focus: '0 0 0 3px rgba(46,91,255,0.28)',
+        panel: 'var(--shadow-panel)',
+        lift: 'var(--shadow-lift)',
+        modal: 'var(--shadow-modal)',
+        focus: 'var(--shadow-focus)',
       },
       keyframes: {
         'fade-in': { from: { opacity: '0' }, to: { opacity: '1' } },

@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { useLoadingPhase } from '../utils/loadingPhase.js';
 import {
   BatchAuditResponse,
   CarrierTariff,
@@ -53,6 +54,7 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
   const [auditData, setAuditData] = useState<BatchAuditResponse | null>(null);
 
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const { phase: loadingPhase, elapsedSeconds } = useLoadingPhase(isLoading);
   const [isAddingBox, setIsAddingBox] = useState<boolean>(false);
   const [boxAddedMessage, setBoxAddedMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -75,6 +77,29 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
     }
   };
 
+  const auditAbortRef = useRef<AbortController | null>(null);
+
+  // The newest audit wins: starting one cancels the previous, so a slow demo audit can never
+  // overwrite the result of a CSV the user uploaded after it.
+  const runLatestAudit = async (carrierId: string, file?: File): Promise<boolean> => {
+    auditAbortRef.current?.abort();
+    const controller = new AbortController();
+    auditAbortRef.current = controller;
+    try {
+      setIsLoading(true);
+      setError(null);
+      setAuditData(await runBatchAudit(carrierId, file, controller.signal));
+      return true;
+    } catch (err: unknown) {
+      if (!controller.signal.aborted) {
+        setError(err instanceof Error ? err.message : 'Audit execution failed');
+      }
+      return false;
+    } finally {
+      if (auditAbortRef.current === controller) setIsLoading(false);
+    }
+  };
+
   // Load initial carriers and run demo audit on mount
   useEffect(() => {
     async function init() {
@@ -88,37 +113,26 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
         setProcurementLogs(logs);
         const initialCarrier = cat.carriers[0]?.id || 'eu-express';
         setSelectedCarrierId(initialCarrier);
-
-        const audit = await runBatchAudit(initialCarrier);
-        setAuditData(audit);
-      } catch (err: any) {
-        setError(err.message || 'Failed to load fleet audit');
+        // Skip the demo audit when the user already started one while the catalog was loading.
+        if (auditAbortRef.current === null) await runLatestAudit(initialCarrier);
+      } catch (err: unknown) {
+        setError(err instanceof Error ? err.message : 'Failed to load fleet audit');
       } finally {
-        setIsLoading(false);
+        if (auditAbortRef.current === null) setIsLoading(false);
       }
     }
     init();
+    return () => auditAbortRef.current?.abort();
   }, []);
 
   const handleRunAudit = async (carrierId: string, fileOverride?: File | null, forceDemo?: boolean) => {
-    try {
-      setIsLoading(true);
-      setError(null);
-      const activeFile = forceDemo ? null : (fileOverride !== undefined ? fileOverride : uploadedFile);
-      if (forceDemo) {
-        setUploadedFile(null);
-      } else if (fileOverride) {
-        setUploadedFile(fileOverride);
-      }
-
-      const res = await runBatchAudit(carrierId, activeFile || undefined);
-      setAuditData(res);
-      setBoxAddedMessage(null);
-    } catch (err: any) {
-      setError(err.message || 'Audit execution failed');
-    } finally {
-      setIsLoading(false);
+    const activeFile = forceDemo ? null : fileOverride !== undefined ? fileOverride : uploadedFile;
+    if (forceDemo) {
+      setUploadedFile(null);
+    } else if (fileOverride) {
+      setUploadedFile(fileOverride);
     }
+    if (await runLatestAudit(carrierId, activeFile || undefined)) setBoxAddedMessage(null);
   };
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -140,7 +154,7 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
 
       await createBox({
         code: boxCode,
-        name: `Kutija ${log.idealLengthCm}×${log.idealWidthCm}×${log.idealHeightCm} cm`,
+        name: `Carton ${log.idealLengthCm}×${log.idealWidthCm}×${log.idealHeightCm} cm`,
         lengthCm: log.idealLengthCm,
         widthCm: log.idealWidthCm,
         heightCm: log.idealHeightCm,
@@ -150,11 +164,11 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
         active: true
       });
       await resolveProcurementLogs(log.idealLengthCm, log.idealWidthCm, log.idealHeightCm);
-      setBoxAddedMessage(`Kutija "${boxCode}" uspešno dodata u aktivni katalog (${log.requestCount}× zabeležen zahtev)!`);
+      setBoxAddedMessage(`Carton "${boxCode}" added to the active catalog (${log.requestCount}× logged request)!`);
       await handleRunAudit(selectedCarrierId, uploadedFile);
       await loadProcurementLogs();
     } catch (err: any) {
-      setError(err.message || 'Neuspešno dodavanje kutije');
+      setError(err.message || 'Failed to add carton');
     } finally {
       setIsAddingBox(false);
     }
@@ -217,7 +231,7 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
   });
 
   const rec = auditData?.fleetOptimization.recommendations[0];
-  const axisTick = { fontSize: 11, fill: '#5F6B7E', fontFamily: 'Archivo' };
+  const axisTick = { fontSize: 11, fill: 'var(--chart-axis)', fontFamily: 'Archivo' };
   const tooltipStyle = {
     borderRadius: 10,
     border: '1px solid #DCE1E8',
@@ -261,21 +275,21 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
             <div className="inline-flex items-center gap-2 px-3 h-9 rounded-ctl bg-ok-50 border border-ok-200 text-ok-700 text-small font-semibold">
               <FileSpreadsheet className="w-4 h-4 shrink-0" />
               <span className="truncate max-w-[140px] font-mono text-caption">{uploadedFile.name}</span>
-              <span className="chip chip-ok">{auditData?.orderCount} naloga</span>
+              <span className="chip chip-ok">{auditData?.orderCount} orders</span>
               <button
                 type="button"
                 onClick={() => handleRunAudit(selectedCarrierId, null, true)}
-                className="ml-1 text-caption font-bold text-ink-3 hover:text-bad-600 cursor-pointer"
-                title="Vrati na standardni demo skup podataka (120 naloga)"
+                className="ml-1 text-caption font-bold text-ink-3 hover:text-bad-700 cursor-pointer"
+                title="Return to the standard demo dataset (120 orders)"
               >
-                ✕ Vrati Demo
+                ✕ Back to demo
               </button>
             </div>
           ) : (
-            <button onClick={() => handleRunAudit(selectedCarrierId, null, true)} disabled={isLoading} className="btn btn-primary">
+            <button onClick={() => handleRunAudit(selectedCarrierId, null, true)} disabled={isLoading} data-testid="run-demo-audit" className="btn btn-primary">
               <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
               {isLoading ? 'Running audit…' : 'Run demo audit'}
-              <span className="hidden sm:inline opacity-70 font-normal">120 orders</span>
+              <span className="hidden sm:inline font-normal">120 orders</span>
             </button>
           )}
 
@@ -314,8 +328,15 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
         </div>
       )}
 
-      {!auditData && isLoading && (
-        <div className="space-y-4" aria-busy="true" aria-label="Running audit">
+      {!auditData && isLoading && loadingPhase === 'quiet' && <div className="min-h-[420px]" aria-busy="true" />}
+
+      {!auditData && isLoading && loadingPhase !== 'quiet' && (
+        <div className="space-y-4" role="status" aria-busy="true" aria-label="Running audit">
+          {loadingPhase === 'slow' && (
+            <p className="text-small text-ink-3" role="status">
+              Still running, {elapsedSeconds} s elapsed. Large files can take a while.
+            </p>
+          )}
           <div className="skeleton h-[118px] rounded-panel" />
           <div className="skeleton h-[220px] rounded-panel" />
           <div className="grid lg:grid-cols-2 gap-4">
@@ -349,7 +370,7 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
                 Projected monthly savings
                 <TrendingDown className="w-4 h-4 text-ok-500" />
               </div>
-              <div className="figure text-[36px] leading-[40px] text-ok-600 mt-2">
+              <div className="figure text-[36px] leading-[40px] text-ok-700 mt-2">
                 €{auditData.fleetOptimization.projectedMonthlySavingsEur.toLocaleString()}
               </div>
               <div className="text-caption text-ink-3 mt-1">Scaled to 3,000 orders a month, vs manual</div>
@@ -365,7 +386,7 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
                   {auditData.currentCatalogSummary.naivePpwrFailRatePct}%
                 </span>
                 <ArrowRight className="w-4 h-4 text-ink-4 self-center" />
-                <span className="figure text-[36px] leading-[40px] text-ok-600">
+                <span className="figure text-[36px] leading-[40px] text-ok-700">
                   {auditData.fleetOptimization.ppwrFailRateAfterRecommendationPct}%
                 </span>
               </div>
@@ -406,7 +427,7 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
 
           {/* Recommendation hero */}
           {rec && (
-            <section className="relative overflow-hidden rounded-panel bg-ink text-white shadow-lift animate-rise-in">
+            <section className="relative overflow-hidden rounded-panel bg-inverse text-white shadow-lift animate-rise-in">
               <div
                 className="absolute inset-0 opacity-[0.07] pointer-events-none"
                 style={{
@@ -432,17 +453,17 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
                   <p className="text-small text-bay-text leading-relaxed max-w-[64ch]">{rec.rationale}</p>
 
                   <dl className="grid grid-cols-3 gap-px bg-white/10 rounded-ctl overflow-hidden max-w-lg">
-                    <div className="bg-ink/90 p-3">
+                    <div className="bg-inverse/90 p-3">
                       <dt className="text-micro text-bay-text">Added savings</dt>
                       <dd className="figure text-h1 text-[#6EE7B7] mt-0.5">+€{rec.monthlySavingsEur.toLocaleString()}</dd>
                       <dd className="text-micro text-bay-text">per month</dd>
                     </div>
-                    <div className="bg-ink/90 p-3">
+                    <div className="bg-inverse/90 p-3">
                       <dt className="text-micro text-bay-text">PPWR fines avoided</dt>
                       <dd className="figure text-h1 mt-0.5">{rec.ppwrViolationsReduced}</dd>
                       <dd className="text-micro text-bay-text">orders</dd>
                     </div>
-                    <div className="bg-ink/90 p-3">
+                    <div className="bg-inverse/90 p-3">
                       <dt className="text-micro text-bay-text">Carton cost</dt>
                       <dd className="figure text-h1 mt-0.5">€{rec.suggestedBox.boxCostEur.toFixed(2)}</dd>
                       <dd className="text-micro text-bay-text">estimated</dd>
@@ -451,8 +472,9 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
 
                   <button
                     onClick={handleAddRecommendedBox}
+                    data-testid="add-recommended-box"
                     disabled={isAddingBox}
-                    className="btn btn-lg bg-white text-ink hover:bg-cobalt-50 font-bold"
+                    className="btn btn-lg bg-white text-slate-900 hover:bg-white/90 font-bold"
                   >
                     <PlusCircle className="w-4 h-4 text-cobalt-500" />
                     {isAddingBox ? 'Adding to catalog…' : 'Add this box to the catalog'}
@@ -477,8 +499,8 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
               <div className="h-72 p-2 pr-4">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={costChartData} margin={{ top: 16, right: 8, left: 0, bottom: 4 }} barGap={6}>
-                    <CartesianGrid strokeDasharray="2 4" stroke="#DCE1E8" vertical={false} />
-                    <XAxis dataKey="name" tick={axisTick} axisLine={{ stroke: '#C4CBD6' }} tickLine={false} />
+                    <CartesianGrid strokeDasharray="2 4" stroke="var(--chart-grid)" vertical={false} />
+                    <XAxis dataKey="name" tick={axisTick} axisLine={{ stroke: 'var(--chart-grid)' }} tickLine={false} />
                     <YAxis unit="€" tick={axisTick} axisLine={false} tickLine={false} width={56} />
                     <Tooltip
                       formatter={(val: any) => [`€${Number(val).toFixed(2)}`, '']}
@@ -486,9 +508,9 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
                       cursor={{ fill: 'rgba(46,91,255,0.06)' }}
                     />
                     <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12, paddingTop: 8, fontFamily: 'Archivo' }} />
-                    <Bar dataKey="Today (Manual)" fill="#949DAD" radius={[5, 5, 0, 0]} maxBarSize={72} />
-                    <Bar dataKey="BoxFit 3D (Current)" fill="#2E5BFF" radius={[5, 5, 0, 0]} maxBarSize={72} />
-                    <Bar dataKey="With Recommended Box" fill="#0F9D6B" radius={[5, 5, 0, 0]} maxBarSize={72} />
+                    <Bar dataKey="Today (Manual)" fill="oklch(var(--ink-4))" radius={[5, 5, 0, 0]} maxBarSize={72} />
+                    <Bar dataKey="BoxFit 3D (Current)" fill="oklch(var(--cobalt-500))" radius={[5, 5, 0, 0]} maxBarSize={72} />
+                    <Bar dataKey="With Recommended Box" fill="oklch(var(--ok-500))" radius={[5, 5, 0, 0]} maxBarSize={72} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -502,14 +524,14 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
               <div className="h-72 p-2 pr-4">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={voidChartData} margin={{ top: 16, right: 8, left: 0, bottom: 4 }} barGap={2}>
-                    <CartesianGrid strokeDasharray="2 4" stroke="#DCE1E8" vertical={false} />
-                    <XAxis dataKey="name" tick={axisTick} axisLine={{ stroke: '#C4CBD6' }} tickLine={false} />
+                    <CartesianGrid strokeDasharray="2 4" stroke="var(--chart-grid)" vertical={false} />
+                    <XAxis dataKey="name" tick={axisTick} axisLine={{ stroke: 'var(--chart-grid)' }} tickLine={false} />
                     <YAxis tick={axisTick} axisLine={false} tickLine={false} width={40} />
                     <Tooltip contentStyle={tooltipStyle} cursor={{ fill: 'rgba(46,91,255,0.06)' }} formatter={(val: any) => [`${val} orders`, '']} />
                     <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12, paddingTop: 8, fontFamily: 'Archivo' }} />
-                    <Bar dataKey="Manual" fill="#E0364F" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="BoxFit Current" fill="#2E5BFF" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="With Recommended" fill="#0F9D6B" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="Manual" fill="oklch(var(--bad-500))" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="BoxFit Current" fill="oklch(var(--cobalt-500))" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="With Recommended" fill="oklch(var(--ok-500))" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -522,10 +544,10 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
               <div>
                 <h3 className="panel-title">
                   <ClipboardList className="w-4 h-4 text-warn-600" />
-                  Zahtevi za Novim Ambalažama sa Terena (Član 24 PPWR)
+                  New Carton Requests from the Floor (Article 24 PPWR)
                 </h3>
                 <p className="text-caption text-ink-3 mt-0.5">
-                  Grupirani incidenti prekoračenja praznog prostora (&gt;50%) sa radnih i mobilnih stanica.
+                  Grouped empty-space violations (&gt;50%) from pack stations and mobile terminals.
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -535,7 +557,7 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
                 <button
                   onClick={loadProcurementLogs}
                   className="btn btn-ghost btn-sm"
-                  title="Osveži zahteve"
+                  title="Refresh requests"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${isLoadingLogs ? 'animate-spin' : ''}`} />
                 </button>
@@ -544,19 +566,19 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
 
             {procurementLogs.length === 0 ? (
               <div className="p-6 text-center text-small text-ink-3">
-                Trenutno nema zabeleženih prekoračenja praznog prostora sa terena. Sva dosadašnja pakovanja su u okviru EU PPWR normi.
+                No empty-space violations have been logged from the floor yet. All packing so far is within EU PPWR limits.
               </div>
             ) : (
               <div className="overflow-auto max-h-[280px] scroll-thin">
                 <table className="table min-w-[760px]">
                   <thead>
                     <tr>
-                      <th>Poslednja Otpremnica</th>
-                      <th>Korišćena Kutija</th>
-                      <th>Prazan Prostor</th>
-                      <th>Preporučena Nova Dimenzija</th>
-                      <th>Ponavljanja</th>
-                      <th className="text-right">Nabavka Akcija</th>
+                      <th>Last Packing Slip</th>
+                      <th>Carton Used</th>
+                      <th>Empty Space</th>
+                      <th>Recommended New Size</th>
+                      <th>Repeats</th>
+                      <th className="text-right">Procurement Action</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -592,7 +614,7 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
                             title="Uvrsti ovu dimenziju u aktivni magacinski katalog"
                           >
                             <PlusCircle className="w-3.5 h-3.5" />
-                            Dodaj u Flotu
+                            Add to Fleet
                           </button>
                         </td>
                       </tr>
@@ -620,6 +642,7 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
                 <button
                   type="button"
                   onClick={() => setFilterPpwrOnly(v => !v)}
+                  data-testid="filter-violations"
                   aria-pressed={filterPpwrOnly}
                   className={`btn btn-sm ${filterPpwrOnly ? 'bg-bad-50 text-bad-700 border border-bad-100' : 'btn-secondary'}`}
                 >
@@ -631,6 +654,7 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
                   <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-ink-4" />
                   <input
                     type="search"
+                    data-testid="filter-order-id"
                     placeholder="Order ID or box"
                     value={searchTerm}
                     onChange={e => setSearchTerm(e.target.value)}
@@ -683,7 +707,7 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
                         <td className="text-ink-3 truncate max-w-[130px]">{ord.naiveBoxName}</td>
                         <td>
                           <div className="flex items-center gap-2">
-                            <span className={`w-9 text-right tabular-nums font-medium ${ord.naiveEmptySpacePct > 50 ? 'text-bad-600' : 'text-ink-2'}`}>
+                            <span className={`w-9 text-right tabular-nums font-medium ${ord.naiveEmptySpacePct > 50 ? 'text-bad-700' : 'text-ink-2'}`}>
                               {ord.naiveEmptySpacePct}%
                             </span>
                             <div className="flex-1 min-w-[48px]">
@@ -696,7 +720,7 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
                         </td>
                         <td>
                           <div className="flex items-center gap-2">
-                            <span className={`w-9 text-right tabular-nums font-semibold ${ord.optimizedEmptySpacePct > 50 ? 'text-bad-600' : 'text-ok-600'}`}>
+                            <span className={`w-9 text-right tabular-nums font-semibold ${ord.optimizedEmptySpacePct > 50 ? 'text-bad-700' : 'text-ok-700'}`}>
                               {ord.optimizedEmptySpacePct}%
                             </span>
                             <div className="flex-1 min-w-[48px]">
@@ -704,7 +728,7 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
                             </div>
                           </div>
                         </td>
-                        <td className="text-right font-semibold text-ok-600 tabular-nums">€{ord.savingsEur.toFixed(2)}</td>
+                        <td className="text-right font-semibold text-ok-700 tabular-nums">€{ord.savingsEur.toFixed(2)}</td>
                         <td>
                           {ord.ppwrBefore !== ord.ppwrAfter ? (
                             <span className="chip chip-ok">Rescued</span>
@@ -717,7 +741,8 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
                         <td className="text-right">
                           <button
                             onClick={() => onInspectOrder(ord.items, selectedCarrierId, ord.orderId)}
-                            className="btn btn-sm btn-ghost text-cobalt-600 hover:text-cobalt-700 hover:bg-cobalt-50"
+                            data-testid="inspect-order"
+                            className="btn btn-sm btn-ghost text-cobalt-700 hover:text-cobalt-700 hover:bg-cobalt-50"
                             title="Open this order in the 3D pack station"
                           >
                             <Eye className="w-3.5 h-3.5" />

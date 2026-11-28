@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { BoxType, CarrierTariff, DemoPreset, Product } from '@boxfit/shared';
+import { conflict } from './errors.js';
 import {
   generateSampleOrdersCsv,
   SEED_BOXES,
@@ -264,31 +265,48 @@ export async function getProductById(id: string): Promise<Product | null> {
 export async function upsertProduct(p: Product): Promise<void> {
   const db = await getDb();
   const stmt = db.prepare(`
-    INSERT OR REPLACE INTO products (id, sku, name, category, lengthCm, widthCm, heightCm, weightKg, fragile, uprightOnly, color)
+    INSERT INTO products (id, sku, name, category, lengthCm, widthCm, heightCm, weightKg, fragile, uprightOnly, color)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET
+      sku = excluded.sku,
+      name = excluded.name,
+      category = excluded.category,
+      lengthCm = excluded.lengthCm,
+      widthCm = excluded.widthCm,
+      heightCm = excluded.heightCm,
+      weightKg = excluded.weightKg,
+      fragile = excluded.fragile,
+      uprightOnly = excluded.uprightOnly,
+      color = excluded.color
   `);
-  stmt.run([
-    p.id,
-    p.sku,
-    p.name,
-    p.category,
-    p.lengthCm,
-    p.widthCm,
-    p.heightCm,
-    p.weightKg,
-    p.fragile ? 1 : 0,
-    p.uprightOnly ? 1 : 0,
-    p.color
-  ]);
-  stmt.free();
+  try {
+    stmt.run([
+      p.id,
+      p.sku,
+      p.name,
+      p.category,
+      p.lengthCm,
+      p.widthCm,
+      p.heightCm,
+      p.weightKg,
+      p.fragile ? 1 : 0,
+      p.uprightOnly ? 1 : 0,
+      p.color
+    ]);
+  } catch (err) {
+    throw toConflictIfUnique(err, `SKU "${p.sku}" already exists`);
+  } finally {
+    stmt.free();
+  }
   saveDb();
 }
 
 export async function deleteProduct(id: string): Promise<boolean> {
   const db = await getDb();
   db.run('DELETE FROM products WHERE id = ?', [id]);
-  saveDb();
-  return true;
+  const deleted = db.getRowsModified() > 0;
+  if (deleted) saveDb();
+  return deleted;
 }
 
 // ---------------- BOXES REPO ----------------
@@ -339,30 +357,46 @@ export async function getBoxById(id: string): Promise<BoxType | null> {
 export async function upsertBox(b: BoxType): Promise<void> {
   const db = await getDb();
   const stmt = db.prepare(`
-    INSERT OR REPLACE INTO boxes (id, code, name, lengthCm, widthCm, heightCm, maxWeightKg, boxCostEur, cardboardWeightKg, active)
+    INSERT INTO boxes (id, code, name, lengthCm, widthCm, heightCm, maxWeightKg, boxCostEur, cardboardWeightKg, active)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET
+      code = excluded.code,
+      name = excluded.name,
+      lengthCm = excluded.lengthCm,
+      widthCm = excluded.widthCm,
+      heightCm = excluded.heightCm,
+      maxWeightKg = excluded.maxWeightKg,
+      boxCostEur = excluded.boxCostEur,
+      cardboardWeightKg = excluded.cardboardWeightKg,
+      active = excluded.active
   `);
-  stmt.run([
-    b.id,
-    b.code,
-    b.name,
-    b.lengthCm,
-    b.widthCm,
-    b.heightCm,
-    b.maxWeightKg,
-    b.boxCostEur,
-    b.cardboardWeightKg,
-    b.active ? 1 : 0
-  ]);
-  stmt.free();
+  try {
+    stmt.run([
+      b.id,
+      b.code,
+      b.name,
+      b.lengthCm,
+      b.widthCm,
+      b.heightCm,
+      b.maxWeightKg,
+      b.boxCostEur,
+      b.cardboardWeightKg,
+      b.active ? 1 : 0
+    ]);
+  } catch (err) {
+    throw toConflictIfUnique(err, `Box code "${b.code}" already exists`);
+  } finally {
+    stmt.free();
+  }
   saveDb();
 }
 
 export async function deleteBox(id: string): Promise<boolean> {
   const db = await getDb();
   db.run('DELETE FROM boxes WHERE id = ?', [id]);
-  saveDb();
-  return true;
+  const deleted = db.getRowsModified() > 0;
+  if (deleted) saveDb();
+  return deleted;
 }
 
 // ---------------- CARRIERS REPO ----------------
@@ -577,4 +611,8 @@ export async function getAllProcurementLogs(): Promise<ProcurementLog[]> {
     status: String(r[9]),
     requestCount: Number(r[10]) || 1
   }));
+}
+
+function toConflictIfUnique(err: unknown, message: string): unknown {
+  return err instanceof Error && /UNIQUE constraint failed/i.test(err.message) ? conflict(message) : err;
 }

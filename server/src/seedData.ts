@@ -407,8 +407,8 @@ export const SEED_CARRIERS: CarrierTariff[] = [
 export const SEED_PRESETS: DemoPreset[] = [
   {
     id: 'preset-electronics',
-    name: 'PPWR Ušteda (Standard)',
-    description: 'BT Speaker + Linen Bed Sheets + USB-C Hubs. Manual picker uzima preveliku kutiju (>75% vazduha), BoxFit štedi ~30% i prolazi PPWR.',
+    name: 'PPWR Savings (Standard)',
+    description: 'BT Speaker + Linen Bed Sheets + USB-C Hubs. The manual picker takes an oversized carton (>75% air), BoxFit saves ~30% and passes PPWR.',
     badge: 'PPWR Pass',
     carrierId: 'eu-express',
     items: [
@@ -419,8 +419,8 @@ export const SEED_PRESETS: DemoPreset[] = [
   },
   {
     id: 'preset-wellness',
-    name: '3D Slaganje & Lomljivo',
-    description: 'Teški Whey Protein (uspravno) + Šampon + Lomljivi stakleni serum + Vitamini + Keramička šolja.',
+    name: '3D Stacking & Fragile',
+    description: 'Heavy Whey Protein (upright) + Shampoo + Fragile glass serum + Vitamins + Ceramic mug.',
     badge: '3D Physics',
     carrierId: 'eu-express',
     items: [
@@ -434,8 +434,8 @@ export const SEED_PRESETS: DemoPreset[] = [
   },
   {
     id: 'preset-bulky',
-    name: 'PPWR Prekoračenje (Član 24)',
-    description: 'Tastatura + Pametna vaga + Keramička šolja. Nijedna standardna kutija ne ispunjava ≤50% praznog prostora — pokreće Član 24.',
+    name: 'PPWR Violation (Article 24)',
+    description: 'Keyboard + Smart scale + Ceramic mug. No standard carton meets the 50% empty-space limit, which triggers Article 24.',
     badge: 'PPWR Violation',
     carrierId: 'eu-express',
     items: [

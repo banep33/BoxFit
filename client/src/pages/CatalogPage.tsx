@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { BoxType, CarrierTariff, Product } from '@boxfit/shared';
 import {
   fetchCatalog,
@@ -23,6 +23,7 @@ import {
   ArrowUpFromLine
 } from 'lucide-react';
 import { Dim, EmptyState, Modal, Swatch } from '../components/ui.js';
+import { useToast } from '../components/Toast.js';
 
 const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
   <label className="block">
@@ -33,8 +34,13 @@ const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, 
 
 export const CatalogPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'products' | 'boxes' | 'carriers'>('products');
-  const [products, setProducts] = useState<Product[]>([]);
-  const [boxes, setBoxes] = useState<BoxType[]>([]);
+  const [allProducts, setProducts] = useState<Product[]>([]);
+  const [allBoxes, setBoxes] = useState<BoxType[]>([]);
+  // Deleted rows disappear at once and are only removed on the server once the Undo window closes.
+  const [hiddenIds, setHiddenIds] = useState<ReadonlySet<string>>(new Set());
+  const toast = useToast();
+  const products = useMemo(() => allProducts.filter(p => !hiddenIds.has(p.id)), [allProducts, hiddenIds]);
+  const boxes = useMemo(() => allBoxes.filter(b => !hiddenIds.has(b.id)), [allBoxes, hiddenIds]);
   const [carriers, setCarriers] = useState<CarrierTariff[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -96,14 +102,35 @@ export const CatalogPage: React.FC = () => {
     }
   };
 
-  const handleDeleteProduct = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this SKU?')) return;
-    try {
-      await deleteProduct(id);
-      loadCatalog();
-    } catch (err: any) {
-      setError(err.message || 'Failed to delete product');
-    }
+  const setHidden = (id: string, hidden: boolean) =>
+    setHiddenIds(current => {
+      const next = new Set(current);
+      if (hidden) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+
+  const deleteWithUndo = (id: string, label: string, remove: (id: string) => Promise<void>, failure: string) => {
+    setHidden(id, true);
+    toast({
+      message: `${label} deleted`,
+      actionLabel: 'Undo',
+      onAction: () => setHidden(id, false),
+      onExpire: async () => {
+        try {
+          await remove(id);
+          await loadCatalog();
+        } catch (err: unknown) {
+          setHidden(id, false);
+          setError(err instanceof Error ? err.message : failure);
+        }
+      }
+    });
+  };
+
+  const handleDeleteProduct = (id: string) => {
+    const product = allProducts.find(p => p.id === id);
+    if (product) deleteWithUndo(id, product.sku, deleteProduct, 'Failed to delete product');
   };
 
   // Box CRUD Handlers
@@ -136,22 +163,20 @@ export const CatalogPage: React.FC = () => {
     }
   };
 
-  const handleDeleteBox = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this box?')) return;
-    try {
-      await deleteBox(id);
-      loadCatalog();
-    } catch (err: any) {
-      setError(err.message || 'Failed to delete box');
-    }
+  const handleDeleteBox = (id: string) => {
+    const box = allBoxes.find(b => b.id === id);
+    if (box) deleteWithUndo(id, box.code, deleteBox, 'Failed to delete box');
   };
 
   const handleToggleBoxActive = async (box: BoxType) => {
+    const setActive = (active: boolean) =>
+      setBoxes(current => current.map(b => (b.id === box.id ? { ...b, active } : b)));
+    setActive(!box.active);
     try {
       await updateBox(box.id, { active: !box.active });
-      loadCatalog();
-    } catch (err: any) {
-      setError(err.message || 'Failed to toggle box status');
+    } catch (err: unknown) {
+      setActive(box.active);
+      setError(err instanceof Error ? err.message : 'Failed to toggle box status');
     }
   };
 
@@ -177,6 +202,7 @@ export const CatalogPage: React.FC = () => {
               setEditingProduct(null);
               setIsProductModalOpen(true);
             }}
+            data-testid="add-sku"
             className="btn btn-primary self-start lg:self-auto"
           >
             <Plus className="w-4 h-4" /> Add SKU
@@ -206,6 +232,7 @@ export const CatalogPage: React.FC = () => {
                 aria-selected={activeTab === t.id}
                 data-active={activeTab === t.id}
                 onClick={() => setActiveTab(t.id)}
+                data-testid={`catalog-tab-${t.id}`}
                 className="seg-item h-9 px-3.5 text-small"
               >
                 <Icon className="w-4 h-4" />
@@ -320,7 +347,7 @@ export const CatalogPage: React.FC = () => {
                             </button>
                             <button
                               onClick={() => handleDeleteProduct(p.id)}
-                              className="icon-btn hover:bg-bad-50 hover:text-bad-600"
+                              className="icon-btn hover:bg-bad-50 hover:text-bad-700"
                               aria-label={`Delete ${p.name}`}
                               title="Delete"
                             >
@@ -415,7 +442,7 @@ export const CatalogPage: React.FC = () => {
                               </button>
                               <button
                                 onClick={() => handleDeleteBox(b.id)}
-                                className="icon-btn hover:bg-bad-50 hover:text-bad-600"
+                                className="icon-btn hover:bg-bad-50 hover:text-bad-700"
                                 aria-label={`Delete ${b.code}`}
                                 title="Delete"
                               >

@@ -1,11 +1,26 @@
-import React, { useState, useEffect, lazy, Suspense } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { FleetAuditPage } from './pages/FleetAuditPage.js';
 import { MobileTerminalModal } from './components/MobileTerminalModal.js';
-import { HandheldMobileView } from './components/HandheldMobileView.js';
 import { resetDemoData, packOrderApi, fetchCatalog, fetchPresets } from './api/client.js';
 import { OrderItemInput, PackResponse } from '@boxfit/shared';
-import { Layers, BarChart3, Database, RotateCcw, QrCode } from 'lucide-react';
+import { Layers, BarChart3, Database, RotateCcw, QrCode, Command as CommandIcon, Moon } from 'lucide-react';
 import { BrandMark } from './components/ui.js';
+import { ThemeToggle } from './components/ThemeToggle.js';
+import { CommandMenu, Command } from './components/CommandMenu.js';
+import { useTheme } from './utils/theme.js';
+
+// Heavy pages load on first visit instead of with the first screen.
+const HandheldMobileView = lazy(() => import('./components/HandheldMobileView.js').then(m => ({ default: m.HandheldMobileView })));
+
+const supportsViewTransitions = typeof document !== 'undefined' && 'startViewTransition' in document;
+
+const PageSkeleton: React.FC = () => (
+  <div className="space-y-4" role="status" aria-busy="true" aria-label="Loading page">
+    <div className="skeleton h-24" />
+    <div className="skeleton h-72" />
+  </div>
+);
 
 const PackStationPage = lazy(() => import('./pages/PackStationPage.js').then(m => ({ default: m.PackStationPage })));
 const CatalogPage = lazy(() => import('./pages/CatalogPage.js').then(m => ({ default: m.CatalogPage })));
@@ -19,7 +34,21 @@ const NAV_TABS: { id: TabId; label: string; short: string; icon: React.ElementTy
 ];
 
 export function App() {
-  const [activeTab, setActiveTab] = useState<TabId>('audit');
+  const [activeTab, setActiveTabState] = useState<TabId>('audit');
+  const [isCommandMenuOpen, setIsCommandMenuOpen] = useState<boolean>(false);
+  const { toggleTheme } = useTheme();
+
+  // Crossfade between tabs with the View Transitions API when the browser and user allow it.
+  const setActiveTab = useCallback((tab: TabId) => {
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (supportsViewTransitions && !reduceMotion) {
+      (document as Document & { startViewTransition: (update: () => void) => unknown }).startViewTransition(() =>
+        flushSync(() => setActiveTabState(tab))
+      );
+    } else {
+      setActiveTabState(tab);
+    }
+  }, []);
   const [inspectOrderItems, setInspectOrderItems] = useState<OrderItemInput[] | undefined>();
   const [inspectCarrierId, setInspectCarrierId] = useState<string | undefined>();
   const [inspectOrderId, setInspectOrderId] = useState<string | undefined>();
@@ -142,23 +171,53 @@ export function App() {
     } catch (e) {}
   };
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsCommandMenuOpen(open => !open);
+        return;
+      }
+      if (e.altKey && ['1', '2', '3'].includes(e.key)) {
+        e.preventDefault();
+        setActiveTab(NAV_TABS[Number(e.key) - 1].id);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [setActiveTab]);
+
+  const commands = useMemo<Command[]>(
+    () => [
+      ...NAV_TABS.map((tab, index) => {
+        const Icon = tab.icon;
+        return { id: `go-${tab.id}`, label: `Go to ${tab.label}`, hint: `Alt+${index + 1}`, icon: <Icon className="w-4 h-4" />, run: () => setActiveTab(tab.id) };
+      }),
+      { id: 'mobile', label: 'Open mobile picker', icon: <QrCode className="w-4 h-4" />, run: () => setIsMobileModalOpen(true) },
+      { id: 'theme', label: 'Toggle light or dark theme', icon: <Moon className="w-4 h-4" />, run: toggleTheme }
+    ],
+    [setActiveTab, toggleTheme]
+  );
+
   if (isHandheldMode) {
     return (
       <div className="h-[100dvh] w-full bg-bay text-white flex flex-col overflow-hidden">
-        <HandheldMobileView
-          packResponse={handheldPackRes}
-          orderId={handheldOrderId}
-          onScanNextOrder={handleScanNextHandheldOrder}
-          onExitMobileMode={() => setIsHandheldMode(false)}
-        />
+        <Suspense fallback={<div className="flex-1 skeleton !rounded-none !bg-bay-2" role="status" aria-busy="true" aria-label="Loading scanner" />}>
+          <HandheldMobileView
+            packResponse={handheldPackRes}
+            orderId={handheldOrderId}
+            onScanNextOrder={handleScanNextHandheldOrder}
+            onExitMobileMode={() => setIsHandheldMode(false)}
+          />
+        </Suspense>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex flex-col text-ink">
+    <div className="min-h-dvh flex flex-col text-ink">
       {/* Top bar */}
-      <header className="sticky top-0 z-40 bg-white/85 backdrop-blur-md border-b border-line">
+      <header className="sticky top-0 z-40 bg-surface/85 backdrop-blur-md border-b border-line pt-[env(safe-area-inset-top)]">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-14 flex items-center gap-4">
           <a
             href="/"
@@ -167,7 +226,6 @@ export function App() {
               setActiveTab('audit');
             }}
             className="flex items-center gap-2.5 shrink-0 rounded-ctl"
-            aria-label="BoxFit 3D — Fleet audit"
           >
             <BrandMark />
             <span className="leading-none">
@@ -186,6 +244,7 @@ export function App() {
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id)}
                   data-testid={`nav-${tab.id}`}
+                  title={`${tab.label} (Alt+${NAV_TABS.indexOf(tab) + 1})`}
                   aria-current={active ? 'page' : undefined}
                   className={`relative flex items-center gap-2 px-3 text-small font-semibold transition-colors cursor-pointer ${
                     active ? 'text-ink' : 'text-ink-3 hover:text-ink'
@@ -208,6 +267,16 @@ export function App() {
               EU PPWR 2025/40
             </span>
             <button
+              onClick={() => setIsCommandMenuOpen(true)}
+              data-testid="open-command-menu"
+              className="hidden lg:inline-flex btn btn-ghost btn-sm sm:h-9 text-ink-3"
+              aria-label="Command menu, Ctrl K"
+              title="Command menu (Ctrl+K)"
+            >
+              <CommandIcon className="w-4 h-4" />
+              <kbd className="chip chip-neutral">Ctrl K</kbd>
+            </button>
+            <button
               onClick={() => setIsMobileModalOpen(true)}
               data-testid="open-mobile-modal"
               className="btn btn-secondary btn-sm sm:h-9 sm:px-3.5 sm:text-small"
@@ -227,22 +296,17 @@ export function App() {
               <RotateCcw className={`w-4 h-4 ${isResetting ? 'animate-spin' : ''}`} />
               <span className="hidden lg:inline">Reset demo</span>
             </button>
+            <ThemeToggle />
           </div>
         </div>
       </header>
 
       {/* Main */}
       <main className="flex-1 max-w-[1440px] w-full mx-auto px-3 sm:px-6 pt-4 sm:pt-5 pb-24 md:pb-8">
-        <div key={activeTab} className="animate-fade-in">
+        <div key={activeTab} className={supportsViewTransitions ? undefined : 'animate-fade-in'}>
           {activeTab === 'audit' && <FleetAuditPage onInspectOrder={handleInspectIn3D} />}
-          {activeTab === 'pack' && (
-            <Suspense
-              fallback={
-                <div className="flex items-center justify-center h-96 text-ink-3 text-small font-medium">
-                  Loading 3D Pack Station...
-                </div>
-              }
-            >
+          <Suspense fallback={<PageSkeleton />}>
+            {activeTab === 'pack' && (
               <PackStationPage
                 initialOrderItems={inspectOrderItems}
                 initialCarrierId={inspectCarrierId}
@@ -259,25 +323,15 @@ export function App() {
                   setIsMobileModalOpen(true);
                 }}
               />
-            </Suspense>
-          )}
-          {activeTab === 'catalog' && (
-            <Suspense
-              fallback={
-                <div className="flex items-center justify-center h-96 text-ink-3 text-small font-medium">
-                  Loading Catalog...
-                </div>
-              }
-            >
-              <CatalogPage />
-            </Suspense>
-          )}
+            )}
+            {activeTab === 'catalog' && <CatalogPage />}
+          </Suspense>
         </div>
       </main>
 
       {/* Mobile bottom tabs */}
       <nav
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-line pb-safe"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-surface/95 backdrop-blur-md border-t border-line pb-safe"
         aria-label="Main"
       >
         <div className="grid grid-cols-3">
@@ -290,7 +344,7 @@ export function App() {
                 onClick={() => setActiveTab(tab.id)}
                 aria-current={active ? 'page' : undefined}
                 className={`flex flex-col items-center justify-center gap-0.5 pt-2 pb-1 text-micro font-semibold cursor-pointer ${
-                  active ? 'text-cobalt-600' : 'text-ink-3'
+                  active ? 'text-cobalt-700' : 'text-ink-3'
                 }`}
               >
                 <span className={`flex items-center justify-center w-12 h-7 rounded-full transition-colors ${active ? 'bg-cobalt-50' : ''}`}>
@@ -303,6 +357,8 @@ export function App() {
         </div>
       </nav>
 
+      <CommandMenu open={isCommandMenuOpen} onClose={() => setIsCommandMenuOpen(false)} commands={commands} />
+
       <MobileTerminalModal
         isOpen={isMobileModalOpen}
         onClose={() => setIsMobileModalOpen(false)}
@@ -311,12 +367,15 @@ export function App() {
         activePresetId={modalPresetId}
       />
 
-      <footer className="hidden md:block border-t border-line bg-white/60">
+      <footer className="hidden md:block border-t border-line bg-surface/60">
         <div className="max-w-[1440px] mx-auto px-6 py-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-1 text-caption text-ink-3">
           <p>
             Demo catalog and the 120 sample orders are simulated. Packing, DIM pricing and fleet optimization run live on any input or uploaded CSV.
           </p>
-          <p className="text-ink-4">Deterministic TypeScript engine, runs fully local</p>
+          <p className="text-ink-3">
+            Deterministic TypeScript engine, runs fully local.{' '}
+            <a href="/privacy.html" className="underline underline-offset-2 hover:text-ink">Privacy</a>
+          </p>
         </div>
       </footer>
     </div>

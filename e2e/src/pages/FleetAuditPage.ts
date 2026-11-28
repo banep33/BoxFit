@@ -6,7 +6,7 @@ import { BasePage } from './BasePage.js';
 
 export class FleetAuditPage extends BasePage {
   async runDemoAudit(): Promise<void> {
-    await this.clickText('button', 'Run Demo Audit');
+    await this.click(this.testId('run-demo-audit'));
     await this.waitVisible(By.css('.recharts-wrapper'));
   }
 
@@ -26,20 +26,20 @@ export class FleetAuditPage extends BasePage {
   }
 
   async filterViolationsOnly(): Promise<void> {
-    await this.clickText('label', 'Show PPWR Violations Only');
+    await this.click(this.testId('filter-violations'));
   }
 
   async filterOrderId(text: string): Promise<void> {
-    const input = await this.waitVisible(By.css('input[placeholder="Filter order ID..."]'));
+    const input = await this.waitVisible(this.testId('filter-order-id'));
     await input.clear();
     await input.sendKeys(text);
   }
 
   async inspectFirstOrder(): Promise<void> {
-    await this.clickText('button', 'Inspect 3D');
+    await this.click(this.testId('inspect-order'));
   }
 
   async addRecommendedBox(): Promise<void> {
-    await this.clickText('button', 'Add This Box to Active Catalog');
+    await this.click(this.testId('add-recommended-box'));
   }
 }

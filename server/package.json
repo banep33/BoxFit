@@ -14,11 +14,13 @@
     "@boxfit/engine": "*",
     "@boxfit/shared": "*",
     "cors": "^2.8.5",
-    "csv-parse": "^5.6.0",
+    "csv-parse": "^7.0.3",
     "express": "^4.21.2",
-    "multer": "^1.4.5-lts.1",
+    "express-rate-limit": "^8.7.5",
+    "helmet": "^8.3.0",
+    "multer": "^2.5.0",
     "sql.js": "^1.12.0",
-    "zod": "^3.23.8"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/cors": "^2.8.17",
@@ -29,6 +31,6 @@
     "supertest": "^7.3.2",
     "tsx": "^4.19.2",
     "typescript": "^5.6.3",
-    "vitest": "^2.1.9"
+    "vitest": "^5.1.2"
   }
 }

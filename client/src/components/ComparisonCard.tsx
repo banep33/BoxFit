@@ -48,14 +48,14 @@ export const ComparisonCard: React.FC<ComparisonCardProps> = ({
         <div className="grid grid-cols-[84px_1fr_1fr] gap-2 pb-2">
           <span />
           <span className="text-caption font-medium text-ink-3">Manual picker</span>
-          <span className="text-caption font-semibold text-cobalt-600">BoxFit 3D</span>
+          <span className="text-caption font-semibold text-cobalt-700">BoxFit 3D</span>
         </div>
 
         <Row
           label="Carton"
           a={
             <span className="block min-w-0">
-              <span className="box-tag opacity-80">{naive.box.code}</span>
+              <span className="box-tag">{naive.box.code}</span>
               <span className="block text-micro text-ink-3 mt-1">
                 <Dim l={naive.box.lengthCm} w={naive.box.widthCm} h={naive.box.heightCm} />
               </span>
@@ -73,7 +73,7 @@ export const ComparisonCard: React.FC<ComparisonCardProps> = ({
         <Row
           label="Total cost"
           a={<span className="figure text-h2 text-ink-2 line-through decoration-ink-4/60">€{naive.totalCostEur.toFixed(2)}</span>}
-          b={<span className="figure text-h2 text-ok-600">€{optimizedBox.totalCostEur.toFixed(2)}</span>}
+          b={<span className="figure text-h2 text-ok-700">€{optimizedBox.totalCostEur.toFixed(2)}</span>}
         />
         <Row
           label="Billable wt"
@@ -91,7 +91,7 @@ export const ComparisonCard: React.FC<ComparisonCardProps> = ({
           <div>
             <div className="flex items-center justify-between text-caption mb-1.5">
               <span className="text-ink-3">Manual, empty space</span>
-              <span className={`font-semibold tabular-nums ${naive.emptySpacePct > 50 ? 'text-bad-600' : 'text-ink-2'}`}>
+              <span className={`font-semibold tabular-nums ${naive.emptySpacePct > 50 ? 'text-bad-700' : 'text-ink-2'}`}>
                 {naive.emptySpacePct}%
               </span>
             </div>
@@ -100,7 +100,7 @@ export const ComparisonCard: React.FC<ComparisonCardProps> = ({
           <div>
             <div className="flex items-center justify-between text-caption mb-1.5">
               <span className="text-ink-3">BoxFit, empty space</span>
-              <span className={`font-semibold tabular-nums ${optimizedBox.emptySpacePct > 50 ? 'text-bad-600' : 'text-ok-600'}`}>
+              <span className={`font-semibold tabular-nums ${optimizedBox.emptySpacePct > 50 ? 'text-bad-700' : 'text-ok-700'}`}>
                 {optimizedBox.emptySpacePct}%
               </span>
             </div>
@@ -123,7 +123,7 @@ export const ComparisonCard: React.FC<ComparisonCardProps> = ({
               <div className="flex items-center justify-between gap-2">
                 <span className="text-caption font-semibold text-ink flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5 text-ok-600 shrink-0" />
-                  <span>Da magacin ima predloženu kutiju:</span>
+                  <span>If the warehouse stocked the suggested carton:</span>
                 </span>
                 <span className="box-tag text-micro">
                   {rescueCandidate.suggestedBox.lengthCm}×{rescueCandidate.suggestedBox.widthCm}×{rescueCandidate.suggestedBox.heightCm} cm
@@ -132,19 +132,19 @@ export const ComparisonCard: React.FC<ComparisonCardProps> = ({
 
               <div className="grid grid-cols-3 gap-2 text-center bg-white rounded-ctl p-2 border border-line/80">
                 <div>
-                  <div className="text-micro text-ink-3">Nova cena</div>
+                  <div className="text-micro text-ink-3">New price</div>
                   <div className="text-small font-bold tabular-nums text-ink">
                     €{rescueCandidate.projectedTotalCostEur.toFixed(2)}
                   </div>
                 </div>
                 <div>
-                  <div className="text-micro text-ink-3">Ušteda vs. Manual</div>
+                  <div className="text-micro text-ink-3">Savings vs. manual</div>
                   <div className="text-small font-bold tabular-nums text-ok-600">
                     €{rescueSavingsVsManual.toFixed(2)} ({rescuePctVsManual}%)
                   </div>
                 </div>
                 <div>
-                  <div className="text-micro text-ink-3">Ušteda vs. {optimizedBox.box.code}</div>
+                  <div className="text-micro text-ink-3">Savings vs. {optimizedBox.box.code}</div>
                   <div className="text-small font-bold tabular-nums text-cobalt-600">
                     €{rescueCandidate.projectedSavingsEur.toFixed(2)}
                   </div>
@@ -156,7 +156,7 @@ export const ComparisonCard: React.FC<ComparisonCardProps> = ({
                   Prazan prostor: <strong className={rescueCandidate.emptySpacePct <= 50 ? 'text-ok-600' : 'text-warn-600'}>{rescueCandidate.emptySpacePct}%</strong>
                 </span>
                 <span className="font-semibold text-ok-600">
-                  {rescueCandidate.emptySpacePct <= 50 ? 'PPWR PASS (≤50%)' : 'Član 24 (manji DIM trošak)'}
+                  {rescueCandidate.emptySpacePct <= 50 ? 'PPWR PASS (≤50%)' : 'Article 24 (lower DIM cost)'}
                 </span>
               </div>
             </div>

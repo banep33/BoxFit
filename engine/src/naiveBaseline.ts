@@ -101,16 +101,24 @@ export function calculateNaiveBaseline(
     }
   }
 
-  return buildBaselineResult(chosenBox, products, carrier, reason);
+  const chosenVolume = chosenBox.lengthCm * chosenBox.heightCm * chosenBox.widthCm;
+  const totalWeightKg = products.reduce((acc, p) => acc + p.weightKg, 0);
+  const boxesForVolume = Math.ceil(targetVolume / chosenVolume - 1e-9);
+  const boxesForWeight = Math.ceil(totalWeightKg / chosenBox.maxWeightKg - 1e-9);
+  const boxCount = Math.max(1, boxesForVolume, boxesForWeight);
+  if (boxCount > 1) reason = `${reason}, split across ${boxCount} boxes`;
+
+  return buildBaselineResult(chosenBox, products, carrier, reason, boxCount);
 }
 
 function buildBaselineResult(
   box: BoxType,
   products: Product[],
   carrier: CarrierTariff,
-  reason: string
+  reason: string,
+  boxCount = 1
 ): NaiveBaselineResult {
-  const boxVolumeCm3 = Math.round(box.lengthCm * box.heightCm * box.widthCm);
+  const boxVolumeCm3 = Math.round(box.lengthCm * box.heightCm * box.widthCm * boxCount);
   const itemsVolumeCm3 = Math.round(
     products.reduce((acc, p) => acc + p.lengthCm * p.heightCm * p.widthCm, 0)
   );
@@ -122,20 +130,21 @@ function buildBaselineResult(
   const ppwrCompliant = emptySpacePct <= 50.0;
 
   const itemsWeightKg = products.reduce((acc, p) => acc + p.weightKg, 0);
-  const actualWeightKg = Number((itemsWeightKg + box.cardboardWeightKg).toFixed(2));
+  const weightPerBoxKg = itemsWeightKg / boxCount + box.cardboardWeightKg;
 
   const dimDivisor = carrier.dimDivisor > 0 ? carrier.dimDivisor : 5000;
-  const dimWeightKg = Number(
-    ((box.lengthCm * box.heightCm * box.widthCm) / dimDivisor).toFixed(2)
-  );
+  const dimWeightPerBoxKg = (box.lengthCm * box.heightCm * box.widthCm) / dimDivisor;
+  const billablePerBoxKg = Math.max(weightPerBoxKg, dimWeightPerBoxKg);
 
-  const billableWeightKg = Number(Math.max(actualWeightKg, dimWeightKg).toFixed(2));
-  const shippingCostEur = calculateShippingCost(billableWeightKg, carrier);
-  const totalCostEur = Number((shippingCostEur + box.boxCostEur).toFixed(2));
+  const actualWeightKg = Number((itemsWeightKg + box.cardboardWeightKg * boxCount).toFixed(2));
+  const dimWeightKg = Number((dimWeightPerBoxKg * boxCount).toFixed(2));
+  const billableWeightKg = Number((billablePerBoxKg * boxCount).toFixed(2));
+  const shippingCostEur = Number((calculateShippingCost(Number(billablePerBoxKg.toFixed(2)), carrier) * boxCount).toFixed(2));
+  const totalCostEur = Number((shippingCostEur + box.boxCostEur * boxCount).toFixed(2));
 
   return {
     box,
-    boxCount: 1,
+    boxCount,
     emptySpacePct,
     ppwrCompliant,
     actualWeightKg,
@@ -143,7 +152,7 @@ function buildBaselineResult(
     billableWeightKg,
     shippingCostEur,
     totalCostEur,
-    cardboardWeightKg: box.cardboardWeightKg,
+    cardboardWeightKg: Number((box.cardboardWeightKg * boxCount).toFixed(2)),
     reason
   };
 }

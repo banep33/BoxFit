@@ -1,27 +1,42 @@
-// Web Audio API synthesizer for instant warehouse barcode scanner beep (zero external audio files needed)
-export function playScannerBeep() {
+// Web Audio API synthesizer for the warehouse barcode scanner beep (no audio files needed).
+// One shared AudioContext is reused: browsers cap live contexts, and a new one per beep leaks.
+let sharedContext: AudioContext | null = null;
+
+function getContext(): AudioContext | null {
+  const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!Ctor) return null;
+  if (!sharedContext || sharedContext.state === 'closed') sharedContext = new Ctor();
+  return sharedContext;
+}
+
+export function playScannerBeep(): void {
   try {
-    const AudioContext = window.AudioContext || (window as any).webkitAudioContext;
-    if (!AudioContext) return;
-    const ctx = new AudioContext();
-    
-    // First high tone
+    const ctx = getContext();
+    if (!ctx) return;
+    // Autoplay policy may leave the context suspended until a user gesture; a scan click is one.
+    if (ctx.state === 'suspended') void ctx.resume();
+
+    const now = ctx.currentTime;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
-    
+
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(1760, ctx.currentTime); // High pitch standard scanner beep
-    osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.08);
-    
-    gain.gain.setValueAtTime(0.2, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.08);
-    
+    osc.frequency.setValueAtTime(1760, now);
+    osc.frequency.exponentialRampToValueAtTime(880, now + 0.08);
+
+    gain.gain.setValueAtTime(0.2, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+
     osc.connect(gain);
     gain.connect(ctx.destination);
-    
-    osc.start();
-    osc.stop(ctx.currentTime + 0.08);
-  } catch (e) {
-    // Graceful fallback if audio is not permitted
+    osc.onended = () => {
+      osc.disconnect();
+      gain.disconnect();
+    };
+
+    osc.start(now);
+    osc.stop(now + 0.08);
+  } catch {
+    // Audio can be blocked by the browser; the scan still succeeds without sound.
   }
 }

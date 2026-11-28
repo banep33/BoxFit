@@ -10,7 +10,7 @@ describe('handheld scanner with blocked camera', () => {
   it('should_show_permission_message_and_keep_simulator_usable_when_camera_is_denied', async () => {
     const page = new BasePage(driver());
     await page.open('?mobile=1');
-    await page.waitForText('Omogućite dozvolu za kameru');
+    await page.waitForText('Allow camera access');
 
     const handheld = new HandheldMobilePage(driver());
     await handheld.pickScenario('0042');
@@ -21,7 +21,7 @@ describe('handheld scanner with blocked camera', () => {
   it('should_not_raise_uncaught_exceptions_when_camera_is_denied', async () => {
     const page = new BasePage(driver());
     await page.open('?mobile=1');
-    await page.waitForText('Omogućite dozvolu za kameru');
+    await page.waitForText('Allow camera access');
     const uncaught = (await browserErrors(driver())).filter(m => /Uncaught/i.test(m));
     expect(uncaught).toEqual([]);
   });

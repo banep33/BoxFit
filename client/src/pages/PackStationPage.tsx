@@ -9,9 +9,10 @@ import {
   Product
 } from '@boxfit/shared';
 import { fetchCatalog, fetchPresets, packOrderApi, logIdealBox } from '../api/client.js';
+import { findLoggedException, logException, orderSignature } from '../utils/ppwrExceptions.js';
 import { PackKpiBar } from '../components/PackKpiBar.js';
 import { ComparisonCard } from '../components/ComparisonCard.js';
-import { BoxViewer3D } from '../components/BoxViewer3D.js';
+import { BoxViewer3D } from '../components/LazyBoxViewer3D.js';
 import { StepControls } from '../components/StepControls.js';
 import { ItemBadge } from '../components/ItemBadge.js';
 import { playScannerBeep } from '../utils/beep.js';
@@ -87,6 +88,7 @@ export const PackStationPage: React.FC<PackStationPageProps> = ({
   const [procurementSentMessage, setProcurementSentMessage] = useState<string | null>(null);
 
   const animTimerRef = useRef<number | null>(null);
+  const packAbortRef = useRef<AbortController | null>(null);
 
   // Load initial catalog & presets
   useEffect(() => {
@@ -163,25 +165,29 @@ export const PackStationPage: React.FC<PackStationPageProps> = ({
       setPpwrExceptionLogged(null);
       return;
     }
+    // Only the newest request may update the screen; rapid clicks must not let a slower, older reply win.
+    packAbortRef.current?.abort();
+    const controller = new AbortController();
+    packAbortRef.current = controller;
+
     try {
       setIsPacking(true);
       setError(null);
       setPpwrExceptionLogged(null);
       setIsPreviewingTailoredBox(false);
       setProcurementSentMessage(null);
-      const res = await packOrderApi({
-        items,
-        carrierId
-      });
+      const res = await packOrderApi({ items, carrierId }, controller.signal);
       setPackResponse(res);
+      setPpwrExceptionLogged(findLoggedException(orderSignature(items, carrierId)));
       setSelectedBoxIndex(0);
       const totalSteps = res.optimized.boxes[0]?.items.length || 1;
       setVisibleStep(totalSteps);
       setIsPlaying(false);
-    } catch (err: any) {
-      setError(err.message || 'Error packing order');
+    } catch (err: unknown) {
+      if (controller.signal.aborted) return;
+      setError(err instanceof Error ? err.message : 'Error packing order');
     } finally {
-      setIsPacking(false);
+      if (packAbortRef.current === controller) setIsPacking(false);
     }
   };
 
@@ -259,7 +265,7 @@ export const PackStationPage: React.FC<PackStationPageProps> = ({
         potentialSavingsEur: rescue.projectedSavingsEur
       });
       setProcurementSentMessage(
-        `Zahtev za novu kutiju (${rescue.suggestedBox.lengthCm}×${rescue.suggestedBox.widthCm}×${rescue.suggestedBox.heightCm} cm) poslat u nabavku i evidentiran u Fleet Audit izveštaju! Fizički paket se pakuje u ${box.box.code}.`
+        `Request for a new carton (${rescue.suggestedBox.lengthCm}×${rescue.suggestedBox.widthCm}×${rescue.suggestedBox.heightCm} cm) sent to procurement and logged in the Fleet Audit report. The physical parcel is packed in ${box.box.code}.`
       );
       setIsPreviewingTailoredBox(true);
     } catch (err: any) {
@@ -268,8 +274,7 @@ export const PackStationPage: React.FC<PackStationPageProps> = ({
   };
 
   const handleLogException = async () => {
-    const excId = `PPWR-EXC-2026-${Math.floor(1000 + Math.random() * 9000)}`;
-    setPpwrExceptionLogged(excId);
+    setPpwrExceptionLogged(logException(orderSignature(orderItems, selectedCarrierId)));
     playScannerBeep();
 
     if (packResponse && packResponse.optimized.boxes[0]) {
@@ -296,6 +301,7 @@ export const PackStationPage: React.FC<PackStationPageProps> = ({
     }
   };
 
+  const rescueCandidate = packResponse?.ppwrRescueCandidate;
   const currentBox = packResponse?.optimized.boxes[selectedBoxIndex];
   const displayBox =
     isPreviewingTailoredBox && packResponse?.ppwrRescueCandidate
@@ -353,10 +359,10 @@ export const PackStationPage: React.FC<PackStationPageProps> = ({
               <button
                 onClick={() => onOpenMobileModal(scannedOrderId, activePresetId)}
                 className="btn btn-secondary h-10 flex-1 sm:flex-none"
-                title="Prikaži QR kod ove otpremnice za skeniranje telefonom"
+                title="Show this packing slip's QR code to scan with a phone"
               >
                 <QrCode className="w-4 h-4 text-cobalt-500" />
-                QR otpremnica
+                QR packing slip
               </button>
             )}
           </div>
@@ -388,13 +394,13 @@ export const PackStationPage: React.FC<PackStationPageProps> = ({
                         title={preset.description}
                         className={`shrink-0 inline-flex items-center gap-1.5 h-8 pl-3 pr-1.5 rounded-full border text-caption font-semibold transition-all cursor-pointer ${
                           isSelected
-                            ? 'bg-ink text-white border-ink'
-                            : 'bg-white text-ink-2 border-line-strong hover:border-ink-4 hover:text-ink'
+                            ? 'bg-inverse text-white border-inverse'
+                            : 'bg-surface text-ink-2 border-line-strong hover:border-ink-4 hover:text-ink'
                         }`}
                       >
                         {preset.name}
                         <span
-                          className={`px-1.5 h-5 inline-flex items-center rounded-full text-[10px] font-bold ${
+                          className={`px-1.5 h-5 inline-flex items-center rounded-full text-micro font-bold ${
                             isSelected ? 'bg-white/15 text-white' : 'bg-paper-2 text-ink-3'
                           }`}
                         >
@@ -434,7 +440,7 @@ export const PackStationPage: React.FC<PackStationPageProps> = ({
                 Order
                 <span className="tabular-nums text-ink-4">{cartUnits}</span>
               </button>
-              <button onClick={() => setLeftTab('catalog')} data-active={leftTab === 'catalog'} className="seg-item flex-1">
+              <button onClick={() => setLeftTab('catalog')} data-testid="tab-add-sku" data-active={leftTab === 'catalog'} className="seg-item flex-1">
                 <Plus className="w-3.5 h-3.5" />
                 Add SKU
                 <span className="tabular-nums text-ink-4">{products.length}</span>
@@ -579,7 +585,7 @@ export const PackStationPage: React.FC<PackStationPageProps> = ({
                           className="btn btn-secondary btn-sm shrink-0"
                           aria-label={`Add ${prod.name}`}
                         >
-                          {inCart ? <Check className="w-3.5 h-3.5 text-ok-600" /> : <Plus className="w-3.5 h-3.5" />}
+                          {inCart ? <Check className="w-3.5 h-3.5 text-ok-700" /> : <Plus className="w-3.5 h-3.5" />}
                           Add
                         </button>
                       </div>
@@ -604,28 +610,28 @@ export const PackStationPage: React.FC<PackStationPageProps> = ({
           ) : null}
 
           {/* PPWR rescue: no carton in the fleet meets the 50% limit */}
-          {packResponse && packResponse.ppwrRescueCandidate && !packResponse.optimized.ppwrCompliant && (
+          {packResponse && packResponse.optimized.boxes.length > 0 && !packResponse.optimized.ppwrCompliant && (
             <section className="panel overflow-hidden border-bad-100 animate-rise-in">
               <div className="flex items-start gap-3 p-4 bg-bad-50/60 border-b border-bad-100">
-                <span className="w-8 h-8 rounded-ctl bg-white border border-bad-100 text-bad-600 flex items-center justify-center shrink-0">
+                <span className="w-8 h-8 rounded-ctl bg-surface border border-bad-100 text-bad-700 flex items-center justify-center shrink-0">
                   <ShieldAlert className="w-4 h-4" />
                 </span>
                 <div className="min-w-0">
                   <h3 className="text-small font-semibold text-bad-700 flex flex-wrap items-center gap-2">
-                    EU PPWR: prekoračenje praznog prostora
-                    <span className="chip bg-white text-bad-700 ring-1 ring-inset ring-bad-100 tabular-nums">
+                    EU PPWR: empty space over the limit
+                    <span className="chip bg-surface text-bad-700 ring-1 ring-inset ring-bad-100 tabular-nums">
                       {packResponse.optimized.avgEmptySpacePct}% &gt; 50%
                     </span>
                   </h3>
                   <p className="text-caption text-ink-2 mt-0.5">
-                    Nijedna standardna kutija iz flote ne ispunjava normu. Izaberite operativnu proceduru:
+                    No standard carton in the fleet meets the limit. Choose an operating procedure:
                   </p>
                 </div>
               </div>
 
               <div className="grid sm:grid-cols-2 gap-px bg-line">
-                <div className="bg-white p-4 space-y-2">
-                  <div className="text-caption text-ink-3">Najmanja postojeća kutija na polici</div>
+                <div className="bg-surface p-4 space-y-2">
+                  <div className="text-caption text-ink-3">Smallest existing carton on the shelf</div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="box-tag text-caption h-6">{packResponse.optimized.boxes[0].box.code}</span>
                     <Dim
@@ -636,38 +642,39 @@ export const PackStationPage: React.FC<PackStationPageProps> = ({
                     />
                   </div>
                   <VoidGauge pct={packResponse.optimized.avgEmptySpacePct} size="sm" />
-                  <div className="text-caption font-medium text-bad-600">
-                    {packResponse.optimized.avgEmptySpacePct}% prazno (BOX-XS do M su premale)
+                  <div className="text-caption font-medium text-bad-700">
+                    {packResponse.optimized.avgEmptySpacePct}% empty (BOX-XS to M are too small)
                   </div>
                   <button
                     onClick={handleLogException}
                     data-testid="ppwr-exception"
                     className="btn btn-warn w-full mt-1"
-                    title="Zapakuj u najmanju dostupnu kutiju i zabeleži zakonski izuzetak po Članu 24 EU PPWR za carinu"
+                    title="Pack into the smallest available carton and log a legal exception under Article 24 of EU PPWR for customs"
                   >
                     <FileText className="w-4 h-4" />
-                    Pakuj u {packResponse.optimized.boxes[0].box.code} + izuzetak čl. 24
+                    Pack in {packResponse.optimized.boxes[0].box.code} + Art. 24 exception
                   </button>
                 </div>
 
-                <div className="bg-white p-4 space-y-2">
-                  <div className="text-caption text-cobalt-600 font-medium">Dimenzije po meri (box-on-demand)</div>
+                {rescueCandidate ? (
+                <div className="bg-surface p-4 space-y-2">
+                  <div className="text-caption text-cobalt-700 font-medium">Custom size (box-on-demand)</div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="chip chip-cobalt h-6 text-caption">Krojena ambalaža</span>
+                    <span className="chip chip-cobalt h-6 text-caption">Tailored carton</span>
                     <Dim
                       className="text-caption text-ink-2"
-                      l={packResponse.ppwrRescueCandidate.suggestedBox.lengthCm}
-                      w={packResponse.ppwrRescueCandidate.suggestedBox.widthCm}
-                      h={packResponse.ppwrRescueCandidate.suggestedBox.heightCm}
+                      l={rescueCandidate.suggestedBox.lengthCm}
+                      w={rescueCandidate.suggestedBox.widthCm}
+                      h={rescueCandidate.suggestedBox.heightCm}
                     />
                   </div>
-                  <VoidGauge pct={packResponse.ppwrRescueCandidate.emptySpacePct} size="sm" />
+                  <VoidGauge pct={rescueCandidate.emptySpacePct} size="sm" />
                   <div className="flex items-center justify-between gap-2 text-caption font-medium">
-                    <span className={packResponse.ppwrRescueCandidate.emptySpacePct <= 50 ? 'text-ok-600' : 'text-warn-600'}>
-                      {packResponse.ppwrRescueCandidate.emptySpacePct}% prazno
+                    <span className={rescueCandidate.emptySpacePct <= 50 ? 'text-ok-700' : 'text-warn-700'}>
+                      {rescueCandidate.emptySpacePct}% empty
                     </span>
                     <span className="chip chip-ok">
-                      €{packResponse.ppwrRescueCandidate.projectedTotalCostEur.toFixed(2)} (ušteda €{Math.max(0, packResponse.naiveBaseline.totalCostEur - packResponse.ppwrRescueCandidate.projectedTotalCostEur).toFixed(2)} vs Manual)
+                      €{rescueCandidate.projectedTotalCostEur.toFixed(2)} (saves €{Math.max(0, packResponse.naiveBaseline.totalCostEur - rescueCandidate.projectedTotalCostEur).toFixed(2)} vs manual)
                     </span>
                   </div>
                   <button
@@ -675,12 +682,20 @@ export const PackStationPage: React.FC<PackStationPageProps> = ({
                     data-testid="ppwr-rescue"
                     disabled={isPacking}
                     className="btn btn-primary w-full mt-1"
-                    title="Pošalji zahtev nabavci za uvrštavanje ove dimenzije u flotu i testiraj u 3D"
+                    title="Send a procurement request to add this size to the fleet and test it in 3D"
                   >
                     <Sparkles className="w-4 h-4" />
-                    Pošalji Zahtev Nabavci &amp; 3D Test
+                    Send Procurement Request &amp; 3D Test
                   </button>
                 </div>
+                ) : (
+                  <div className="bg-surface p-4 space-y-2">
+                    <div className="text-caption text-ink-3">Custom size (box-on-demand)</div>
+                    <p className="text-caption text-ink-2">
+                      Not even a tailored carton can reach 50% for this combination of items. Only an Article 24 exception remains.
+                    </p>
+                  </div>
+                )}
               </div>
 
               {procurementSentMessage && (
@@ -692,11 +707,11 @@ export const PackStationPage: React.FC<PackStationPageProps> = ({
               )}
 
               {ppwrExceptionLogged && (
-                <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 p-3.5 bg-ok-50 border-t border-ok-100 animate-rise-in">
-                  <CheckCircle2 className="w-4 h-4 text-ok-600 shrink-0 hidden sm:block" />
+                <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 p-3.5 bg-ok-50 border-t border-ok-100 animate-rise-in confirm-pulse">
+                  <CheckCircle2 className="w-4 h-4 text-ok-700 shrink-0 hidden sm:block" />
                   <p className="text-caption text-ok-700 flex-1">
-                    <span className="font-semibold">Izuzetak evidentiran: {ppwrExceptionLogged}.</span>{' '}
-                    Član 24.3(b) — tehnička nemogućnost standardnog formata / bezbednost robe. Porudžbina je odobrena za transport uz digitalni carinski sertifikat.
+                    <span className="font-semibold">Exception logged: {ppwrExceptionLogged}.</span>{' '}
+                    Article 24.3(b): technical impossibility of a standard format / safety of the goods. The order is approved for transport with a digital customs certificate.
                   </p>
                   <span className="chip chip-ok shrink-0 self-start sm:self-auto">Cleared for dispatch</span>
                 </div>
@@ -717,6 +732,7 @@ export const PackStationPage: React.FC<PackStationPageProps> = ({
                       setVisibleStep(b.items.length);
                     }}
                     data-active={selectedBoxIndex === idx}
+                    data-testid={`parcel-tab-${idx + 1}`}
                     className="bay-btn h-8 shrink-0"
                   >
                     <span className="tabular-nums">#{idx + 1}</span>
@@ -733,7 +749,7 @@ export const PackStationPage: React.FC<PackStationPageProps> = ({
                   <div className="flex items-center gap-2 text-white">
                     <Sparkles className="w-4 h-4 text-cobalt-300 shrink-0" />
                     <span>
-                      <strong>3D Test Krojene Kutije:</strong>{' '}
+                      <strong>3D Test of the Tailored Carton:</strong>{' '}
                       <span className="font-mono text-cobalt-200">
                         {packResponse.ppwrRescueCandidate.suggestedBox.lengthCm}×{packResponse.ppwrRescueCandidate.suggestedBox.widthCm}×{packResponse.ppwrRescueCandidate.suggestedBox.heightCm} cm
                       </span>{' '}
@@ -744,7 +760,7 @@ export const PackStationPage: React.FC<PackStationPageProps> = ({
                     onClick={() => setIsPreviewingTailoredBox(false)}
                     className="bay-btn h-7 text-micro shrink-0"
                   >
-                    ← Vrati na {packResponse.optimized.boxes[0].box.code}
+                    ← Back to {packResponse.optimized.boxes[0].box.code}
                   </button>
                 </div>
               )}
@@ -860,7 +876,7 @@ export const PackStationPage: React.FC<PackStationPageProps> = ({
                             isCurrent
                               ? 'bg-cobalt-500 text-white'
                               : isVisible
-                              ? 'bg-ink text-white'
+                              ? 'bg-inverse text-white'
                               : 'border border-dashed border-line-strong text-ink-3'
                           }`}
                         >

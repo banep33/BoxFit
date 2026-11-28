@@ -1,5 +1,7 @@
 # BoxFit 3D, QA izveštaj
 
+**Stanje posle ispravki (drugi prolaz).** Svi nalazi iz tabele u odeljku 3, osim onih navedenih u odeljku 8 pod "Preostalo", ispravljeni su, a testovi koji su ih dokumentovali (`it.fails`) pretvoreni su u obične testove. Odeljak 8 navodi svaku izmenu, test koji je potvrđuje i ono što nije urađeno. Tekst odeljaka 1 do 7 opisuje stanje pre ispravki i ostaje kao evidencija.
+
 Osnova: grana `dimitrije` nad `main` (commit `e62fdbc`). Datum izvršenja: 2026-11-28.
 Svi navedeni testovi se nalaze u repozitorijumu i pokreću se komandama iz odeljka 5.
 
@@ -18,16 +20,14 @@ Svi navedeni testovi se nalaze u repozitorijumu i pokreću se komandama iz odelj
 
 ## 2. Rezultati izvršenja
 
-| Sloj | Fajl | Rezultat |
-|---|---|---|
-| Engine unit (postojeći) | `engine/tests/engine.test.ts` | 5/5 prolazi |
-| Engine unit (prošireni, granične vrednosti) | `engine/tests/engine.extended.test.ts` | 44/44 prolazi, od toga 6 označenih kao poznati defekt |
-| Server API | `server/tests/api.test.ts` | 37/37 prolazi, od toga 6 poznatih defekata |
-| Server security | `server/tests/security.test.ts` | 15/15 prolazi, od toga 9 poznatih defekata |
-| Selenium E2E | `e2e/tests/*.e2e.ts` | 37/37 prolazi, od toga 10 poznatih defekata. Poslednja 4 uzastopna puna pokretanja su bila zelena. Ranije je jedan pad bio uzrokovan trkom u aplikaciji (BUG-AUDIT-RACE), a test sada čeka početni audit |
-| Build svih workspace-ova | `npm run build` | Prolazi |
+| Sloj | Fajl | Pre ispravki | Posle ispravki |
+|---|---|---|---|
+| Engine unit | `engine/tests/*.test.ts` | 49 (6 poznatih defekata) | 49/49, 0 poznatih defekata |
+| Server API i security | `server/tests/*.test.ts` | 52 (15 poznatih defekata) | 84/84, 0 poznatih defekata |
+| Selenium E2E | `e2e/tests/*.e2e.ts` | 38 (6 poznatih defekata) | 46/46, 0 poznatih defekata |
+| Build svih workspace-ova | `npm run build` | Prolazi | Prolazi |
 
-Konvencija: test sa prefiksom `BUG-`, `SEC-` ili `A11Y-` u nazivu je napisan `it.fails`. Test tvrdi ispravno ponašanje i trenutno pada, pa ceo paket ostaje zelen. Kad se defekt ispravi, test prestaje da pada i vitest ga prijavljuje kao grešku, što je signal da se oznaka ukloni.
+Konvencija iz prvog prolaza: test sa prefiksom `BUG-`, `SEC-` ili `A11Y-` u nazivu je napisan `it.fails`. Test tvrdi ispravno ponašanje i trenutno pada, pa ceo paket ostaje zelen. Kad se defekt ispravi, test prestaje da pada i vitest ga prijavljuje kao grešku, što je signal da se oznaka ukloni.
 
 ### Matrica test slučajeva (sažetak)
 
@@ -146,13 +146,68 @@ Izmene u aplikaciji potrebne za testiranje: `server/src/app.ts` (izdvojen Expres
 - **Poznata ograničenja.** E2E testovi za mobilni tok koriste Chrome sa lažnom kamerom, pa stvarno skeniranje QR koda nije proveravano. Test tastature pokriva modal za novi SKU, ne i ostale modale. Automatska provera `axe-core` ne zamenjuje ručni test sa čitačem ekrana.
 - **Test `it.fails`.** Ne štiti od pada iz pogrešnog razloga. Pre uklanjanja oznake treba proveriti da test pada zbog tvrdnje, a ne zbog greške u okruženju.
 
-## 7. Go / No-Go
+## 7. Go / No-Go (prvi prolaz)
 
-**No-Go.** Kriterijumi izlaza nisu ispunjeni.
+**No-Go** u tom trenutku. Aktuelna procena je u odeljku 9.
+
+## 8. Ispravke (drugi prolaz)
+
+### Server i engine
+
+| Nalaz | Ispravka | Potvrda |
+|---|---|---|
+| SEC-RESET-UNAUTH, SEC-DELETE-UNAUTH, SEC-CARRIER-UNAUTH | Zajednički tajni ključ (`BOXFIT_API_KEY`, zaglavlje `X-API-Key`, poređenje otporno na tajming) za svaku izmenu. Bez ključa u produkciji server odbija izmene (403). `demo/reset` je isključen u produkciji osim uz `BOXFIT_ALLOW_DEMO_RESET=1`. Nije autentikacija korisnika, jer ključ stiže u bundle klijenta | `server/tests/security.test.ts` (access control, production mode) |
+| SEC-CORS, SEC-HEADERS | `helmet` (CSP, nosniff, bez `X-Powered-By`), CORS samo za izvore iz `BOXFIT_CORS_ORIGINS`, uklonjeno dvostruko montiranje ruta | security testovi |
+| SEC-BODY-LIMIT, SEC-UPLOAD-LIMIT, DoS preko količina | JSON 1 MB, CSV 5 MB, 5000 redova, 1000 porudžbina po auditu, tip fajla CSV, najviše 100 linija, 500 po liniji i 1000 jedinica po porudžbini, ograničenje broja zahteva (`/api/pack` 600/min, `/api/audit` 20/min) | security testovi (413, 400, 429) |
+| BUG-ID-COLLISION, BUG-DUP-SKU | UUID identifikatori, `INSERT ... ON CONFLICT(id) DO UPDATE` umesto `INSERT OR REPLACE`, 409 za dupli SKU i šifru | `api.test.ts` |
+| BUG-DEL-404, BUG-UNKNOWN-PRODUCT, BUG-UNKNOWN-CARRIER | 404 pri brisanju nepostojećeg, 422 za nepoznat `productId` i `carrierId`, 400 za nevalidnu količinu u CSV-u | `api.test.ts` |
+| BUG-TOGGLE-ACTIVE | `PUT` prihvata delimične izmene bez ubacivanja podrazumevanih vrednosti u netaknuta polja | `api.test.ts`, E2E |
+| Statusi grešaka i curenje | Jedan error handler (400, 401, 403, 404, 409, 413, 422, 500) bez stack-a u odgovoru | security testovi |
+| Idempotentnost | `Idempotency-Key` na kreiranju, klijent ga šalje | security testovi |
+| BUG-RESCUE-NOT-COMPLIANT | Rescue kutija se predlaže samo ako zaista ostvaruje 50% ili manje, bez fiksnih minimuma, a pakovanje u jednu kutiju prvo bira usklađene kutije, pa najnižu cenu | `engine.extended.test.ts`, E2E |
+| BUG-FAKE-CARDBOARD | Ušteda kartona se sabira iz stvarnih rezultata po porudžbini | engine test |
+| BUG-NAIVE-MULTIBOX | Baseline računa broj kutija po zapremini i nosivosti | engine test |
+| BUG-RANDOM-INSTANCEID, BUG-UNSORTED-TIERS | Deterministični `instanceId`, tarife se sortiraju pre izbora stepena | engine testovi |
+| BUG-PRESET-MULTIBOX-NO-SPLIT | Preset je povećan na 15 jedinica i deli se u 2 paketa (BOX-XL i BOX-L). Važi za novu bazu ili posle `demo/reset` | E2E |
+| Zavisnosti | `npm audit` je smanjen sa 8 na 2 nalaza (zod 4, multer 2, csv-parse 7, vitest 5) | `npm audit` |
+
+### Klijent
+
+| Nalaz | Ispravka | Potvrda |
+|---|---|---|
+| BUG-AUDIT-RACE | Novi audit prekida prethodni (`AbortController`), demo audit pri otvaranju se preskače ako je korisnik već pokrenuo svoj. Isto za pakovanje na Pack Station | E2E |
+| BUG-ARTICLE24-VOLATILE | Izuzetak se čuva u `localStorage` po sadržaju porudžbine, a oznaka koristi `crypto.randomUUID()`. Panel za izuzetak se prikazuje i kada rescue kutija nije ostvariva | E2E |
+| PERF-AUDIOCTX | Jedan deljeni `AudioContext` | E2E (25 skeniranja, najviše 1 kontekst) |
+| A11Y: dugmad, select, label | Redizajn je već dodao `aria-label`, a `axe-core` posle ispravki ne prijavljuje nijednu povredu na tri ekrana u svetloj i tamnoj temi | `a11y-report.e2e.ts` (strogo) |
+| A11Y-MODAL | Zarobljen fokus i vraćanje fokusa na okidač (uz postojeći `role="dialog"`, Escape i zaključavanje skrolovanja) | E2E |
+| Privatnost | Font Archivo i QR biblioteka se isporučuju sa istog origina, `slips.html` više ne koristi CDN, source mape isključene, stranica `privacy.html`, nema kolačića | E2E (svi resursi sa istog origina, nema kolačića) |
+| Performanse paketa | Ulazni JS paket je pao sa 1.99 MB na 117 KB. `three` (1.1 MB), `recharts` i `html5-qrcode` se učitavaju po potrebi | `npm run build` |
+
+### UI/UX (na postojećem "die-line" sistemu)
+
+- **Tokeni.** Paleta je prebačena u OKLCH promenljive (`client/scripts/gen-tokens.py` generiše `src/styles/tokens.css`), svetla tema je preračunata iz postojećih heksadecimalnih vrednosti, a ivice su alfa vrednosti boje teksta.
+- **Tamna tema** sa dubinom (svetlija površina, tanka svetla ivica i gornji highlight umesto senke). Prekidač teme menja ikonicu uz zamućenje, nema treptanja pri učitavanju, a tema prati sistemsku postavku dok korisnik ne izabere.
+- **Interakcije.** Pritisak dugmeta `scale(0.97)`, prelaz između stranica preko View Transitions (160 ms, poštuje `prefers-reduced-motion`), puls potvrde pri evidentiranju izuzetka, toast sa opcijom "Undo" umesto `confirm()` pri brisanju, optimistično prebacivanje kutije, učitavanje u fazama (ništa do 1 s, skeleton do 10 s, zatim proteklo vreme), meni komandi (`Ctrl+K`) i prečice `Alt+1/2/3`.
+- **Mobilni prikaz.** Mete dodira od 44 px na uređajima sa dodirom, `dvh`, `safe-area-inset` na zaglavljima, mikro-fontovi podignuti na 11 px.
+- **Detektor** (`impeccable detect`) prijavljuje jednu savetodavnu napomenu: pozadinska mreža tela stranice. Zadržana je jer je deo postojećeg identiteta (podloga za sečenje kartona) i bila je tu pre ovih izmena.
+
+### Preostalo (nije urađeno)
+
+- Ključ API-ja je zajednička tajna u bundle-u klijenta. Prava autentikacija po korisniku nije dodata.
+- CSP za statički frontend mora da postavi hosting ispred aplikacije. `helmet` pokriva samo API.
+- Batch audit se i dalje izvršava sinhrono u jednoj niti (oko 28 zahteva u sekundi, p50 1.8 s pri 50 korisnika). Ograničenja broja zahteva i veličine ublažavaju zloupotrebu, ali premeštanje u radnu nit nije urađeno.
+- `npm audit`: preostala 2 nalaza su u `vite` i `esbuild` (razvojni server), a ispravka traži Vite 8.
+- `/api/network-info` i dalje vraća LAN adresu, jer je potrebna za QR kod.
+- Ručni test čitačem ekrana, produkcioni build za WebGL i merenje preko mreže.
+- Stavke iz liste koje nisu primenjene. Teksture i dekorativni efekti (filc, rebrasto staklo, zrnasti gradijenti, ASCII i slično) i pokreti iz crtanog filma (squash, stretch, lukovi, anticipacija) ne služe alatu koji se koristi stalno. Stavke za Next.js, Supabase, Stripe, JWT, COPPA, email i slično ne važe za aplikaciju bez naloga, plaćanja i emaila.
+
+## 9. Go / No-Go (aktuelno)
+
+**Uslovni Go za interni razvoj i demo.** Za javnu objavu ostaje No-Go dok se ne uvede autentikacija po korisniku i ne postavi CSP na hostingu.
 
 | Kriterijum | Stanje |
 |---|---|
-| 0 otvorenih P0, Blocker i Critical security nalaza | Nije ispunjen (3 P0 nalaza) |
-| 100% prolaznost fizičkih i PPWR invarijanti, prosek ispod 30 ms | Fizičke invarijante i brzina su ispunjene. PPWR rescue tok nije ispravan |
-| 100% prolaznost kritičnih E2E tokova | Tokovi prolaze osim u mestima gde je defekt potvrđen (rescue, toggle, preset, Član 24) |
-| 0 Critical/Serious WCAG 2.1 AA povreda | Nije ispunjen (critical `button-name`, `select-name`, `label`, serious `color-contrast`, modali bez dijalog semantike) |
+| 0 otvorenih P0, Blocker i Critical nalaza | Ispunjen za kod. Autentikacija po korisniku je preostala za javnu objavu |
+| 100% prolaznost fizičkih i PPWR invarijanti, prosek ispod 30 ms | Ispunjen (49/49, prosek ispod 1 ms) |
+| 100% prolaznost kritičnih E2E tokova | Ispunjen (46/46) |
+| 0 Critical/Serious WCAG 2.1 AA povreda | Ispunjen u automatskoj proveri za obe teme. Ručni test čitačem ekrana nije urađen |

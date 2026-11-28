@@ -30,8 +30,8 @@ export const PackKpiBar: React.FC<PackKpiBarProps> = ({
       <div className="p-3.5 sm:px-4 border-b md:border-b-0 md:border-r border-line">
         <div className="text-caption text-ink-3">Saved vs manual</div>
         <div className="flex items-baseline gap-1.5 mt-1">
-          <span className="figure text-display text-ok-600">€{savings.eurPerOrder.toFixed(2)}</span>
-          <span className="text-small font-semibold text-ok-600">−{savings.pctSaved}%</span>
+          <span className="figure text-display text-ok-700">€{savings.eurPerOrder.toFixed(2)}</span>
+          <span className="text-small font-semibold text-ok-700">−{savings.pctSaved}%</span>
         </div>
         <div className="text-micro text-ink-3 mt-1">{savings.cardboardSavedKg} kg less cardboard</div>
       </div>
@@ -40,10 +40,12 @@ export const PackKpiBar: React.FC<PackKpiBarProps> = ({
       <div className="col-span-2 md:col-span-1 p-3.5 sm:px-4">
         <div className="flex items-center justify-between gap-2">
           <span className="text-caption text-ink-3">Empty space, EU PPWR limit 50%</span>
-          <PpwrBadge compliant={optimized.ppwrCompliant} exempt={isExceptionLogged} size="sm" />
+          <span data-testid="kpi-ppwr">
+            <PpwrBadge compliant={optimized.ppwrCompliant} exempt={isExceptionLogged} size="sm" />
+          </span>
         </div>
         <div className="flex items-center gap-4 mt-1">
-          <span className={`figure text-display shrink-0 ${optimized.ppwrCompliant ? 'text-ink' : 'text-bad-600'}`}>
+          <span className={`figure text-display shrink-0 ${optimized.ppwrCompliant ? 'text-ink' : 'text-bad-700'}`}>
             {optimized.avgEmptySpacePct}%
           </span>
           <div className="flex-1 pt-1.5">

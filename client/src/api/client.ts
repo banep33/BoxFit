@@ -10,121 +10,125 @@ import {
 } from '@boxfit/shared';
 
 const API_BASE = '/api';
+const CATALOG_BASE = `${API_BASE}/catalog`;
 
-export async function fetchCatalog(): Promise<CatalogResponse> {
-  const res = await fetch(`${API_BASE}/catalog`);
-  if (!res.ok) throw new Error('Failed to load catalog');
-  return res.json();
+// Shared secret for internal deployments (see server/src/security.ts). It ships inside the
+// bundle, so it only deters casual misuse and is not a substitute for per-user authentication.
+const API_KEY: string | undefined = import.meta.env.VITE_API_KEY;
+
+interface RequestOptions {
+  method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
+  body?: unknown;
+  signal?: AbortSignal;
+  idempotent?: boolean;
 }
 
-export async function createProduct(product: Omit<Product, 'id'>): Promise<Product> {
-  const res = await fetch(`${API_BASE}/products`, {
+async function errorMessage(res: Response, fallback: string): Promise<string> {
+  const payload = await res.json().catch(() => null);
+  return payload && typeof payload.error === 'string' ? payload.error : fallback;
+}
+
+async function request<T>(path: string, fallbackError: string, options: RequestOptions = {}): Promise<T> {
+  const { method = 'GET', body, signal, idempotent = false } = options;
+  const headers: Record<string, string> = {};
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (API_KEY && method !== 'GET') headers['X-API-Key'] = API_KEY;
+  if (idempotent) headers['Idempotency-Key'] = crypto.randomUUID();
+
+  const res = await fetch(path, {
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+    signal
+  });
+  if (!res.ok) throw new Error(await errorMessage(res, fallbackError));
+  return res.json() as Promise<T>;
+}
+
+export function fetchCatalog(signal?: AbortSignal): Promise<CatalogResponse> {
+  return request(CATALOG_BASE, 'Failed to load catalog', { signal });
+}
+
+export function createProduct(product: Omit<Product, 'id'>): Promise<Product> {
+  return request(`${CATALOG_BASE}/products`, 'Failed to create product', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(product)
+    body: product,
+    idempotent: true
   });
-  if (!res.ok) throw new Error('Failed to create product');
-  return res.json();
 }
 
-export async function updateProduct(id: string, product: Partial<Product>): Promise<Product> {
-  const res = await fetch(`${API_BASE}/products/${id}`, {
+export function updateProduct(id: string, product: Partial<Product>): Promise<Product> {
+  return request(`${CATALOG_BASE}/products/${encodeURIComponent(id)}`, 'Failed to update product', {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(product)
+    body: product
   });
-  if (!res.ok) throw new Error('Failed to update product');
-  return res.json();
 }
 
 export async function deleteProduct(id: string): Promise<void> {
-  const res = await fetch(`${API_BASE}/products/${id}`, {
+  await request(`${CATALOG_BASE}/products/${encodeURIComponent(id)}`, 'Failed to delete product', {
     method: 'DELETE'
   });
-  if (!res.ok) throw new Error('Failed to delete product');
 }
 
-export async function createBox(box: Omit<BoxType, 'id'>): Promise<BoxType> {
-  const res = await fetch(`${API_BASE}/boxes`, {
+export function createBox(box: Omit<BoxType, 'id'>): Promise<BoxType> {
+  return request(`${CATALOG_BASE}/boxes`, 'Failed to create box', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(box)
+    body: box,
+    idempotent: true
   });
-  if (!res.ok) throw new Error('Failed to create box');
-  return res.json();
 }
 
-export async function updateBox(id: string, box: Partial<BoxType>): Promise<BoxType> {
-  const res = await fetch(`${API_BASE}/boxes/${id}`, {
+export function updateBox(id: string, box: Partial<BoxType>): Promise<BoxType> {
+  return request(`${CATALOG_BASE}/boxes/${encodeURIComponent(id)}`, 'Failed to update box', {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(box)
+    body: box
   });
-  if (!res.ok) throw new Error('Failed to update box');
-  return res.json();
 }
 
 export async function deleteBox(id: string): Promise<void> {
-  const res = await fetch(`${API_BASE}/boxes/${id}`, {
+  await request(`${CATALOG_BASE}/boxes/${encodeURIComponent(id)}`, 'Failed to delete box', {
     method: 'DELETE'
   });
-  if (!res.ok) throw new Error('Failed to delete box');
 }
 
-export async function updateCarrier(id: string, carrier: Partial<CarrierTariff>): Promise<CarrierTariff> {
-  const res = await fetch(`${API_BASE}/carriers/${id}`, {
+export function updateCarrier(id: string, carrier: Partial<CarrierTariff>): Promise<CarrierTariff> {
+  return request(`${CATALOG_BASE}/carriers/${encodeURIComponent(id)}`, 'Failed to update carrier', {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(carrier)
+    body: carrier
   });
-  if (!res.ok) throw new Error('Failed to update carrier');
-  return res.json();
 }
 
-export async function packOrderApi(request: PackRequest): Promise<PackResponse> {
-  const res = await fetch(`${API_BASE}/pack`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(request)
-  });
-  if (!res.ok) throw new Error('Failed to pack order');
-  return res.json();
+export function packOrderApi(request_: PackRequest, signal?: AbortSignal): Promise<PackResponse> {
+  return request(`${API_BASE}/pack`, 'Failed to pack order', { method: 'POST', body: request_, signal });
 }
 
-export async function fetchPresets(): Promise<DemoPreset[]> {
-  const res = await fetch(`${API_BASE}/demo/presets`);
-  if (!res.ok) throw new Error('Failed to fetch demo presets');
-  return res.json();
+export function fetchPresets(signal?: AbortSignal): Promise<DemoPreset[]> {
+  return request(`${API_BASE}/demo/presets`, 'Failed to fetch demo presets', { signal });
 }
 
 export async function resetDemoData(): Promise<void> {
-  const res = await fetch(`${API_BASE}/demo/reset`, { method: 'POST' });
-  if (!res.ok) throw new Error('Failed to reset demo data');
+  await request(`${API_BASE}/demo/reset`, 'Failed to reset demo data', { method: 'POST' });
 }
 
-export async function runBatchAudit(carrierId: string, csvFile?: File): Promise<BatchAuditResponse> {
-  if (csvFile) {
-    const formData = new FormData();
-    formData.append('csvFile', csvFile);
-    formData.append('carrierId', carrierId);
-    const res = await fetch(`${API_BASE}/audit/batch`, {
+export async function runBatchAudit(
+  carrierId: string,
+  csvFile?: File,
+  signal?: AbortSignal
+): Promise<BatchAuditResponse> {
+  if (!csvFile) {
+    return request(`${API_BASE}/audit/batch`, 'Failed to run batch audit', {
       method: 'POST',
-      body: formData
+      body: { carrierId, useDemoDataset: true },
+      signal
     });
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.error || 'Failed to process CSV file');
-    }
-    return res.json();
-  } else {
-    const res = await fetch(`${API_BASE}/audit/batch`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ carrierId, useDemoDataset: true })
-    });
-    if (!res.ok) throw new Error('Failed to run batch audit');
-    return res.json();
   }
+
+  const formData = new FormData();
+  formData.append('csvFile', csvFile);
+  formData.append('carrierId', carrierId);
+  const res = await fetch(`${API_BASE}/audit/batch`, { method: 'POST', body: formData, signal });
+  if (!res.ok) throw new Error(await errorMessage(res, 'Failed to process CSV file'));
+  return res.json();
 }
 
 export interface ProcurementLogItem {
@@ -141,7 +145,7 @@ export interface ProcurementLogItem {
   requestCount: number;
 }
 
-export async function logIdealBox(payload: {
+export function logIdealBox(payload: {
   orderId: string;
   usedBoxCode: string;
   voidSpacePct: number;
@@ -150,19 +154,18 @@ export async function logIdealBox(payload: {
   idealHeightCm: number;
   potentialSavingsEur: number;
 }): Promise<{ success: boolean; log: ProcurementLogItem }> {
-  const res = await fetch(`${API_BASE}/audit/log-ideal-box`, {
+  return request(`${API_BASE}/audit/log-ideal-box`, 'Failed to log ideal box request', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload)
+    body: payload
   });
-  if (!res.ok) throw new Error('Failed to log ideal box request');
-  return res.json();
 }
 
 export async function fetchProcurementLogs(): Promise<ProcurementLogItem[]> {
-  const res = await fetch(`${API_BASE}/audit/procurement-logs`);
-  if (!res.ok) return [];
-  return res.json();
+  try {
+    return await request<ProcurementLogItem[]>(`${API_BASE}/audit/procurement-logs`, 'Failed to load procurement logs');
+  } catch {
+    return [];
+  }
 }
 
 export async function resolveProcurementLogs(
@@ -170,9 +173,12 @@ export async function resolveProcurementLogs(
   idealWidthCm: number,
   idealHeightCm: number
 ): Promise<void> {
-  await fetch(`${API_BASE}/audit/procurement-logs/resolve`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ idealLengthCm, idealWidthCm, idealHeightCm })
-  });
+  try {
+    await request(`${API_BASE}/audit/procurement-logs/resolve`, 'Failed to resolve procurement logs', {
+      method: 'POST',
+      body: { idealLengthCm, idealWidthCm, idealHeightCm }
+    });
+  } catch (err) {
+    console.warn('Procurement log resolve failed:', err);
+  }
 }

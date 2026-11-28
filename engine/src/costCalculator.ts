@@ -11,15 +11,17 @@ export function calculateShippingCost(
     return 0;
   }
 
-  // Find first tier where billable weight fits
-  for (const tier of carrier.tiers) {
+  // Tariffs are not guaranteed to arrive sorted; pick the lowest tier that fits.
+  const tiers = [...carrier.tiers].sort((a, b) => a.maxBillableKg - b.maxBillableKg);
+
+  for (const tier of tiers) {
     if (billableWeightKg <= tier.maxBillableKg + 1e-4) {
       return Number(tier.priceEur.toFixed(2));
     }
   }
 
   // Above highest tier: highest tier price + excess kg * overweight rate
-  const highestTier = carrier.tiers[carrier.tiers.length - 1];
+  const highestTier = tiers[tiers.length - 1];
   const excessKg = billableWeightKg - highestTier.maxBillableKg;
   const surcharge = Math.ceil(excessKg) * carrier.overweightPerKgEur;
   return Number((highestTier.priceEur + surcharge).toFixed(2));

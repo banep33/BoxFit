@@ -6,6 +6,7 @@ import {
   PackRequest,
   PackResponse,
   PlacedItem,
+  PpwrRescueCandidate,
   Product
 } from '@boxfit/shared';
 import {
@@ -39,14 +40,14 @@ export function expandOrderItems(
   productMap: Map<string, Product>
 ): ExpandedItem[] {
   const expanded: ExpandedItem[] = [];
+  const unitsPerSku = new Map<string, number>();
   for (const item of items) {
     const prod = productMap.get(item.productId);
     if (!prod) continue;
     for (let q = 0; q < item.quantity; q++) {
-      expanded.push({
-        instanceId: `${prod.sku}-${q + 1}-${Math.random().toString(36).substring(2, 6)}`,
-        product: prod
-      });
+      const unitNumber = (unitsPerSku.get(prod.sku) ?? 0) + 1;
+      unitsPerSku.set(prod.sku, unitNumber);
+      expanded.push({ instanceId: `${prod.sku}-${unitNumber}`, product: prod });
     }
   }
 
@@ -282,7 +283,8 @@ export function packOrder(
   // 1. Try single box packing across all available active boxes
   const singleBoxCandidates: PackedBoxResult[] = [];
 
-  for (const box of activeBoxes) {
+  const singleBoxPool = expandedItems.length > 0 ? activeBoxes : [];
+  for (const box of singleBoxPool) {
     const { placedItems, unpackedItems } = packSingleBox(box, expandedItems);
     if (unpackedItems.length === 0 && placedItems.length === expandedItems.length) {
       const metrics = calculateBoxMetrics(box, placedItems, carrier);
@@ -294,8 +296,11 @@ export function packOrder(
   const unpackedProductIds: string[] = [];
 
   if (singleBoxCandidates.length > 0) {
-    // Pick the box with lowest total cost (tie-breaker: lower empty space %)
+    // Prefer EU PPWR compliant boxes, then lowest total cost (tie-breaker: lower empty space %)
     singleBoxCandidates.sort((a, b) => {
+      if (a.ppwrCompliant !== b.ppwrCompliant) {
+        return a.ppwrCompliant ? -1 : 1;
+      }
       if (Math.abs(a.totalCostEur - b.totalCostEur) > EPSILON) {
         return a.totalCostEur - b.totalCostEur;
       }
@@ -395,48 +400,16 @@ export function packOrder(
 
   const computeTimeMs = Number((performance.now() - startTime).toFixed(1));
 
-  // Compute PPWR rescue candidate if order fails EU PPWR (void > 50%)
-  let ppwrRescueCandidate: import('@boxfit/shared').PpwrRescueCandidate | undefined = undefined;
+  let ppwrRescueCandidate: PpwrRescueCandidate | undefined = undefined;
 
   if (!ppwrCompliant && packedBoxes.length > 0) {
-    const allPlaced = packedBoxes.flatMap(b => b.items);
-    if (allPlaced.length > 0) {
-      const maxX = Math.max(...allPlaced.map(it => it.x + it.dx));
-      const maxY = Math.max(...allPlaced.map(it => it.y + it.dy));
-      const maxZ = Math.max(...allPlaced.map(it => it.z + it.dz));
-
-      const candL = Math.max(12, roundToEven(maxX + 1.5));
-      const candH = Math.max(8, roundToEven(maxY + 1.5));
-      const candW = Math.max(10, roundToEven(maxZ + 1.5));
-
-      const surfaceAreaCm2 = 2 * (candL * candW + candL * candH + candW * candH);
-      const boxCostEur = Number(Math.max(0.35, surfaceAreaCm2 * 0.000215).toFixed(2));
-      const cardboardWeightKg = Number(Math.max(0.12, surfaceAreaCm2 * 0.000082).toFixed(2));
-
-      const suggestedBox: BoxType = {
-        id: `box-rescue-${candL}x${candW}x${candH}`,
-        code: `BOX-${candL}X${candW}X${candH}`,
-        name: `Box Tailored ${candL}×${candW}×${candH} cm`,
-        lengthCm: candL,
-        widthCm: candW,
-        heightCm: candH,
-        maxWeightKg: Math.max(10, Math.ceil(expandedItems.reduce((acc, it) => acc + it.product.weightKg, 0) * 1.5)),
-        boxCostEur,
-        cardboardWeightKg,
-        active: true
-      };
-
-      const rescueMetrics = calculateBoxMetrics(suggestedBox, allPlaced, carrier);
-      const projectedSavingsEur = Number(Math.max(0, totalCostEur - rescueMetrics.totalCostEur).toFixed(2));
-
-      ppwrRescueCandidate = {
-        suggestedBox,
-        emptySpacePct: rescueMetrics.emptySpacePct,
-        projectedTotalCostEur: rescueMetrics.totalCostEur,
-        projectedSavingsEur,
-        rationale: `Current catalog boxes leave ${avgEmptySpacePct}% empty space. Custom dimension ${candL}×${candW}×${candH} cm brings void space down to ${rescueMetrics.emptySpacePct}% (PASSES EU PPWR ≤50%).`
-      };
-    }
+    ppwrRescueCandidate = buildPpwrRescueCandidate(
+      packedBoxes.flatMap(b => b.items),
+      expandedItems.reduce((acc, it) => acc + it.product.weightKg, 0),
+      carrier,
+      totalCostEur,
+      avgEmptySpacePct
+    );
   }
 
   return {
@@ -463,7 +436,61 @@ export function packOrder(
   };
 }
 
-function roundToEven(val: number): number {
-  const rounded = Math.round(val);
-  return rounded % 2 === 0 ? rounded : rounded + 1;
+const RESCUE_BUFFERS_CM = [1.5, 1, 0.5, 0];
+const RESCUE_MIN_SIDE_CM = 4;
+const CARDBOARD_EUR_PER_CM2 = 0.000215;
+const CARDBOARD_KG_PER_CM2 = 0.000082;
+const MIN_BOX_COST_EUR = 0.35;
+const MIN_CARDBOARD_KG = 0.12;
+const MIN_RESCUE_MAX_WEIGHT_KG = 10;
+const RESCUE_WEIGHT_MARGIN = 1.5;
+
+/**
+ * Suggests a tailored box around the packed items. The suggestion is only returned when the
+ * tailored box really satisfies EU PPWR (void <= 50%), so the rationale never overstates the result.
+ */
+function buildPpwrRescueCandidate(
+  placed: PlacedItem[],
+  itemsWeightKg: number,
+  carrier: CarrierTariff,
+  currentTotalCostEur: number,
+  currentEmptySpacePct: number
+): PpwrRescueCandidate | undefined {
+  if (placed.length === 0) return undefined;
+
+  const extentX = Math.max(...placed.map(it => it.x + it.dx));
+  const extentY = Math.max(...placed.map(it => it.y + it.dy));
+  const extentZ = Math.max(...placed.map(it => it.z + it.dz));
+
+  for (const buffer of RESCUE_BUFFERS_CM) {
+    const length = Math.max(RESCUE_MIN_SIDE_CM, Math.ceil(extentX + buffer));
+    const height = Math.max(RESCUE_MIN_SIDE_CM, Math.ceil(extentY + buffer));
+    const width = Math.max(RESCUE_MIN_SIDE_CM, Math.ceil(extentZ + buffer));
+
+    const surfaceAreaCm2 = 2 * (length * width + length * height + width * height);
+    const suggestedBox: BoxType = {
+      id: `box-rescue-${length}x${width}x${height}`,
+      code: `BOX-${length}X${width}X${height}`,
+      name: `Box Tailored ${length}×${width}×${height} cm`,
+      lengthCm: length,
+      widthCm: width,
+      heightCm: height,
+      maxWeightKg: Math.max(MIN_RESCUE_MAX_WEIGHT_KG, Math.ceil(itemsWeightKg * RESCUE_WEIGHT_MARGIN)),
+      boxCostEur: Number(Math.max(MIN_BOX_COST_EUR, surfaceAreaCm2 * CARDBOARD_EUR_PER_CM2).toFixed(2)),
+      cardboardWeightKg: Number(Math.max(MIN_CARDBOARD_KG, surfaceAreaCm2 * CARDBOARD_KG_PER_CM2).toFixed(2)),
+      active: true
+    };
+
+    const metrics = calculateBoxMetrics(suggestedBox, placed, carrier);
+    if (!metrics.ppwrCompliant) continue;
+
+    return {
+      suggestedBox,
+      emptySpacePct: metrics.emptySpacePct,
+      projectedTotalCostEur: metrics.totalCostEur,
+      projectedSavingsEur: Number(Math.max(0, currentTotalCostEur - metrics.totalCostEur).toFixed(2)),
+      rationale: `Current catalog boxes leave ${currentEmptySpacePct}% empty space. Custom dimension ${length}×${width}×${height} cm brings void space down to ${metrics.emptySpacePct}% (PASSES EU PPWR ≤50%).`
+    };
+  }
+  return undefined;
 }

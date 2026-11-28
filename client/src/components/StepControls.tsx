@@ -74,7 +74,7 @@ export const StepControls: React.FC<StepControlsProps> = ({
           aria-label="Packing step"
           className="flex-1 h-1.5 rounded-full appearance-none cursor-pointer"
           style={{
-            background: `linear-gradient(90deg, #2E5BFF ${progress}%, #24324B ${progress}%)`
+            background: `linear-gradient(90deg, oklch(var(--cobalt-500)) ${progress}%, oklch(var(--bay-line)) ${progress}%)`
           }}
         />
       </div>
@@ -82,6 +82,7 @@ export const StepControls: React.FC<StepControlsProps> = ({
       <div className="flex items-center gap-1.5 ml-auto">
         <button
           onClick={onToggleExploded}
+          data-testid="toggle-exploded"
           data-active={isExploded}
           aria-pressed={isExploded}
           aria-label="Exploded view"
@@ -93,6 +94,7 @@ export const StepControls: React.FC<StepControlsProps> = ({
         </button>
         <button
           onClick={onToggleWireframe}
+          data-testid="toggle-xray"
           data-active={isWireframe}
           aria-pressed={isWireframe}
           aria-label="X-ray view"
@@ -102,7 +104,7 @@ export const StepControls: React.FC<StepControlsProps> = ({
           <ScanEye className="w-4 h-4" />
           <span className="hidden sm:inline">X-ray</span>
         </button>
-        <button onClick={onResetCamera} className="bay-btn w-9 px-0" title="Reset camera angle" aria-label="Reset camera">
+        <button onClick={onResetCamera} data-testid="reset-camera" className="bay-btn w-9 px-0" title="Reset camera angle" aria-label="Reset camera">
           <RotateCcw className="w-4 h-4" />
         </button>
       </div>

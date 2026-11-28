@@ -73,26 +73,27 @@ export const MobileTerminalModal: React.FC<MobileTerminalModalProps> = ({
       open={isOpen}
       onClose={onClose}
       icon={<Smartphone className="w-4 h-4" />}
-      title="Mobilni terminal: skeniranje otpremnice"
-      subtitle="Izaberite scenario i skenirajte QR kod kamerom telefona."
+      title="Mobile terminal: scan packing slip"
+      subtitle="Choose a scenario and scan the QR code with your phone camera."
       footer={
         <>
-          <button onClick={() => window.open('/slips.html', '_blank')} className="btn btn-ghost mr-auto">
+          <button onClick={() => window.open('/slips.html', '_blank', 'noopener,noreferrer')} data-testid="open-slips" className="btn btn-ghost mr-auto">
             <Printer className="w-4 h-4" />
-            Otpremnice za štampu
+            Printable packing slips
           </button>
           <button onClick={onClose} className="btn btn-secondary">
-            Zatvori
+            Close
           </button>
           <button
             onClick={() => {
               onClose();
               onSwitchToMobileMode();
             }}
+            data-testid="simulate-on-desktop"
             className="btn btn-primary"
           >
             <Smartphone className="w-4 h-4" />
-            Simuliraj na računaru
+            Simulate on this computer
           </button>
         </>
       }
@@ -104,20 +105,22 @@ export const MobileTerminalModal: React.FC<MobileTerminalModalProps> = ({
             aria-selected={isPass}
             data-active={isPass}
             onClick={() => setSelectedScenario('pass')}
+            data-testid="scenario-pass"
             className="seg-item flex-1 h-9"
           >
             <CheckCircle2 className={`w-4 h-4 ${isPass ? 'text-ok-500' : ''}`} />
-            Odgovara normi
+            Meets the limit
           </button>
           <button
             role="tab"
             aria-selected={!isPass}
             data-active={!isPass}
             onClick={() => setSelectedScenario('violation')}
+            data-testid="scenario-violation"
             className="seg-item flex-1 h-9"
           >
             <AlertTriangle className={`w-4 h-4 ${!isPass ? 'text-bad-500' : ''}`} />
-            Prekoračenje
+            Over the limit
           </button>
         </div>
 
@@ -138,18 +141,18 @@ export const MobileTerminalModal: React.FC<MobileTerminalModalProps> = ({
             <div className="space-y-1.5">
               <div className="text-h2 font-bold condensed tracking-wide">{isPass ? 'ORD-2026-0042' : 'ORD-2026-9041'}</div>
               {isPass ? (
-                <span className="chip chip-ok">Standardno, kutija BOX-M postoji</span>
+                <span className="chip chip-ok">Standard, BOX-M exists</span>
               ) : (
-                <span className="chip chip-bad">Prazno &gt; 50%, nema odgovarajuće kutije</span>
+                <span className="chip chip-bad">Empty space &gt; 50%, no suitable carton</span>
               )}
             </div>
             <div className="text-caption text-ink-2 leading-relaxed">
               <p className="flex items-center justify-center sm:justify-start gap-1.5 font-semibold text-ink">
                 <ScanLine className="w-4 h-4 text-cobalt-500" />
-                Uperite kameru telefona u QR kod
+                Point your phone camera at the QR code
               </p>
               <p className="mt-1 text-ink-3">
-                Telefon se oglasi zvučnim signalom, prikaže listu artikala i nakon potvrde izračuna 3D pakovanje.
+                The phone beeps, shows the item list and, once confirmed, calculates the 3D packing.
               </p>
             </div>
             {activeUrl && (

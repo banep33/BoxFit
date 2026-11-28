@@ -48,14 +48,14 @@ describe('E2E-08 accessibility (axe-core, WCAG 2.1 AA)', () => {
       .map(v => ({ id: v.id, impact: String(v.impact), nodes: v.nodes.length }));
   }
 
-  it.fails('A11Y-PACK-STATION should_have_no_critical_or_serious_violations_on_pack_station', async () => {
+  it('A11Y-PACK-STATION should_have_no_critical_or_serious_violations_on_pack_station', async () => {
     const pack = new PackStationPage(driver());
     await pack.open();
     await pack.waitLoaded();
     expect(await audit()).toEqual([]);
   });
 
-  it.fails('A11Y-CATALOG should_have_no_critical_or_serious_violations_on_catalog', async () => {
+  it('A11Y-CATALOG should_have_no_critical_or_serious_violations_on_catalog', async () => {
     const nav = new NavbarPage(driver());
     await nav.open();
     await nav.goToCatalog();

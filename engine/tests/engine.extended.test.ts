@@ -97,7 +97,7 @@ describe('calculateShippingCost boundaries', () => {
     expect(calculateShippingCost(3, { ...carrier, tiers: [] })).toBe(0);
   });
 
-  it.fails('BUG-UNSORTED-TIERS should_pick_cheapest_fitting_tier_when_tiers_are_unsorted', () => {
+  it('should_pick_cheapest_fitting_tier_when_tiers_are_unsorted', () => {
     const unsorted = { ...carrier, tiers: [...carrier.tiers].reverse() };
     expect(calculateShippingCost(0.5, unsorted)).toBe(4);
   });
@@ -291,7 +291,7 @@ describe('packOrder behaviour', () => {
     expect(res.ppwrRescueCandidate).toBeDefined();
   });
 
-  it.fails('BUG-RESCUE-NOT-COMPLIANT should_offer_rescue_box_that_actually_passes_ppwr_for_small_items', () => {
+  it('should_offer_rescue_box_that_actually_passes_ppwr_for_small_items', () => {
     const res = packOrder({ items: [{ productId: 'a', quantity: 1 }], carrierId: 'c1' }, catalog, [boxes[1]], [carrier]);
     expect(res.ppwrRescueCandidate!.emptySpacePct).toBeLessThanOrEqual(50);
   });
@@ -303,14 +303,14 @@ describe('packOrder behaviour', () => {
     expect(run()).toEqual(run());
   });
 
-  it.fails('BUG-RANDOM-INSTANCEID should_produce_identical_instance_ids_when_same_order_is_packed_twice', () => {
+  it('should_produce_identical_instance_ids_when_same_order_is_packed_twice', () => {
     const run = () =>
       packOrder({ items: [{ productId: 'a', quantity: 3 }], carrierId: 'c1' }, catalog, boxes, [carrier])
         .optimized.boxes.flatMap(bx => bx.items.map(i => i.instanceId));
     expect(run()).toEqual(run());
   });
 
-  it.fails('BUG-EMPTY-ORDER should_not_return_a_box_when_every_productId_is_unknown', () => {
+  it('should_not_return_a_box_when_every_productId_is_unknown', () => {
     const res = packOrder({ items: [{ productId: 'ghost', quantity: 1 }], carrierId: 'c1' }, catalog, boxes, [carrier]);
     expect(res.optimized.boxes).toHaveLength(0);
   });
@@ -323,7 +323,7 @@ describe('naive baseline', () => {
     expect(res.boxCount).toBe(1);
   });
 
-  it.fails('BUG-NAIVE-MULTIBOX should_report_box_count_equal_to_optimised_boxes_for_multibox_orders', () => {
+  it('should_report_box_count_equal_to_optimised_boxes_for_multibox_orders', () => {
     const items = [product({ lengthCm: 9, widthCm: 9, heightCm: 9 }), product({ id: 'p2', lengthCm: 9, widthCm: 9, heightCm: 9 })];
     const res = calculateNaiveBaseline(items, [box()], carrier);
     expect(res.boxCount).toBeGreaterThan(1);
@@ -346,7 +346,7 @@ describe('runBatchFleetAudit', () => {
     expect(JSON.stringify(large)).not.toEqual(JSON.stringify(small));
   });
 
-  it.fails('BUG-FAKE-CARDBOARD should_report_zero_cardboard_saving_when_naive_and_optimised_use_same_box', () => {
+  it('should_report_zero_cardboard_saving_when_naive_and_optimised_use_same_box', () => {
     const orders = [{ orderId: 'O1', items: [{ productId: 'a', quantity: 1 }] }];
     const res = runBatchFleetAudit(orders, catalog, boxes, carrier);
     expect(res.currentCatalogSummary.cardboardSavedKg).toBe(0);

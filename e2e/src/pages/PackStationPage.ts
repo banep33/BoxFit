@@ -43,7 +43,7 @@ export class PackStationPage extends BasePage {
   }
 
   async openAddSkuTab(): Promise<void> {
-    await this.clickText('button', 'Add SKU');
+    await this.click(this.testId('tab-add-sku'));
   }
 
   async logArticle24Exception(): Promise<void> {
@@ -54,36 +54,41 @@ export class PackStationPage extends BasePage {
     await this.click(this.testId('ppwr-rescue'));
   }
 
+  private async kpiVerdict(): Promise<string> {
+    const badges = await this.driver.findElements(this.testId('kpi-ppwr'));
+    return badges.length > 0 ? badges[0].getText() : '';
+  }
+
   async hasPpwrPass(): Promise<boolean> {
-    return this.isPresent(this.byText('*', 'COMPLIANT (PASS)'));
+    return /compliant/i.test(await this.kpiVerdict());
   }
 
   async hasPpwrViolation(): Promise<boolean> {
-    return this.isPresent(this.byText('*', 'VIOLATION'));
+    return /over 50%/i.test(await this.kpiVerdict());
   }
 
   async hasArticle24Badge(): Promise<boolean> {
-    return this.isPresent(this.byText('*', 'EXEMPT (ČLAN 24)'));
+    return /exempt/i.test(await this.kpiVerdict());
   }
 
   async parcelTabs(): Promise<number> {
-    return (await this.driver.findElements(By.xpath("//button[starts-with(normalize-space(.), 'Parcel #')]"))).length;
+    return (await this.driver.findElements(By.css('[data-testid^="parcel-tab-"]'))).length;
   }
 
   async selectParcel(n: number): Promise<void> {
-    await this.clickText('button', `Parcel #${n}`);
+    await this.click(this.testId(`parcel-tab-${n}`));
   }
 
   async toggleExploded(): Promise<void> {
-    await this.clickText('button', 'Exploded');
+    await this.click(this.testId('toggle-exploded'));
   }
 
   async toggleXRay(): Promise<void> {
-    await this.clickText('button', 'X-Ray');
+    await this.click(this.testId('toggle-xray'));
   }
 
   async resetCamera(): Promise<void> {
-    await this.click(By.css('button[title="Reset Camera Angle"]'));
+    await this.click(this.testId('reset-camera'));
   }
 
   async canvasSize(): Promise<{ width: number; height: number }> {

@@ -1,6 +1,5 @@
 # BoxFit 3D — E-Commerce 3D Cartonization & EU PPWR Fleet Optimizer
 
-[![Tests](https://img.shields.io/badge/Vitest-5%2F5%20Passed-emerald)](#)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.6-blue)](#)
 [![EU Regulation](https://img.shields.io/badge/EU%20PPWR-2025%2F40%20Compliant-indigo)](#)
 
@@ -38,11 +37,34 @@ npm test
 ```
 Runs the full verification suite testing 0 AABB collisions, 100% boundary limits, ≥65% gravitational support, fragile item protection, and <30ms compute performance over 120 orders.
 
+Other suites (details and results in `docs/QA_REPORT.md`):
+
+```bash
+npm run test:server   # API, security and idempotency tests (Supertest)
+npm run test:e2e      # Selenium end to end, accessibility (axe) and runtime checks
+npm run bench         # packer benchmark
+npm run bench:load    # API load test with 10 to 50 concurrent users
+```
+
 ### Production Build
 
 ```bash
 npm run build
 ```
+
+### Configuration
+
+| Variable | Where | Purpose |
+|---|---|---|
+| `BOXFIT_API_KEY` | server | Shared secret required in the `X-API-Key` header for every state-changing request (not `/api/pack` or `/api/audit/batch`). Unset in development leaves the API open, unset with `NODE_ENV=production` rejects all changes with 403. |
+| `VITE_API_KEY` | client build | The same key, sent by the web client. It is part of the bundle, so it is a deterrent for internal deployments and not user authentication. |
+| `BOXFIT_CORS_ORIGINS` | server | Comma separated allowlist. Empty means same origin only (the Vite proxy or a reverse proxy). |
+| `BOXFIT_ALLOW_DEMO_RESET` | server | Set to `1` to allow `POST /api/demo/reset` in production (disabled by default). |
+| `BOXFIT_RATE_PACK`, `BOXFIT_RATE_AUDIT` | server | Requests per minute per client for `/api/pack` (600) and `/api/audit` (20). |
+| `BOXFIT_DATA_DIR`, `PORT` | server | SQLite location and listen port. |
+| `VITE_PORT`, `API_PORT` | client dev | Dev server port and the API port its proxy targets. |
+
+The app sets no cookies, loads its font and QR library from its own origin and runs no analytics (see `client/public/privacy.html`). Theme and the Article 24 exception log are stored in `localStorage`. `Ctrl+K` opens the command menu, `Alt+1/2/3` switches pages.
 
 ---
 

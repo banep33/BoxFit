@@ -79,7 +79,7 @@ describe('runtime resource leaks', () => {
     expect(stats.leaked).toBeLessThanOrEqual(MAX_STRICT_MODE_LEAKS);
   });
 
-  it.fails('PERF-AUDIOCTX should_close_audio_contexts_when_scan_beep_played_repeatedly', async () => {
+  it('should_reuse_one_audio_context_when_scan_beep_played_repeatedly', async () => {
     await instrument();
     const pack = new PackStationPage(driver());
     await pack.open();
@@ -90,7 +90,7 @@ describe('runtime resource leaks', () => {
       return { created: window.__audio.length, open: window.__audio.filter(c => c.state !== 'closed').length };
     `)) as { created: number; open: number };
 
-    expect(stats.created).toBeGreaterThanOrEqual(25);
+    expect(stats.created).toBeLessThanOrEqual(1);
     expect(stats.open).toBeLessThanOrEqual(1);
   });
 });
@@ -109,10 +109,9 @@ describe('rapid quantity clicks (race conditions)', () => {
 
     const read = async () =>
       (await driver().executeScript(`
-        const cart = [...document.querySelectorAll('button')].find(b => /Order Cart \\((\\d+)\\)/.test(b.textContent));
-        const seq = [...document.querySelectorAll('*')].find(e => e.children.length === 0 && /PACKING SEQUENCE \\((\\d+)\\)/i.test(e.textContent || ''));
-        const num = (el, re) => (el ? Number((el.textContent.match(re) || [])[1]) : NaN);
-        return { cart: num(cart, /Order Cart \\((\\d+)\\)/), seq: num(seq, /\\((\\d+)\\)/) };
+        const text = document.body.innerText;
+        const pick = re => Number((text.match(re) || [])[1]);
+        return { cart: pick(/^Order\\s+(\\d+)/m), seq: pick(/Loading sequence\\s+(\\d+)/i) };
       `)) as { cart: number; seq: number };
 
     await driver().wait(async () => {
@@ -136,32 +135,32 @@ describe('keyboard and focus (WCAG 2.1.1, 2.4.3)', () => {
     const nav = new NavbarPage(driver());
     await nav.open();
     await nav.goToCatalog();
-    await nav.clickText('button', 'Add New SKU');
+    await nav.click(nav.testId('add-sku'));
     await nav.waitVisible(By.css('form'));
   }
 
-  it.fails('A11Y-MODAL-ROLE should_expose_role_dialog_and_aria_modal_when_product_modal_is_open', async () => {
+  it('should_expose_role_dialog_and_aria_modal_when_product_modal_is_open', async () => {
     await openSkuModal();
     const dialogs = await driver().findElements(By.css('[role="dialog"][aria-modal="true"]'));
     expect(dialogs.length).toBe(1);
   });
 
-  it.fails('A11Y-MODAL-ESCAPE should_close_product_modal_when_escape_is_pressed', async () => {
+  it('should_close_product_modal_when_escape_is_pressed', async () => {
     await openSkuModal();
     await driver().actions().sendKeys(Key.ESCAPE).perform();
     const stillOpen = await driver().findElements(By.css('form'));
     expect(stillOpen.length).toBe(0);
   });
 
-  it.fails('A11Y-MODAL-TRAP should_keep_focus_inside_product_modal_when_tab_is_pressed_repeatedly', async () => {
+  it('should_keep_focus_inside_product_modal_when_tab_is_pressed_repeatedly', async () => {
     await openSkuModal();
     const outside: boolean[] = [];
     for (let i = 0; i < 40; i++) {
       await driver().actions().sendKeys(Key.TAB).perform();
       outside.push(
         (await driver().executeScript(`
-          const form = document.querySelector('form');
-          return !!form && !form.contains(document.activeElement);
+          const dialog = document.querySelector('[role="dialog"]');
+          return !!dialog && !dialog.contains(document.activeElement);
         `)) as boolean
       );
     }

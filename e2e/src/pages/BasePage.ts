@@ -26,7 +26,16 @@ export class BasePage {
     const el = await this.waitVisible(locator);
     await this.driver.wait(until.elementIsEnabled(el), DEFAULT_WAIT_MS);
     await this.driver.executeScript('arguments[0].scrollIntoView({block:"center"})', el);
-    await el.click();
+    // A running View Transition briefly covers the page with a pseudo-element that swallows clicks.
+    await this.driver.wait(async () => {
+      try {
+        await el.click();
+        return true;
+      } catch (error) {
+        if (error instanceof Error && error.name === 'ElementClickInterceptedError') return false;
+        throw error;
+      }
+    }, DEFAULT_WAIT_MS);
   }
 
   async clickText(tag: string, text: string): Promise<void> {

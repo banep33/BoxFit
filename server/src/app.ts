@@ -1,16 +1,25 @@
 import express, { Request, Response, NextFunction } from 'express';
-import cors from 'cors';
+import helmet from 'helmet';
+import multer from 'multer';
+import { ZodError } from 'zod';
 import os from 'os';
 import catalogRoutes from './routes/catalog.js';
 import packRoutes from './routes/pack.js';
 import auditRoutes from './routes/audit.js';
 import demoRoutes from './routes/demo.js';
+import { HttpError } from './errors.js';
+import { apiKeyGuard, createCors, createRateLimiter } from './security.js';
+
+const JSON_BODY_LIMIT = '1mb';
+const PACK_REQUESTS_PER_MINUTE = Number(process.env.BOXFIT_RATE_PACK ?? 600);
+const AUDIT_REQUESTS_PER_MINUTE = Number(process.env.BOXFIT_RATE_AUDIT ?? 20);
 
 export const app = express();
 
-app.use(cors());
-app.use(express.json({ limit: '50mb' }));
-app.use(express.urlencoded({ extended: true, limit: '50mb' }));
+app.use(helmet());
+app.use(createCors());
+app.use(express.json({ limit: JSON_BODY_LIMIT }));
+app.use(apiKeyGuard);
 
 // Health endpoint
 app.get('/api/health', (req: Request, res: Response) => {
@@ -59,17 +68,32 @@ app.get('/api/network-info', (req: Request, res: Response) => {
 
 // Mount modular routes
 app.use('/api/catalog', catalogRoutes);
-app.use('/api', catalogRoutes); // For /api/products, /api/boxes, /api/carriers CRUD
-app.use('/api/pack', packRoutes);
-app.use('/api/audit', auditRoutes);
+app.use('/api/pack', createRateLimiter(PACK_REQUESTS_PER_MINUTE), packRoutes);
+app.use('/api/audit', createRateLimiter(AUDIT_REQUESTS_PER_MINUTE), auditRoutes);
 app.use('/api/demo', demoRoutes);
 
+app.use('/api', (_req: Request, _res: Response, next: NextFunction) => {
+  next(new HttpError(404, 'Endpoint not found'));
+});
+
 // Error handling middleware
-app.use((err: any, req: Request, res: Response, next: NextFunction) => {
+app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+  if (err instanceof ZodError) {
+    return res.status(400).json({ error: 'Validation failed', details: err.issues });
+  }
+  if (err instanceof HttpError) {
+    return res.status(err.status).json({ error: err.message, details: err.details });
+  }
+  if (err instanceof multer.MulterError) {
+    const status = err.code === 'LIMIT_FILE_SIZE' ? 413 : 400;
+    return res.status(status).json({ error: err.message });
+  }
+  const clientError = err as { status?: number; expose?: boolean; message?: string };
+  if (typeof clientError.status === 'number' && clientError.status >= 400 && clientError.status < 500) {
+    return res
+      .status(clientError.status)
+      .json({ error: clientError.expose ? clientError.message : 'Bad request' });
+  }
   console.error('API Error:', err);
-  const status = err.status || 400;
-  res.status(status).json({
-    error: err.message || 'Internal Server Error',
-    details: err.issues || undefined
-  });
+  res.status(500).json({ error: 'Internal Server Error' });
 });

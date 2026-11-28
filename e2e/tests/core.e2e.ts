@@ -73,7 +73,7 @@ describe('E2E-02 pack station presets, cart and controls', () => {
     await pack.open();
     await pack.waitLoaded();
     await pack.clearCart();
-    await pack.waitForText('Cart is empty.');
+    await pack.waitForText('No items in this order');
   });
 });
 
@@ -95,7 +95,7 @@ describe('E2E-03 ppwr violation, rescue and article 24 flow', () => {
     await driver().wait(async () => pack.hasArticle24Badge(), 15000);
   });
 
-  it.fails('BUG-ARTICLE24-VOLATILE should_keep_article_24_exemption_after_page_refresh', async () => {
+  it('should_keep_article_24_exemption_after_page_refresh', async () => {
     const pack = new PackStationPage(driver());
     await pack.open();
     await pack.waitLoaded();
@@ -105,10 +105,10 @@ describe('E2E-03 ppwr violation, rescue and article 24 flow', () => {
     await driver().navigate().refresh();
     await pack.waitLoaded();
     await pack.selectPreset('preset-bulky');
-    expect(await pack.hasArticle24Badge()).toBe(true);
+    await driver().wait(async () => pack.hasArticle24Badge(), 15000);
   });
 
-  it.fails('BUG-RESCUE-NOT-COMPLIANT should_reach_compliance_when_rescue_box_added', async () => {
+  it('should_reach_compliance_when_rescue_box_added', async () => {
     const pack = new PackStationPage(driver());
     await pack.open();
     await pack.waitLoaded();
@@ -119,7 +119,7 @@ describe('E2E-03 ppwr violation, rescue and article 24 flow', () => {
 });
 
 describe('E2E-04 multi-box split', () => {
-  it.fails('BUG-PRESET-MULTIBOX-NO-SPLIT should_split_into_two_parcels_when_heavy_multibox_preset_selected', async () => {
+  it('should_split_into_two_parcels_when_heavy_multibox_preset_selected', async () => {
     const pack = new PackStationPage(driver());
     await pack.open();
     await pack.waitLoaded();

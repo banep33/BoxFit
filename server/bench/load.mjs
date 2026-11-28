@@ -12,7 +12,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'boxfit-load-'));
 
 const server = spawn(process.execPath, [path.resolve(here, '../dist/index.js')], {
-  env: { ...process.env, PORT, BOXFIT_DATA_DIR: dataDir },
+  env: { ...process.env, PORT, BOXFIT_DATA_DIR: dataDir, BOXFIT_RATE_LIMIT_DISABLED: '1' },
   stdio: 'ignore'
 });
 
@@ -86,7 +86,7 @@ try {
     });
   let n = 0;
   const createProduct = () =>
-    fetch(`${BASE}/api/products`, {
+    fetch(`${BASE}/api/catalog/products`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({

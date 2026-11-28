@@ -147,8 +147,8 @@ export function checkSupportAndFragility(
 
       if (contactArea > EPSILON) {
         // Fragile check:
-        // "Ako je B.fragile === true, novi artikal ne sme da leži na njemu
-        //  ukoliko je item.fragile === false ili item.weightKg > 0.6"
+        // "If B.fragile === true, a new item must not rest on it
+        //  if item.fragile === false or item.weightKg > 0.6"
         if (item.fragile) {
           if (!candidateProduct.fragile || candidateProduct.weightKg > 0.6) {
             return false;

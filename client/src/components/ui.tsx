@@ -12,7 +12,7 @@ export const BrandMark: React.FC<{ className?: string; tone?: 'light' | 'dark' }
 }) => (
   <span
     className={`${className} inline-flex items-center justify-center rounded-[9px] ${
-      tone === 'light' ? 'bg-ink text-white' : 'bg-cobalt-500 text-white'
+      tone === 'light' ? 'bg-inverse text-white' : 'bg-cobalt-500 text-white'
     }`}
     aria-hidden="true"
   >
@@ -34,11 +34,11 @@ export const Dim: React.FC<{ l: number; w: number; h: number; unit?: string; cla
 }) => (
   <span className={`tabular-nums whitespace-nowrap ${className}`}>
     {l}
-    <span className="opacity-45 mx-[0.2em]">×</span>
+    <span className="opacity-70 mx-[0.2em]" aria-hidden="true">×</span>
     {w}
-    <span className="opacity-45 mx-[0.2em]">×</span>
+    <span className="opacity-70 mx-[0.2em]" aria-hidden="true">×</span>
     {h}
-    {unit && <span className="opacity-60 ml-[0.25em]">{unit}</span>}
+    {unit && <span className="opacity-90 ml-[0.25em]">{unit}</span>}
   </span>
 );
 
@@ -75,7 +75,7 @@ export const VoidGauge: React.FC<{
             Array.from({ length: 9 }).map((_, i) => (
               <span
                 key={i}
-                className={`absolute top-0 bottom-0 w-px ${dark ? 'bg-bay-line' : 'bg-white/80'}`}
+                className={`absolute top-0 bottom-0 w-px ${dark ? 'bg-bay-line' : 'bg-surface/80'}`}
                 style={{ left: `${(i + 1) * 10}%` }}
               />
             ))}
@@ -94,7 +94,7 @@ export const VoidGauge: React.FC<{
         />
       </div>
       {showScale && (
-        <div className={`relative mt-1.5 h-3 text-[10px] leading-3 ${dark ? 'text-bay-text' : 'text-ink-4'}`}>
+        <div className={`relative mt-1.5 h-3.5 text-micro ${dark ? 'text-bay-text' : 'text-ink-4'}`}>
           <span className="absolute left-0">0</span>
           <span
             className={`absolute -translate-x-1/2 font-semibold ${dark ? 'text-white' : 'text-ink-2'}`}
@@ -150,7 +150,7 @@ export const EmptyState: React.FC<{
   <div className={`flex flex-col items-center justify-center text-center px-6 py-10 ${className}`}>
     <div
       className={`w-12 h-12 rounded-[12px] border border-dashed flex items-center justify-center mb-3 ${
-        dark ? 'border-bay-line text-bay-text' : 'border-line-strong text-ink-4 bg-white'
+        dark ? 'border-bay-line text-bay-text' : 'border-line-strong text-ink-4 bg-surface'
       }`}
     >
       {icon}
@@ -217,7 +217,7 @@ export const IsoCarton: React.FC<{ l: number; w: number; h: number; className?: 
   );
 };
 
-/** Dialog shell: bottom sheet on phones, centered card from sm up. Escape and backdrop close it. */
+/** Dialog shell: bottom sheet on phones, centered card from sm up. Escape and backdrop close it; focus is trapped and restored. */
 export const Modal: React.FC<{
   open: boolean;
   onClose: () => void;
@@ -234,8 +234,36 @@ export const Modal: React.FC<{
 
   useEffect(() => {
     if (!open) return;
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const focusable = () =>
+      Array.from(
+        panelRef.current?.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        ) ?? []
+      ).filter(el => el.offsetParent !== null);
+
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onCloseRef.current();
+      if (e.key === 'Escape') {
+        onCloseRef.current();
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      const items = focusable();
+      if (items.length === 0) {
+        e.preventDefault();
+        panelRef.current?.focus();
+        return;
+      }
+      const first = items[0];
+      const last = items[items.length - 1];
+      const active = document.activeElement;
+      if (e.shiftKey && (active === first || active === panelRef.current)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && active === last) {
+        e.preventDefault();
+        first.focus();
+      }
     };
     document.addEventListener('keydown', onKey);
     const prevOverflow = document.body.style.overflow;
@@ -244,6 +272,8 @@ export const Modal: React.FC<{
     return () => {
       document.removeEventListener('keydown', onKey);
       document.body.style.overflow = prevOverflow;
+      // Return focus to whatever opened the dialog, so keyboard users keep their place.
+      if (opener?.isConnected) opener.focus();
     };
   }, [open]);
 
@@ -273,3 +303,10 @@ export const Modal: React.FC<{
     document.body
   );
 };
+
+/** Re-mounts its child on change so the old icon blurs out as the new one blurs in. */
+export const SwapIcon: React.FC<{ swapKey: string; children: React.ReactNode }> = ({ swapKey, children }) => (
+  <span key={swapKey} className="icon-swap inline-flex" aria-hidden="true">
+    {children}
+  </span>
+);

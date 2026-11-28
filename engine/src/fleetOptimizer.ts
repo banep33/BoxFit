@@ -47,6 +47,8 @@ export function runBatchFleetAudit(
     active: true
   };
 
+  let cardboardSavedTotalKg = 0;
+
   for (const ord of orders) {
     const packRes = packOrder(
       { items: ord.items, carrierId: carrier.id },
@@ -54,6 +56,7 @@ export function runBatchFleetAudit(
       boxes,
       [carrier]
     );
+    cardboardSavedTotalKg += packRes.savings.cardboardSavedKg;
 
     const itemCount = ord.items.reduce((acc, it) => acc + it.quantity, 0);
     const naiveCost = packRes.naiveBaseline.totalCostEur;
@@ -129,7 +132,7 @@ export function runBatchFleetAudit(
     ? Number((orderSummaries.reduce((acc, s) => acc + s.optimizedEmptySpacePct, 0) / orderCount).toFixed(1))
     : 0;
 
-  const cardboardSavedKg = Number((orderCount * 0.12).toFixed(2)); // estimated baseline cardboard reduction
+  const cardboardSavedKg = Number(cardboardSavedTotalKg.toFixed(2));
 
   // 2. Void distribution buckets
   const buckets = [
@@ -158,12 +161,14 @@ export function runBatchFleetAudit(
   let bestCandidate: RecommendedBoxCandidate | null = null;
   let bestWithCandidateCost = optimizedTotalCostEur;
   let bestWithCandidateOrders: BatchOrderSummary[] = [];
+  let bestWithCandidateCardboardSavedKg = cardboardSavedTotalKg;
 
   for (const candBox of candidateBoxes) {
     const testBoxes = [...boxes, candBox];
     let totalCostWithCand = 0;
     let ppwrFailsWithCand = 0;
     let affectedCount = 0;
+    let cardboardSavedWithCandKg = 0;
     const testOrders: BatchOrderSummary[] = [];
 
     for (const ord of orders) {
@@ -174,6 +179,7 @@ export function runBatchFleetAudit(
         [carrier]
       );
       totalCostWithCand += packRes.optimized.totalCostEur;
+      cardboardSavedWithCandKg += packRes.savings.cardboardSavedKg;
       if (!packRes.optimized.ppwrCompliant) ppwrFailsWithCand++;
 
       const usedCandidate = packRes.optimized.boxes.some(b => b.box.id === candBox.id);
@@ -213,6 +219,7 @@ export function runBatchFleetAudit(
       };
       bestWithCandidateCost = Number(totalCostWithCand.toFixed(2));
       bestWithCandidateOrders = testOrders;
+      bestWithCandidateCardboardSavedKg = cardboardSavedWithCandKg;
     }
   }
 
@@ -245,7 +252,7 @@ export function runBatchFleetAudit(
     ? Number((bestWithCandidateOrders.reduce((acc, s) => acc + s.optimizedEmptySpacePct, 0) / orderCount).toFixed(1))
     : optimizedAvgEmptySpacePct;
 
-  const totalCardboardSavedKg = Number((cardboardSavedKg * 1.35).toFixed(2));
+  const totalCardboardSavedKg = Number(bestWithCandidateCardboardSavedKg.toFixed(2));
   const computeTimeMs = Number((performance.now() - startTime).toFixed(1));
 
   return {

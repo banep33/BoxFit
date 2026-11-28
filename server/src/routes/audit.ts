@@ -4,6 +4,7 @@ import { parse } from 'csv-parse/sync';
 import fs from 'fs';
 import { BatchOrderInput } from '@boxfit/shared';
 import { runBatchFleetAudit } from '@boxfit/engine';
+import { HttpError, unprocessable } from '../errors.js';
 import {
   getAllBoxes,
   getAllCarriers,
@@ -16,7 +17,49 @@ import {
 } from '../db.js';
 
 const router = Router();
-const upload = multer({ storage: multer.memoryStorage() });
+
+const MAX_CSV_BYTES = 5 * 1024 * 1024;
+const MAX_CSV_ROWS = 5000;
+const MAX_ORDERS_PER_AUDIT = 1000;
+const MONTHLY_VOLUME_TARGET = 3000;
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_CSV_BYTES, files: 1 },
+  fileFilter: (_req, file, callback) => {
+    const looksLikeCsv = /\.csv$/i.test(file.originalname) || /csv|text\/plain/i.test(file.mimetype);
+    if (looksLikeCsv) return callback(null, true);
+    callback(new HttpError(400, 'Only CSV files are accepted'));
+  }
+});
+
+type CsvRecord = Record<string, string | undefined>;
+type OrderLines = Map<string, { productId: string; quantity: number }[]>;
+
+function parseOrdersCsv(csv: string, skuToProductId: Map<string, string>): OrderLines {
+  const records = parse(csv, { columns: true, skip_empty_lines: true, trim: true }) as CsvRecord[];
+  if (records.length > MAX_CSV_ROWS) {
+    throw new HttpError(413, `CSV may contain at most ${MAX_CSV_ROWS} rows`);
+  }
+
+  const orders: OrderLines = new Map();
+  records.forEach((rec, index) => {
+    const orderId = rec.order_id || rec.orderId || rec.order || rec.id || 'ORDER-1';
+    const sku = (rec.sku || rec.item || rec.product || '').toUpperCase();
+    const rawQuantity = rec.quantity || rec.qty || '1';
+    const quantity = Number(rawQuantity);
+    if (!Number.isInteger(quantity) || quantity < 1) {
+      throw new HttpError(400, `Row ${index + 2}: quantity "${rawQuantity}" must be a positive integer`);
+    }
+
+    const productId = skuToProductId.get(sku);
+    if (!productId) return;
+    const lines = orders.get(orderId) ?? [];
+    lines.push({ productId, quantity });
+    orders.set(orderId, lines);
+  });
+  return orders;
+}
 
 // POST /api/audit/batch
 router.post('/batch', upload.single('csvFile'), async (req, res, next) => {
@@ -26,102 +69,57 @@ router.post('/batch', upload.single('csvFile'), async (req, res, next) => {
       getAllBoxes(),
       getAllCarriers()
     ]);
+    if (carriers.length === 0) throw new HttpError(409, 'No carriers are configured');
 
-    const skuToProductMap = new Map<string, string>();
+    const requestedCarrierId = typeof req.body?.carrierId === 'string' ? req.body.carrierId : undefined;
+    const selectedCarrier = requestedCarrierId
+      ? carriers.find(c => c.id === requestedCarrierId)
+      : carriers[0];
+    if (!selectedCarrier) throw unprocessable(`Unknown carrierId "${requestedCarrierId}"`);
+
+    const skuToProductId = new Map<string, string>();
     for (const p of products) {
-      skuToProductMap.set(p.sku.toUpperCase(), p.id);
-      skuToProductMap.set(p.id.toUpperCase(), p.id);
+      skuToProductId.set(p.sku.toUpperCase(), p.id);
+      skuToProductId.set(p.id.toUpperCase(), p.id);
     }
 
-    let carrierId = (req.body.carrierId as string) || carriers[0].id;
-    let selectedCarrier = carriers.find(c => c.id === carrierId) || carriers[0];
+    const sampleCsvPath = getSampleCsvFilePath();
+    const csvString = req.file
+      ? req.file.buffer.toString('utf-8')
+      : fs.existsSync(sampleCsvPath)
+        ? fs.readFileSync(sampleCsvPath, 'utf-8')
+        : '';
+    const orders: OrderLines = csvString ? parseOrdersCsv(csvString, skuToProductId) : new Map();
 
-    const ordersMap = new Map<string, { productId: string; quantity: number }[]>();
-
-    if (req.file) {
-      // Parse uploaded CSV
-      const csvString = req.file.buffer.toString('utf-8');
-      const records = parse(csvString, {
-        columns: true,
-        skip_empty_lines: true,
-        trim: true
-      });
-
-      for (const rec of records) {
-        // Look for common headers
-        const orderId = rec.order_id || rec.orderId || rec.order || rec.id || 'ORDER-1';
-        const sku = (rec.sku || rec.item || rec.product || '').toUpperCase();
-        const quantity = parseInt(rec.quantity || rec.qty || '1', 10) || 1;
-
-        const prodId = skuToProductMap.get(sku);
-        if (prodId) {
-          if (!ordersMap.has(orderId)) {
-            ordersMap.set(orderId, []);
-          }
-          ordersMap.get(orderId)!.push({ productId: prodId, quantity });
-        }
-      }
-    } else {
-      // Use demo dataset from sampleOrders.csv
-      const sampleCsvPath = getSampleCsvFilePath();
-      if (fs.existsSync(sampleCsvPath)) {
-        const csvString = fs.readFileSync(sampleCsvPath, 'utf-8');
-        const records = parse(csvString, {
-          columns: true,
-          skip_empty_lines: true,
-          trim: true
-        });
-
-        for (const rec of records) {
-          const orderId = rec.order_id;
-          const sku = (rec.sku || '').toUpperCase();
-          const quantity = parseInt(rec.quantity || '1', 10) || 1;
-
-          const prodId = skuToProductMap.get(sku);
-          if (prodId) {
-            if (!ordersMap.has(orderId)) {
-              ordersMap.set(orderId, []);
-            }
-            ordersMap.get(orderId)!.push({ productId: prodId, quantity });
-          }
-        }
-      }
+    if (orders.size > MAX_ORDERS_PER_AUDIT) {
+      throw new HttpError(413, `An audit may contain at most ${MAX_ORDERS_PER_AUDIT} orders`);
+    }
+    const batchOrders: BatchOrderInput[] = Array.from(orders.entries()).map(([orderId, items]) => ({
+      orderId,
+      items
+    }));
+    if (batchOrders.length === 0) {
+      throw new HttpError(
+        400,
+        'No valid orders found in CSV. Please verify order_id, sku, and quantity columns.'
+      );
     }
 
-    const batchOrders: BatchOrderInput[] = Array.from(ordersMap.entries()).map(
-      ([orderId, items]) => ({
-        orderId,
-        items
+    res.json(
+      runBatchFleetAudit(batchOrders, products, boxes, selectedCarrier, {
+        monthlyVolumeTarget: MONTHLY_VOLUME_TARGET
       })
     );
-
-    if (batchOrders.length === 0) {
-      return res.status(400).json({
-        error: 'No valid orders found in CSV. Please verify order_id, sku, and quantity columns.'
-      });
-    }
-
-    const auditResponse = runBatchFleetAudit(
-      batchOrders,
-      products,
-      boxes,
-      selectedCarrier,
-      { monthlyVolumeTarget: 3000 }
-    );
-
-    res.json(auditResponse);
   } catch (err) {
     next(err);
   }
 });
 
 // GET /api/audit/sample-csv
-router.get('/sample-csv', async (req, res, next) => {
+router.get('/sample-csv', async (_req, res, next) => {
   try {
     const filePath = getSampleCsvFilePath();
-    if (!fs.existsSync(filePath)) {
-      return res.status(404).json({ error: 'Sample CSV not found' });
-    }
+    if (!fs.existsSync(filePath)) throw new HttpError(404, 'Sample CSV not found');
     res.download(filePath, 'sampleOrders.csv');
   } catch (err) {
     next(err);

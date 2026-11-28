@@ -52,7 +52,7 @@ describe('E2E-05 batch fleet audit and CSV upload', () => {
 });
 
 describe('E2E-06 catalog and tariffs', () => {
-  it.fails('BUG-TOGGLE-ACTIVE should_toggle_box_active_state_when_toggle_clicked', async () => {
+  it('should_toggle_box_active_state_when_toggle_clicked', async () => {
     const res = await fetch(`${API_URL}/api/catalog`);
     const { boxes } = (await res.json()) as { boxes: { id: string }[] };
     const nav = new NavbarPage(driver());
@@ -61,7 +61,7 @@ describe('E2E-06 catalog and tariffs', () => {
     const catalog = new CatalogPage(driver());
     await catalog.openBoxesTab();
     await catalog.toggleBox(boxes[0].id);
-    await driver().wait(async () => (await catalog.boxToggleLabel(boxes[0].id)) === 'DISABLED', 10000);
+    await driver().wait(async () => !(await catalog.isBoxActive(boxes[0].id)), 10000);
   });
 
   it('should_list_carrier_tariffs_when_tab_opened', async () => {
