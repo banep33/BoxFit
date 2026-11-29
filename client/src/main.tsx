@@ -1,7 +1,6 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App.js';
-import { AuthGate } from './components/AuthGate.js';
 import { TestPhonePage } from './pages/TestPhonePage.js';
 import { ToastProvider } from './components/Toast.js';
 import '@fontsource-variable/archivo/wdth.css';
@@ -16,9 +15,7 @@ ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
       {isTestPhone ? (
         <TestPhonePage />
       ) : (
-        <AuthGate>
-          <App />
-        </AuthGate>
+        <App />
       )}
     </ToastProvider>
   </React.StrictMode>

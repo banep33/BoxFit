@@ -4,12 +4,11 @@ import { FleetAuditPage } from './pages/FleetAuditPage.js';
 import { MobileTerminalModal } from './components/MobileTerminalModal.js';
 import { resetDemoData, packOrderApi, fetchCatalog, fetchPresets } from './api/client.js';
 import { OrderItemInput, PackResponse } from '@boxfit/shared';
-import { Layers, BarChart3, Database, RotateCcw, QrCode, Command as CommandIcon, Moon, LogIn, LogOut } from 'lucide-react';
+import { Layers, BarChart3, Database, RotateCcw, QrCode, Command as CommandIcon, Moon } from 'lucide-react';
 import { BrandMark } from './components/ui.js';
 import { ThemeToggle } from './components/ThemeToggle.js';
 import { CommandMenu, Command } from './components/CommandMenu.js';
 import { useTheme } from './utils/theme.js';
-import { useAuth } from './components/AuthGate.js';
 
 // Heavy pages load on first visit instead of with the first screen.
 const HandheldMobileView = lazy(() => import('./components/HandheldMobileView.js').then(m => ({ default: m.HandheldMobileView })));
@@ -38,7 +37,6 @@ export function App() {
   const [activeTab, setActiveTabState] = useState<TabId>('audit');
   const [isCommandMenuOpen, setIsCommandMenuOpen] = useState<boolean>(false);
   const { toggleTheme } = useTheme();
-  const { user, anonymous, signOut, requestSignIn } = useAuth();
 
   // Crossfade between tabs with the View Transitions API when the browser and user allow it.
   const setActiveTab = useCallback((tab: TabId) => {
@@ -287,19 +285,6 @@ export function App() {
               <QrCode className="w-4 h-4 text-cobalt-500" />
               <span>Mobile picker</span>
             </button>
-            <span className="hidden md:inline-flex chip" data-testid="current-user" title={anonymous ? 'Development mode without sign-in' : user?.email}>
-              {anonymous ? 'Dev mode' : `${user?.email.split('@')[0]} · ${user?.role}`}
-            </span>
-            <button
-              onClick={anonymous ? requestSignIn : () => void signOut()}
-              data-testid={anonymous ? 'sign-in' : 'sign-out'}
-              aria-label={anonymous ? 'Sign in' : 'Sign out'}
-              className="btn btn-ghost btn-sm sm:h-9"
-              title={anonymous ? 'Sign in' : 'Sign out'}
-            >
-              {anonymous ? <LogIn className="w-4 h-4" /> : <LogOut className="w-4 h-4" />}
-            </button>
-            {(anonymous || user?.role === 'admin') && (
             <button
               onClick={handleResetData}
               data-testid="reset-demo"
@@ -311,7 +296,6 @@ export function App() {
               <RotateCcw className={`w-4 h-4 ${isResetting ? 'animate-spin' : ''}`} />
               <span className="hidden lg:inline">Reset demo</span>
             </button>
-            )}
             <ThemeToggle />
           </div>
         </div>
