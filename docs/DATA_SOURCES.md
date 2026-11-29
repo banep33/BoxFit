@@ -8,17 +8,18 @@ The sample audit dataset and most of the product catalog are built from real dat
 - **Licence:** CC BY-NC-SA 4.0 (attribution, non-commercial, share-alike). The data is used here for a non-commercial demonstration and keeps its attribution.
 - **What is taken from it:** real order composition (which products were bought together and how many units) and real product dimensions and weights (`product_length_cm`, `product_height_cm`, `product_width_cm`, `product_weight_g`).
 - **Real order profile preserved in the sample:** 91% single-unit orders, 1.13 units per order on average (the full dataset has 90% single-item orders). Orders are drawn with a fixed seed, so the sample is reproducible.
-- **Sample size:** 300 orders and the 295 distinct products they contain (`server/src/realData.ts`, generated).
+- **Sample size:** 300 orders for the built-in audit dataset, plus a disjoint draw of 200 real orders for the upload demo (`docs/demo/real-orders-upload-sample.csv`). The 484 distinct products in both draws are in the catalog (`server/src/realData.ts`, generated).
+- **Upload demo file:** `docs/demo/real-orders-upload-sample.csv` (200 orders, 89.5% single-unit) uses `order_id,sku,quantity` and catalog SKUs, so it can be uploaded on the Fleet audit page as is.
 
 ### How the sample is built
 
 `server/scripts/build-real-data.mjs` reads the Olist CSV files and
 1. drops products with missing dimensions or weight,
 2. drops any order containing an item that does not fit the largest carton in the fleet (60 × 45 × 36 cm, 35 kg), such as furniture or pallet freight, together with orders above 28 kg or 8 units,
-3. draws 300 of the remaining orders with a seeded shuffle,
+3. draws 300 (audit dataset) and a further 200 (upload demo file) of the remaining orders with a seeded shuffle,
 4. writes the products and orders to `server/src/realData.ts`.
 
-Regenerate with `node scripts/build-real-data.mjs <folder with the Olist CSVs> 300`.
+Regenerate with `node scripts/build-real-data.mjs <folder with the Olist CSVs> 300 200`.
 
 ## Assumptions (not in the dataset)
 

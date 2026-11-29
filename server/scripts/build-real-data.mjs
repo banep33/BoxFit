@@ -1,6 +1,6 @@
 // Builds server/src/realData.ts from the public Olist Brazilian e-commerce dataset.
 //
-//   node scripts/build-real-data.mjs <folder with the Olist CSV files> [orderCount]
+//   node scripts/build-real-data.mjs <folder with the Olist CSV files> [orderCount] [uploadOrderCount]
 //
 // Needs olist_products_dataset.csv, olist_order_items_dataset.csv and product_category_name_translation.csv.
 // Source: https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce (CC BY-NC-SA 4.0), 100k real orders 2016-2018.
@@ -10,7 +10,8 @@ import { fileURLToPath } from 'url';
 import { parse } from 'csv-parse/sync';
 
 const dir = process.argv[2];
-const ORDER_COUNT = Number(process.argv[3] ?? 500);
+const ORDER_COUNT = Number(process.argv[3] ?? 300);
+const UPLOAD_COUNT = Number(process.argv[4] ?? 200);
 if (!dir) throw new Error('Usage: node scripts/build-real-data.mjs <olist folder> [orderCount]');
 
 const read = file => parse(fs.readFileSync(path.join(dir, file), 'utf-8'), { columns: true, skip_empty_lines: true });
@@ -73,8 +74,10 @@ for (let i = candidates.length - 1; i > 0; i--) {
   [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
 }
 const sample = candidates.slice(0, ORDER_COUNT);
+// A second, disjoint draw of real orders: the CSV used for the upload demo.
+const uploadSample = candidates.slice(ORDER_COUNT, ORDER_COUNT + UPLOAD_COUNT);
 
-const productIds = [...new Set(sample.flatMap(([, lines]) => lines))].sort();
+const productIds = [...new Set([...sample, ...uploadSample].flatMap(([, lines]) => lines))].sort();
 const categories = [...new Set(productIds.map(id => usable.get(id).raw.product_category_name))].sort();
 const titleCase = s => s.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
 
@@ -98,14 +101,17 @@ const products = productIds.map(id => {
   };
 });
 
-const realOrders = sample.map(([orderId, lines]) => {
-  const counts = new Map();
-  for (const id of lines) counts.set(id, (counts.get(id) ?? 0) + 1);
-  return {
-    orderId: `OL-${orderId.slice(0, 8).toUpperCase()}`,
-    items: [...counts.entries()].map(([id, quantity]) => ({ productId: `prod-ol-${id.slice(0, 8)}`, quantity }))
-  };
-});
+const toOrders = drawn =>
+  drawn.map(([orderId, lines]) => {
+    const counts = new Map();
+    for (const id of lines) counts.set(id, (counts.get(id) ?? 0) + 1);
+    return {
+      orderId: `OL-${orderId.slice(0, 8).toUpperCase()}`,
+      items: [...counts.entries()].map(([id, quantity]) => ({ productId: `prod-ol-${id.slice(0, 8)}`, quantity }))
+    };
+  });
+const realOrders = toOrders(sample);
+const uploadOrders = toOrders(uploadSample);
 
 const units = realOrders.map(o => o.items.reduce((n, i) => n + i.quantity, 0));
 const stats = {
@@ -127,6 +133,22 @@ export const REAL_PRODUCTS: Product[] = ${JSON.stringify(products, null, 1)};
 
 export const REAL_ORDERS: { orderId: string; items: { productId: string; quantity: number }[] }[] = ${JSON.stringify(realOrders)};
 `;
+// CSV for the upload demo, written against catalog SKUs.
+const skuById = new Map(products.map(p => [p.id, p.sku]));
+const csvRows = ['order_id,sku,quantity'];
+for (const order of uploadOrders) {
+  for (const item of order.items) csvRows.push(`${order.orderId},${skuById.get(item.productId)},${item.quantity}`);
+}
+const here = path.dirname(fileURLToPath(import.meta.url));
+const csvTarget = path.resolve(here, '../../docs/demo/real-orders-upload-sample.csv');
+fs.mkdirSync(path.dirname(csvTarget), { recursive: true });
+fs.writeFileSync(csvTarget, csvRows.join('\n') + '\n');
+const uploadUnits = uploadOrders.map(o => o.items.reduce((n, i) => n + i.quantity, 0));
+console.log('upload csv', csvTarget, {
+  orders: uploadOrders.length,
+  singleUnitOrdersPct: Number(((uploadUnits.filter(u => u === 1).length / uploadUnits.length) * 100).toFixed(1))
+});
+
 const target = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../src/realData.ts');
 fs.writeFileSync(target, out);
 console.log('wrote', target, stats);

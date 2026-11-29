@@ -4,9 +4,22 @@
 // Fragility and upright flags are assumptions per product category, the dataset does not record them.
 import { Product } from '@boxfit/shared';
 
-export const REAL_DATA_STATS = {"orders":300,"products":295,"singleUnitOrdersPct":91,"avgUnitsPerOrder":1.13};
+export const REAL_DATA_STATS = {"orders":300,"products":484,"singleUnitOrdersPct":91,"avgUnitsPerOrder":1.13};
 
 export const REAL_PRODUCTS: Product[] = [
+ {
+  "id": "prod-ol-002159fe",
+  "sku": "OL-002159FE",
+  "name": "Fashion Calcados item 0021",
+  "category": "Fashion Calcados",
+  "lengthCm": 36,
+  "widthCm": 16,
+  "heightCm": 37,
+  "weightKg": 1.85,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#DB2777"
+ },
  {
   "id": "prod-ol-011ae986",
   "sku": "OL-011AE986",
@@ -18,7 +31,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 1.575,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#65A30D"
+  "color": "#2563EB"
  },
  {
   "id": "prod-ol-0129d1e9",
@@ -31,7 +44,33 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.1,
   "fragile": false,
   "uprightOnly": false,
+  "color": "#DB2777"
+ },
+ {
+  "id": "prod-ol-0152f69b",
+  "sku": "OL-0152F69B",
+  "name": "Cama Mesa Banho item 0152",
+  "category": "Cama Mesa Banho",
+  "lengthCm": 40,
+  "widthCm": 30,
+  "heightCm": 4,
+  "weightKg": 0.25,
+  "fragile": false,
+  "uprightOnly": false,
   "color": "#16A34A"
+ },
+ {
+  "id": "prod-ol-017e8dcb",
+  "sku": "OL-017E8DCB",
+  "name": "Automotivo item 017E",
+  "category": "Automotivo",
+  "lengthCm": 55,
+  "widthCm": 35,
+  "heightCm": 12,
+  "weightKg": 1.15,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#DB2777"
  },
  {
   "id": "prod-ol-01a184b7",
@@ -44,7 +83,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 1.287,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#65A30D"
  },
  {
   "id": "prod-ol-02cd4165",
@@ -57,7 +96,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 3.1,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#2563EB"
+  "color": "#475569"
  },
  {
   "id": "prod-ol-02fbee63",
@@ -70,7 +109,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 1.017,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#16A34A"
  },
  {
   "id": "prod-ol-036734b5",
@@ -83,7 +122,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.3,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#65A30D"
+  "color": "#DB2777"
  },
  {
   "id": "prod-ol-03c395f4",
@@ -96,7 +135,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.075,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#65A30D"
+  "color": "#DB2777"
  },
  {
   "id": "prod-ol-0414ce6b",
@@ -109,7 +148,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 2.7,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#7C3AED"
+  "color": "#D97706"
  },
  {
   "id": "prod-ol-04c200c7",
@@ -122,7 +161,33 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.375,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#65A30D"
+ },
+ {
+  "id": "prod-ol-04dc26a0",
+  "sku": "OL-04DC26A0",
+  "name": "Consoles Games item 04DC",
+  "category": "Consoles Games",
+  "lengthCm": 24,
+  "widthCm": 23,
+  "heightCm": 17,
+  "weightKg": 0.483,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#DB2777"
+ },
+ {
+  "id": "prod-ol-04f6c1fd",
+  "sku": "OL-04F6C1FD",
+  "name": "Construcao Ferramentas Construcao item 04F6",
+  "category": "Construcao Ferramentas Construcao",
+  "lengthCm": 20,
+  "widthCm": 25,
+  "heightCm": 4,
+  "weightKg": 0.1,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#65A30D"
  },
  {
   "id": "prod-ol-0554df77",
@@ -135,7 +200,20 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.3,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DB2777"
+  "color": "#EA580C"
+ },
+ {
+  "id": "prod-ol-0615dcf9",
+  "sku": "OL-0615DCF9",
+  "name": "Casa Construcao item 0615",
+  "category": "Casa Construcao",
+  "lengthCm": 16,
+  "widthCm": 16,
+  "heightCm": 20,
+  "weightKg": 1.05,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#DC2626"
  },
  {
   "id": "prod-ol-069a004e",
@@ -148,7 +226,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.95,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#EA580C"
+  "color": "#65A30D"
  },
  {
   "id": "prod-ol-06dce482",
@@ -161,7 +239,20 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.55,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#16A34A"
+ },
+ {
+  "id": "prod-ol-072beb18",
+  "sku": "OL-072BEB18",
+  "name": "Beleza Saude item 072B",
+  "category": "Beleza Saude",
+  "lengthCm": 16,
+  "widthCm": 16,
+  "heightCm": 16,
+  "weightKg": 0.325,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#EA580C"
  },
  {
   "id": "prod-ol-07451cd3",
@@ -174,7 +265,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 6,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#16A34A"
  },
  {
   "id": "prod-ol-09e24bdf",
@@ -187,7 +278,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.075,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DC2626"
+  "color": "#16A34A"
  },
  {
   "id": "prod-ol-09e40d66",
@@ -200,7 +291,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.5,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#16A34A"
  },
  {
   "id": "prod-ol-0a57f7d2",
@@ -213,7 +304,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.396,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#0891B2"
+  "color": "#7C3AED"
  },
  {
   "id": "prod-ol-0aabfb37",
@@ -226,7 +317,20 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.15,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#16A34A"
+  "color": "#DB2777"
+ },
+ {
+  "id": "prod-ol-0ac4b9dc",
+  "sku": "OL-0AC4B9DC",
+  "name": "Fashion Bolsas E Acessorios item 0AC4",
+  "category": "Fashion Bolsas E Acessorios",
+  "lengthCm": 16,
+  "widthCm": 11,
+  "heightCm": 2,
+  "weightKg": 0.2,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#0891B2"
  },
  {
   "id": "prod-ol-0b545231",
@@ -239,7 +343,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.15,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#65A30D"
+  "color": "#DB2777"
  },
  {
   "id": "prod-ol-0bcc3eec",
@@ -252,7 +356,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 1.8,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#D97706"
+  "color": "#475569"
  },
  {
   "id": "prod-ol-0cf41187",
@@ -265,7 +369,20 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.3,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#7C3AED"
+  "color": "#65A30D"
+ },
+ {
+  "id": "prod-ol-0d85c435",
+  "sku": "OL-0D85C435",
+  "name": "Informatica Acessorios item 0D85",
+  "category": "Informatica Acessorios",
+  "lengthCm": 16,
+  "widthCm": 14,
+  "heightCm": 13,
+  "weightKg": 0.15,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#EA580C"
  },
  {
   "id": "prod-ol-0ec7b6a8",
@@ -278,7 +395,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 7.474,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#16A34A"
  },
  {
   "id": "prod-ol-0ec96e6d",
@@ -291,7 +408,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 1.45,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#EA580C"
+  "color": "#65A30D"
  },
  {
   "id": "prod-ol-0fe922b7",
@@ -304,7 +421,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.05,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#7C3AED"
  },
  {
   "id": "prod-ol-10c4eaf5",
@@ -317,7 +434,20 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 3.95,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#16A34A"
+ },
+ {
+  "id": "prod-ol-11875b30",
+  "sku": "OL-11875B30",
+  "name": "Esporte Lazer item 1187",
+  "category": "Esporte Lazer",
+  "lengthCm": 17,
+  "widthCm": 16,
+  "heightCm": 15,
+  "weightKg": 1.032,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#7C3AED"
  },
  {
   "id": "prod-ol-12485f9c",
@@ -330,7 +460,59 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 7.3,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#2563EB"
+  "color": "#0891B2"
+ },
+ {
+  "id": "prod-ol-12f54c99",
+  "sku": "OL-12F54C99",
+  "name": "Telefonia item 12F5",
+  "category": "Telefonia",
+  "lengthCm": 18,
+  "widthCm": 12,
+  "heightCm": 4,
+  "weightKg": 0.275,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#DB2777"
+ },
+ {
+  "id": "prod-ol-130482ad",
+  "sku": "OL-130482AD",
+  "name": "Informatica Acessorios item 1304",
+  "category": "Informatica Acessorios",
+  "lengthCm": 40,
+  "widthCm": 40,
+  "heightCm": 15,
+  "weightKg": 2.8,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#EA580C"
+ },
+ {
+  "id": "prod-ol-13050bbc",
+  "sku": "OL-13050BBC",
+  "name": "Cama Mesa Banho item 1305",
+  "category": "Cama Mesa Banho",
+  "lengthCm": 44,
+  "widthCm": 33,
+  "heightCm": 3,
+  "weightKg": 0.95,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#16A34A"
+ },
+ {
+  "id": "prod-ol-134a6fc4",
+  "sku": "OL-134A6FC4",
+  "name": "Esporte Lazer item 134A",
+  "category": "Esporte Lazer",
+  "lengthCm": 16,
+  "widthCm": 16,
+  "heightCm": 14,
+  "weightKg": 0.117,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#7C3AED"
  },
  {
   "id": "prod-ol-143f3709",
@@ -343,7 +525,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.5,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#65A30D"
+  "color": "#DB2777"
  },
  {
   "id": "prod-ol-150c6992",
@@ -356,7 +538,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.3,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DB2777"
+  "color": "#0891B2"
  },
  {
   "id": "prod-ol-154e7e31",
@@ -369,7 +551,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.1,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DB2777"
+  "color": "#EA580C"
  },
  {
   "id": "prod-ol-1556ff90",
@@ -382,7 +564,59 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.15,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DC2626"
+  "color": "#16A34A"
+ },
+ {
+  "id": "prod-ol-163e6400",
+  "sku": "OL-163E6400",
+  "name": "Bebes item 163E",
+  "category": "Bebes",
+  "lengthCm": 47,
+  "widthCm": 36,
+  "heightCm": 10,
+  "weightKg": 0.5,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#65A30D"
+ },
+ {
+  "id": "prod-ol-165f86fe",
+  "sku": "OL-165F86FE",
+  "name": "Cool Stuff item 165F",
+  "category": "Cool Stuff",
+  "lengthCm": 29,
+  "widthCm": 19,
+  "heightCm": 30,
+  "weightKg": 2.425,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#475569"
+ },
+ {
+  "id": "prod-ol-167a34eb",
+  "sku": "OL-167A34EB",
+  "name": "Moveis Cozinha Area De Servico Jantar E Jardim item 167A",
+  "category": "Moveis Cozinha Area De Servico Jantar E Jardim",
+  "lengthCm": 31,
+  "widthCm": 31,
+  "heightCm": 31,
+  "weightKg": 1.4,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#DB2777"
+ },
+ {
+  "id": "prod-ol-16ed6a6e",
+  "sku": "OL-16ED6A6E",
+  "name": "Utilidades Domesticas item 16ED",
+  "category": "Utilidades Domesticas",
+  "lengthCm": 35,
+  "widthCm": 35,
+  "heightCm": 15,
+  "weightKg": 0.75,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#65A30D"
  },
  {
   "id": "prod-ol-170b033a",
@@ -395,7 +629,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.325,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#65A30D"
  },
  {
   "id": "prod-ol-17fc8cc7",
@@ -408,7 +642,33 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.5,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#65A30D"
+  "color": "#2563EB"
+ },
+ {
+  "id": "prod-ol-1871f846",
+  "sku": "OL-1871F846",
+  "name": "Telefonia item 1871",
+  "category": "Telefonia",
+  "lengthCm": 19,
+  "widthCm": 14,
+  "heightCm": 4,
+  "weightKg": 0.117,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#DB2777"
+ },
+ {
+  "id": "prod-ol-18bbc803",
+  "sku": "OL-18BBC803",
+  "name": "Informatica Acessorios item 18BB",
+  "category": "Informatica Acessorios",
+  "lengthCm": 16,
+  "widthCm": 37,
+  "heightCm": 11,
+  "weightKg": 0.85,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#EA580C"
  },
  {
   "id": "prod-ol-192371c4",
@@ -421,7 +681,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.4,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DB2777"
+  "color": "#EA580C"
  },
  {
   "id": "prod-ol-19c91ef9",
@@ -434,7 +694,20 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.7,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DB2777"
+  "color": "#EA580C"
+ },
+ {
+  "id": "prod-ol-1a080577",
+  "sku": "OL-1A080577",
+  "name": "Relogios Presentes item 1A08",
+  "category": "Relogios Presentes",
+  "lengthCm": 19,
+  "widthCm": 16,
+  "heightCm": 13,
+  "weightKg": 0.425,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#7C3AED"
  },
  {
   "id": "prod-ol-1a2d00b7",
@@ -447,7 +720,20 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.95,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#16A34A"
+ },
+ {
+  "id": "prod-ol-1a300f48",
+  "sku": "OL-1A300F48",
+  "name": "Informatica Acessorios item 1A30",
+  "category": "Informatica Acessorios",
+  "lengthCm": 18,
+  "widthCm": 15,
+  "heightCm": 7,
+  "weightKg": 0.125,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#EA580C"
  },
  {
   "id": "prod-ol-1a43e86f",
@@ -460,7 +746,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.444,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DC2626"
+  "color": "#16A34A"
  },
  {
   "id": "prod-ol-1c63d0a4",
@@ -473,7 +759,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.668,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#7C3AED"
+  "color": "#65A30D"
  },
  {
   "id": "prod-ol-1d9b6ad7",
@@ -486,7 +772,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 1.4,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#65A30D"
+  "color": "#2563EB"
  },
  {
   "id": "prod-ol-1e1a186a",
@@ -499,7 +785,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.575,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#7C3AED"
+  "color": "#65A30D"
  },
  {
   "id": "prod-ol-1e41618b",
@@ -512,7 +798,46 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 1.017,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#0891B2"
+  "color": "#7C3AED"
+ },
+ {
+  "id": "prod-ol-1e662f76",
+  "sku": "OL-1E662F76",
+  "name": "Telefonia item 1E66",
+  "category": "Telefonia",
+  "lengthCm": 18,
+  "widthCm": 18,
+  "heightCm": 13,
+  "weightKg": 0.4,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#DB2777"
+ },
+ {
+  "id": "prod-ol-1f30aacc",
+  "sku": "OL-1F30AACC",
+  "name": "Cama Mesa Banho item 1F30",
+  "category": "Cama Mesa Banho",
+  "lengthCm": 40,
+  "widthCm": 30,
+  "heightCm": 10,
+  "weightKg": 1.85,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#16A34A"
+ },
+ {
+  "id": "prod-ol-2002fc3e",
+  "sku": "OL-2002FC3E",
+  "name": "Eletronicos item 2002",
+  "category": "Eletronicos",
+  "lengthCm": 16,
+  "widthCm": 14,
+  "heightCm": 6,
+  "weightKg": 0.2,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#D97706"
  },
  {
   "id": "prod-ol-2028bf1b",
@@ -525,7 +850,33 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.25,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DC2626"
+  "color": "#16A34A"
+ },
+ {
+  "id": "prod-ol-20292482",
+  "sku": "OL-20292482",
+  "name": "Ferramentas Jardim item 2029",
+  "category": "Ferramentas Jardim",
+  "lengthCm": 32,
+  "widthCm": 22,
+  "heightCm": 14,
+  "weightKg": 3.25,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#475569"
+ },
+ {
+  "id": "prod-ol-202bd859",
+  "sku": "OL-202BD859",
+  "name": "Relogios Presentes item 202B",
+  "category": "Relogios Presentes",
+  "lengthCm": 16,
+  "widthCm": 11,
+  "heightCm": 2,
+  "weightKg": 0.2,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#7C3AED"
  },
  {
   "id": "prod-ol-202d7062",
@@ -538,7 +889,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 1.6,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#EA580C"
+  "color": "#65A30D"
  },
  {
   "id": "prod-ol-2044a12e",
@@ -551,7 +902,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.422,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DC2626"
+  "color": "#16A34A"
  },
  {
   "id": "prod-ol-2136c70b",
@@ -564,7 +915,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.2,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#0891B2"
+  "color": "#7C3AED"
  },
  {
   "id": "prod-ol-2149e9d5",
@@ -577,7 +928,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.2,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#7C3AED"
  },
  {
   "id": "prod-ol-21c00997",
@@ -590,7 +941,33 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 8.15,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#D97706"
+  "color": "#475569"
+ },
+ {
+  "id": "prod-ol-21fd3b39",
+  "sku": "OL-21FD3B39",
+  "name": "Utilidades Domesticas item 21FD",
+  "category": "Utilidades Domesticas",
+  "lengthCm": 53,
+  "widthCm": 13,
+  "heightCm": 15,
+  "weightKg": 2.65,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#65A30D"
+ },
+ {
+  "id": "prod-ol-2291d090",
+  "sku": "OL-2291D090",
+  "name": "Cool Stuff item 2291",
+  "category": "Cool Stuff",
+  "lengthCm": 18,
+  "widthCm": 15,
+  "heightCm": 12,
+  "weightKg": 0.5,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#475569"
  },
  {
   "id": "prod-ol-22bd45d5",
@@ -603,7 +980,20 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.05,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DC2626"
+  "color": "#16A34A"
+ },
+ {
+  "id": "prod-ol-230383f1",
+  "sku": "OL-230383F1",
+  "name": "Brinquedos item 2303",
+  "category": "Brinquedos",
+  "lengthCm": 40,
+  "widthCm": 40,
+  "heightCm": 8,
+  "weightKg": 2.3,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#2563EB"
  },
  {
   "id": "prod-ol-24c66f10",
@@ -616,7 +1006,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.792,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DB2777"
+  "color": "#EA580C"
  },
  {
   "id": "prod-ol-252dc7b8",
@@ -629,7 +1019,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.193,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DC2626"
+  "color": "#EA580C"
  },
  {
   "id": "prod-ol-27051f70",
@@ -642,7 +1032,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 5.524,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#2563EB"
+  "color": "#0891B2"
  },
  {
   "id": "prod-ol-27415b11",
@@ -655,7 +1045,46 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.2,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#65A30D"
+  "color": "#DC2626"
+ },
+ {
+  "id": "prod-ol-2792565e",
+  "sku": "OL-2792565E",
+  "name": "Pet Shop item 2792",
+  "category": "Pet Shop",
+  "lengthCm": 30,
+  "widthCm": 11,
+  "heightCm": 30,
+  "weightKg": 0.55,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#D97706"
+ },
+ {
+  "id": "prod-ol-283dc451",
+  "sku": "OL-283DC451",
+  "name": "Cama Mesa Banho item 283D",
+  "category": "Cama Mesa Banho",
+  "lengthCm": 44,
+  "widthCm": 35,
+  "heightCm": 2,
+  "weightKg": 1.65,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#16A34A"
+ },
+ {
+  "id": "prod-ol-28a652ff",
+  "sku": "OL-28A652FF",
+  "name": "Papelaria item 28A6",
+  "category": "Papelaria",
+  "lengthCm": 28,
+  "widthCm": 37,
+  "heightCm": 55,
+  "weightKg": 7.7,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#EA580C"
  },
  {
   "id": "prod-ol-290fe6a5",
@@ -668,7 +1097,33 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 1.024,
   "fragile": false,
   "uprightOnly": false,
+  "color": "#DC2626"
+ },
+ {
+  "id": "prod-ol-2948658c",
+  "sku": "OL-2948658C",
+  "name": "Beleza Saude item 2948",
+  "category": "Beleza Saude",
+  "lengthCm": 36,
+  "widthCm": 21,
+  "heightCm": 25,
+  "weightKg": 3.5,
+  "fragile": false,
+  "uprightOnly": false,
   "color": "#EA580C"
+ },
+ {
+  "id": "prod-ol-2a478a36",
+  "sku": "OL-2A478A36",
+  "name": "Cama Mesa Banho item 2A47",
+  "category": "Cama Mesa Banho",
+  "lengthCm": 16,
+  "widthCm": 16,
+  "heightCm": 10,
+  "weightKg": 0.6,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#16A34A"
  },
  {
   "id": "prod-ol-2b2d4af0",
@@ -681,7 +1136,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.25,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#7C3AED"
  },
  {
   "id": "prod-ol-2b2e55ad",
@@ -694,7 +1149,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.5,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#65A30D"
  },
  {
   "id": "prod-ol-2b4609f8",
@@ -707,7 +1162,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.25,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DB2777"
+  "color": "#EA580C"
  },
  {
   "id": "prod-ol-2ca57741",
@@ -720,7 +1175,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.45,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#16A34A"
  },
  {
   "id": "prod-ol-2ceff09b",
@@ -733,7 +1188,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.15,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DB2777"
+  "color": "#EA580C"
  },
  {
   "id": "prod-ol-2e1b5445",
@@ -746,7 +1201,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.75,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#65A30D"
+  "color": "#7C3AED"
  },
  {
   "id": "prod-ol-30ccf472",
@@ -759,7 +1214,20 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 1.45,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#65A30D"
+  "color": "#7C3AED"
+ },
+ {
+  "id": "prod-ol-31c1d1df",
+  "sku": "OL-31C1D1DF",
+  "name": "Cama Mesa Banho item 31C1",
+  "category": "Cama Mesa Banho",
+  "lengthCm": 20,
+  "widthCm": 15,
+  "heightCm": 2,
+  "weightKg": 0.2,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#16A34A"
  },
  {
   "id": "prod-ol-31fd02b0",
@@ -772,7 +1240,33 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.2,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#65A30D"
+ },
+ {
+  "id": "prod-ol-32d2e623",
+  "sku": "OL-32D2E623",
+  "name": "Automotivo item 32D2",
+  "category": "Automotivo",
+  "lengthCm": 16,
+  "widthCm": 18,
+  "heightCm": 21,
+  "weightKg": 0.6,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#DB2777"
+ },
+ {
+  "id": "prod-ol-33014466",
+  "sku": "OL-33014466",
+  "name": "Beleza Saude item 3301",
+  "category": "Beleza Saude",
+  "lengthCm": 21,
+  "widthCm": 16,
+  "heightCm": 13,
+  "weightKg": 0.558,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#EA580C"
  },
  {
   "id": "prod-ol-33202a8e",
@@ -798,7 +1292,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.675,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DC2626"
+  "color": "#EA580C"
  },
  {
   "id": "prod-ol-34114169",
@@ -811,7 +1305,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.458,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DC2626"
+  "color": "#16A34A"
  },
  {
   "id": "prod-ol-341d85d6",
@@ -824,7 +1318,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.35,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DB2777"
+  "color": "#EA580C"
  },
  {
   "id": "prod-ol-344e500a",
@@ -837,7 +1331,20 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.2,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#7C3AED"
+  "color": "#2563EB"
+ },
+ {
+  "id": "prod-ol-35557c68",
+  "sku": "OL-35557C68",
+  "name": "Ferramentas Jardim item 3555",
+  "category": "Ferramentas Jardim",
+  "lengthCm": 17,
+  "widthCm": 12,
+  "heightCm": 7,
+  "weightKg": 0.3,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#475569"
  },
  {
   "id": "prod-ol-35997e7b",
@@ -850,7 +1357,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.7,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#0891B2"
+  "color": "#16A34A"
  },
  {
   "id": "prod-ol-36038dae",
@@ -863,7 +1370,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 2.2,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#7C3AED"
  },
  {
   "id": "prod-ol-3625fbaf",
@@ -874,6 +1381,32 @@ export const REAL_PRODUCTS: Product[] = [
   "widthCm": 25,
   "heightCm": 8,
   "weightKg": 1.6,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#7C3AED"
+ },
+ {
+  "id": "prod-ol-367871ca",
+  "sku": "OL-367871CA",
+  "name": "Automotivo item 3678",
+  "category": "Automotivo",
+  "lengthCm": 26,
+  "widthCm": 42,
+  "heightCm": 34,
+  "weightKg": 1.1,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#DB2777"
+ },
+ {
+  "id": "prod-ol-368c6c73",
+  "sku": "OL-368C6C73",
+  "name": "Ferramentas Jardim item 368C",
+  "category": "Ferramentas Jardim",
+  "lengthCm": 30,
+  "widthCm": 30,
+  "heightCm": 22,
+  "weightKg": 1.65,
   "fragile": false,
   "uprightOnly": false,
   "color": "#475569"
@@ -889,7 +1422,20 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.225,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#7C3AED"
+ },
+ {
+  "id": "prod-ol-37688aa1",
+  "sku": "OL-37688AA1",
+  "name": "Automotivo item 3768",
+  "category": "Automotivo",
+  "lengthCm": 24,
+  "widthCm": 18,
+  "heightCm": 18,
+  "weightKg": 0.2,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#DB2777"
  },
  {
   "id": "prod-ol-378fed7e",
@@ -902,7 +1448,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.95,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DC2626"
+  "color": "#DB2777"
  },
  {
   "id": "prod-ol-37908617",
@@ -913,6 +1459,19 @@ export const REAL_PRODUCTS: Product[] = [
   "widthCm": 14,
   "heightCm": 6,
   "weightKg": 0.25,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#65A30D"
+ },
+ {
+  "id": "prod-ol-389c2351",
+  "sku": "OL-389C2351",
+  "name": "Informatica Acessorios item 389C",
+  "category": "Informatica Acessorios",
+  "lengthCm": 16,
+  "widthCm": 37,
+  "heightCm": 11,
+  "weightKg": 0.85,
   "fragile": false,
   "uprightOnly": false,
   "color": "#EA580C"
@@ -928,7 +1487,20 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 1.75,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#D97706"
+  "color": "#475569"
+ },
+ {
+  "id": "prod-ol-38ebfc28",
+  "sku": "OL-38EBFC28",
+  "name": "Automotivo item 38EB",
+  "category": "Automotivo",
+  "lengthCm": 31,
+  "widthCm": 31,
+  "heightCm": 31,
+  "weightKg": 4.9,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#DB2777"
  },
  {
   "id": "prod-ol-3ae13337",
@@ -941,7 +1513,33 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 3.325,
   "fragile": false,
   "uprightOnly": false,
+  "color": "#7C3AED"
+ },
+ {
+  "id": "prod-ol-3b3c3503",
+  "sku": "OL-3B3C3503",
+  "name": "Cool Stuff item 3B3C",
+  "category": "Cool Stuff",
+  "lengthCm": 50,
+  "widthCm": 40,
+  "heightCm": 28,
+  "weightKg": 9.35,
+  "fragile": false,
+  "uprightOnly": false,
   "color": "#475569"
+ },
+ {
+  "id": "prod-ol-3b422420",
+  "sku": "OL-3B422420",
+  "name": "Cama Mesa Banho item 3B42",
+  "category": "Cama Mesa Banho",
+  "lengthCm": 26,
+  "widthCm": 23,
+  "heightCm": 21,
+  "weightKg": 1.6,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#16A34A"
  },
  {
   "id": "prod-ol-3bf95cf3",
@@ -954,7 +1552,33 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 2.017,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DB2777"
+  "color": "#EA580C"
+ },
+ {
+  "id": "prod-ol-3cde8611",
+  "sku": "OL-3CDE8611",
+  "name": "Bebidas item 3CDE",
+  "category": "Bebidas",
+  "lengthCm": 23,
+  "widthCm": 16,
+  "heightCm": 16,
+  "weightKg": 0.1,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#475569"
+ },
+ {
+  "id": "prod-ol-3cebb915",
+  "sku": "OL-3CEBB915",
+  "name": "Esporte Lazer item 3CEB",
+  "category": "Esporte Lazer",
+  "lengthCm": 28,
+  "widthCm": 22,
+  "heightCm": 14,
+  "weightKg": 1.7,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#7C3AED"
  },
  {
   "id": "prod-ol-3d74d787",
@@ -967,7 +1591,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.2,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#D97706"
+  "color": "#475569"
  },
  {
   "id": "prod-ol-3da76d12",
@@ -980,7 +1604,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 4.1,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#65A30D"
  },
  {
   "id": "prod-ol-3db75f31",
@@ -993,7 +1617,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.2,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DC2626"
+  "color": "#EA580C"
  },
  {
   "id": "prod-ol-3dd2a171",
@@ -1006,7 +1630,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.533,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DC2626"
+  "color": "#EA580C"
  },
  {
   "id": "prod-ol-3e13b2ef",
@@ -1019,7 +1643,20 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.35,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#16A34A"
+ },
+ {
+  "id": "prod-ol-3e442d09",
+  "sku": "OL-3E442D09",
+  "name": "Informatica Acessorios item 3E44",
+  "category": "Informatica Acessorios",
+  "lengthCm": 41,
+  "widthCm": 29,
+  "heightCm": 2,
+  "weightKg": 0.2,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#EA580C"
  },
  {
   "id": "prod-ol-3e767be3",
@@ -1032,7 +1669,20 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 14.15,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#0891B2"
+  "color": "#16A34A"
+ },
+ {
+  "id": "prod-ol-3eaebcf7",
+  "sku": "OL-3EAEBCF7",
+  "name": "Papelaria item 3EAE",
+  "category": "Papelaria",
+  "lengthCm": 48,
+  "widthCm": 40,
+  "heightCm": 28,
+  "weightKg": 2.65,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#EA580C"
  },
  {
   "id": "prod-ol-3f55594c",
@@ -1045,7 +1695,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 1.1,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#7C3AED"
  },
  {
   "id": "prod-ol-400e2ea4",
@@ -1058,7 +1708,20 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 2.967,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#7C3AED"
+ },
+ {
+  "id": "prod-ol-404c8cfe",
+  "sku": "OL-404C8CFE",
+  "name": "Automotivo item 404C",
+  "category": "Automotivo",
+  "lengthCm": 30,
+  "widthCm": 30,
+  "heightCm": 30,
+  "weightKg": 0.8,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#DB2777"
  },
  {
   "id": "prod-ol-418d4806",
@@ -1071,7 +1734,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 1.95,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#D97706"
+  "color": "#475569"
  },
  {
   "id": "prod-ol-41c24b8c",
@@ -1084,7 +1747,20 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.314,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#0891B2"
+  "color": "#7C3AED"
+ },
+ {
+  "id": "prod-ol-4219bea6",
+  "sku": "OL-4219BEA6",
+  "name": "Cama Mesa Banho item 4219",
+  "category": "Cama Mesa Banho",
+  "lengthCm": 25,
+  "widthCm": 25,
+  "heightCm": 25,
+  "weightKg": 2.3,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#16A34A"
  },
  {
   "id": "prod-ol-422879e1",
@@ -1097,7 +1773,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 1.55,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#D97706"
+  "color": "#475569"
  },
  {
   "id": "prod-ol-431d674f",
@@ -1110,7 +1786,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.45,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#65A30D"
+  "color": "#DB2777"
  },
  {
   "id": "prod-ol-43423cdf",
@@ -1123,7 +1799,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.35,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#0891B2"
+  "color": "#7C3AED"
  },
  {
   "id": "prod-ol-4372c58b",
@@ -1136,7 +1812,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.9,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#7C3AED"
+  "color": "#D97706"
  },
  {
   "id": "prod-ol-437c05a3",
@@ -1149,7 +1825,20 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 1.11,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DB2777"
+  "color": "#EA580C"
+ },
+ {
+  "id": "prod-ol-4410b418",
+  "sku": "OL-4410B418",
+  "name": "Bebes item 4410",
+  "category": "Bebes",
+  "lengthCm": 31,
+  "widthCm": 21,
+  "heightCm": 43,
+  "weightKg": 2.95,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#65A30D"
  },
  {
   "id": "prod-ol-4413a608",
@@ -1160,6 +1849,71 @@ export const REAL_PRODUCTS: Product[] = [
   "widthCm": 16,
   "heightCm": 40,
   "weightKg": 2.35,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#475569"
+ },
+ {
+  "id": "prod-ol-4535b0e1",
+  "sku": "OL-4535B0E1",
+  "name": "Livros Tecnicos item 4535",
+  "category": "Livros Tecnicos",
+  "lengthCm": 29,
+  "widthCm": 21,
+  "heightCm": 3,
+  "weightKg": 0.85,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#DC2626"
+ },
+ {
+  "id": "prod-ol-457cd0a9",
+  "sku": "OL-457CD0A9",
+  "name": "Telefonia item 457C",
+  "category": "Telefonia",
+  "lengthCm": 17,
+  "widthCm": 12,
+  "heightCm": 4,
+  "weightKg": 0.35,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#DB2777"
+ },
+ {
+  "id": "prod-ol-45823c2a",
+  "sku": "OL-45823C2A",
+  "name": "Pet Shop item 4582",
+  "category": "Pet Shop",
+  "lengthCm": 24,
+  "widthCm": 24,
+  "heightCm": 20,
+  "weightKg": 0.85,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#D97706"
+ },
+ {
+  "id": "prod-ol-4608a449",
+  "sku": "OL-4608A449",
+  "name": "Portateis Casa Forno E Cafe item 4608",
+  "category": "Portateis Casa Forno E Cafe",
+  "lengthCm": 16,
+  "widthCm": 16,
+  "heightCm": 20,
+  "weightKg": 0.45,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#DC2626"
+ },
+ {
+  "id": "prod-ol-462c87a3",
+  "sku": "OL-462C87A3",
+  "name": "Livros Interesse Geral item 462C",
+  "category": "Livros Interesse Geral",
+  "lengthCm": 28,
+  "widthCm": 17,
+  "heightCm": 6,
+  "weightKg": 0.88,
   "fragile": false,
   "uprightOnly": false,
   "color": "#D97706"
@@ -1175,7 +1929,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.1,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DC2626"
+  "color": "#16A34A"
  },
  {
   "id": "prod-ol-474bb6b5",
@@ -1188,7 +1942,20 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.15,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DB2777"
+  "color": "#D97706"
+ },
+ {
+  "id": "prod-ol-4925baf2",
+  "sku": "OL-4925BAF2",
+  "name": "Papelaria item 4925",
+  "category": "Papelaria",
+  "lengthCm": 30,
+  "widthCm": 18,
+  "heightCm": 15,
+  "weightKg": 0.3,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#EA580C"
  },
  {
   "id": "prod-ol-4a1fceb2",
@@ -1201,7 +1968,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 1.3,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#65A30D"
+  "color": "#2563EB"
  },
  {
   "id": "prod-ol-4a3b0111",
@@ -1214,7 +1981,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.3,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#65A30D"
+  "color": "#DB2777"
  },
  {
   "id": "prod-ol-4abef02c",
@@ -1227,7 +1994,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.25,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#7C3AED"
+  "color": "#65A30D"
  },
  {
   "id": "prod-ol-4ac218f2",
@@ -1240,7 +2007,85 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.917,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DC2626"
+  "color": "#EA580C"
+ },
+ {
+  "id": "prod-ol-4cac1a12",
+  "sku": "OL-4CAC1A12",
+  "name": "Automotivo item 4CAC",
+  "category": "Automotivo",
+  "lengthCm": 16,
+  "widthCm": 20,
+  "heightCm": 5,
+  "weightKg": 0.2,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#DB2777"
+ },
+ {
+  "id": "prod-ol-4cb6e86e",
+  "sku": "OL-4CB6E86E",
+  "name": "Esporte Lazer item 4CB6",
+  "category": "Esporte Lazer",
+  "lengthCm": 22,
+  "widthCm": 22,
+  "heightCm": 27,
+  "weightKg": 1.1,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#7C3AED"
+ },
+ {
+  "id": "prod-ol-4ce9ab52",
+  "sku": "OL-4CE9AB52",
+  "name": "Informatica Acessorios item 4CE9",
+  "category": "Informatica Acessorios",
+  "lengthCm": 36,
+  "widthCm": 15,
+  "heightCm": 5,
+  "weightKg": 0.5,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#EA580C"
+ },
+ {
+  "id": "prod-ol-4d8de1d6",
+  "sku": "OL-4D8DE1D6",
+  "name": "Fashion Bolsas E Acessorios item 4D8D",
+  "category": "Fashion Bolsas E Acessorios",
+  "lengthCm": 16,
+  "widthCm": 19,
+  "heightCm": 9,
+  "weightKg": 0.15,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#0891B2"
+ },
+ {
+  "id": "prod-ol-4df4e2fa",
+  "sku": "OL-4DF4E2FA",
+  "name": "Moveis Decoracao item 4DF4",
+  "category": "Moveis Decoracao",
+  "lengthCm": 19,
+  "widthCm": 15,
+  "heightCm": 20,
+  "weightKg": 0.65,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#65A30D"
+ },
+ {
+  "id": "prod-ol-4df96b4c",
+  "sku": "OL-4DF96B4C",
+  "name": "Brinquedos item 4DF9",
+  "category": "Brinquedos",
+  "lengthCm": 28,
+  "widthCm": 24,
+  "heightCm": 7,
+  "weightKg": 0.4,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#2563EB"
  },
  {
   "id": "prod-ol-4e1346d7",
@@ -1253,7 +2098,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.25,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#16A34A"
  },
  {
   "id": "prod-ol-4f1a7a45",
@@ -1266,7 +2111,20 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.617,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#7C3AED"
+  "color": "#2563EB"
+ },
+ {
+  "id": "prod-ol-4f2c53c9",
+  "sku": "OL-4F2C53C9",
+  "name": "Cama Mesa Banho item 4F2C",
+  "category": "Cama Mesa Banho",
+  "lengthCm": 22,
+  "widthCm": 28,
+  "heightCm": 4,
+  "weightKg": 0.55,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#16A34A"
  },
  {
   "id": "prod-ol-4fbc19d5",
@@ -1279,7 +2137,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.145,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#65A30D"
+  "color": "#DB2777"
  },
  {
   "id": "prod-ol-50087061",
@@ -1292,7 +2150,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.217,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#65A30D"
+  "color": "#DB2777"
  },
  {
   "id": "prod-ol-50ff36bb",
@@ -1305,7 +2163,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.15,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#EA580C"
+  "color": "#0891B2"
  },
  {
   "id": "prod-ol-515778ec",
@@ -1318,7 +2176,20 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.1,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DC2626"
+  "color": "#DB2777"
+ },
+ {
+  "id": "prod-ol-51f69f17",
+  "sku": "OL-51F69F17",
+  "name": "Telefonia item 51F6",
+  "category": "Telefonia",
+  "lengthCm": 22,
+  "widthCm": 14,
+  "heightCm": 7,
+  "weightKg": 0.15,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#DB2777"
  },
  {
   "id": "prod-ol-524cace8",
@@ -1331,7 +2202,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.9,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#7C3AED"
+  "color": "#65A30D"
  },
  {
   "id": "prod-ol-527b0d56",
@@ -1344,7 +2215,33 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.65,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DC2626"
+  "color": "#16A34A"
+ },
+ {
+  "id": "prod-ol-52c80ced",
+  "sku": "OL-52C80CED",
+  "name": "Ferramentas Jardim item 52C8",
+  "category": "Ferramentas Jardim",
+  "lengthCm": 20,
+  "widthCm": 20,
+  "heightCm": 20,
+  "weightKg": 7.65,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#475569"
+ },
+ {
+  "id": "prod-ol-531caee8",
+  "sku": "OL-531CAEE8",
+  "name": "Automotivo item 531C",
+  "category": "Automotivo",
+  "lengthCm": 40,
+  "widthCm": 40,
+  "heightCm": 16,
+  "weightKg": 2.7,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#DB2777"
  },
  {
   "id": "prod-ol-53759a2e",
@@ -1357,7 +2254,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 1.5,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#D97706"
+  "color": "#475569"
  },
  {
   "id": "prod-ol-53b36df6",
@@ -1370,7 +2267,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.584,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#0891B2"
+  "color": "#7C3AED"
  },
  {
   "id": "prod-ol-53ea9da4",
@@ -1383,7 +2280,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.346,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#0891B2"
+  "color": "#7C3AED"
  },
  {
   "id": "prod-ol-53ecc285",
@@ -1396,7 +2293,20 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.353,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#D97706"
+  "color": "#475569"
+ },
+ {
+  "id": "prod-ol-54d9ac71",
+  "sku": "OL-54D9AC71",
+  "name": "Cool Stuff item 54D9",
+  "category": "Cool Stuff",
+  "lengthCm": 36,
+  "widthCm": 36,
+  "heightCm": 6,
+  "weightKg": 1.867,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#475569"
  },
  {
   "id": "prod-ol-54f45413",
@@ -1409,7 +2319,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 2.45,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DB2777"
+  "color": "#EA580C"
  },
  {
   "id": "prod-ol-54f8f27a",
@@ -1422,7 +2332,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.2,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#7C3AED"
+  "color": "#D97706"
  },
  {
   "id": "prod-ol-553e0e75",
@@ -1435,7 +2345,20 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.8,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#16A34A"
+ },
+ {
+  "id": "prod-ol-55ff5270",
+  "sku": "OL-55FF5270",
+  "name": "Moveis Decoracao item 55FF",
+  "category": "Moveis Decoracao",
+  "lengthCm": 37,
+  "widthCm": 18,
+  "heightCm": 44,
+  "weightKg": 3.75,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#65A30D"
  },
  {
   "id": "prod-ol-564a04f0",
@@ -1448,7 +2371,98 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.55,
   "fragile": false,
   "uprightOnly": false,
+  "color": "#7C3AED"
+ },
+ {
+  "id": "prod-ol-569ffd16",
+  "sku": "OL-569FFD16",
+  "name": "Moveis Decoracao item 569F",
+  "category": "Moveis Decoracao",
+  "lengthCm": 39,
+  "widthCm": 28,
+  "heightCm": 3,
+  "weightKg": 0.41,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#65A30D"
+ },
+ {
+  "id": "prod-ol-58e3dad7",
+  "sku": "OL-58E3DAD7",
+  "name": "Instrumentos Musicais item 58E3",
+  "category": "Instrumentos Musicais",
+  "lengthCm": 44,
+  "widthCm": 32,
+  "heightCm": 10,
+  "weightKg": 2.5,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#2563EB"
+ },
+ {
+  "id": "prod-ol-5a168adb",
+  "sku": "OL-5A168ADB",
+  "name": "Fashion Bolsas E Acessorios item 5A16",
+  "category": "Fashion Bolsas E Acessorios",
+  "lengthCm": 16,
+  "widthCm": 16,
+  "heightCm": 12,
+  "weightKg": 0.2,
+  "fragile": false,
+  "uprightOnly": false,
   "color": "#0891B2"
+ },
+ {
+  "id": "prod-ol-5a419dbf",
+  "sku": "OL-5A419DBF",
+  "name": "Cool Stuff item 5A41",
+  "category": "Cool Stuff",
+  "lengthCm": 34,
+  "widthCm": 34,
+  "heightCm": 5,
+  "weightKg": 1.8,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#475569"
+ },
+ {
+  "id": "prod-ol-5a848e4a",
+  "sku": "OL-5A848E4A",
+  "name": " item 5A84",
+  "category": "",
+  "lengthCm": 20,
+  "widthCm": 15,
+  "heightCm": 12,
+  "weightKg": 0.4,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#2563EB"
+ },
+ {
+  "id": "prod-ol-5b226d7c",
+  "sku": "OL-5B226D7C",
+  "name": "Cama Mesa Banho item 5B22",
+  "category": "Cama Mesa Banho",
+  "lengthCm": 25,
+  "widthCm": 40,
+  "heightCm": 18,
+  "weightKg": 0.875,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#16A34A"
+ },
+ {
+  "id": "prod-ol-5b3aa845",
+  "sku": "OL-5B3AA845",
+  "name": "Beleza Saude item 5B3A",
+  "category": "Beleza Saude",
+  "lengthCm": 16,
+  "widthCm": 11,
+  "heightCm": 10,
+  "weightKg": 0.075,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#EA580C"
  },
  {
   "id": "prod-ol-5c3eaf54",
@@ -1461,7 +2475,59 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.9,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#EA580C"
+  "color": "#65A30D"
+ },
+ {
+  "id": "prod-ol-5ce6a691",
+  "sku": "OL-5CE6A691",
+  "name": "Brinquedos item 5CE6",
+  "category": "Brinquedos",
+  "lengthCm": 19,
+  "widthCm": 40,
+  "heightCm": 27,
+  "weightKg": 1.7,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#2563EB"
+ },
+ {
+  "id": "prod-ol-5cfd0dd9",
+  "sku": "OL-5CFD0DD9",
+  "name": "Cama Mesa Banho item 5CFD",
+  "category": "Cama Mesa Banho",
+  "lengthCm": 43,
+  "widthCm": 30,
+  "heightCm": 7,
+  "weightKg": 1.15,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#16A34A"
+ },
+ {
+  "id": "prod-ol-5e80fe2c",
+  "sku": "OL-5E80FE2C",
+  "name": "Ferramentas Jardim item 5E80",
+  "category": "Ferramentas Jardim",
+  "lengthCm": 36,
+  "widthCm": 36,
+  "heightCm": 21,
+  "weightKg": 0.7,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#475569"
+ },
+ {
+  "id": "prod-ol-5f4f1408",
+  "sku": "OL-5F4F1408",
+  "name": "Brinquedos item 5F4F",
+  "category": "Brinquedos",
+  "lengthCm": 20,
+  "widthCm": 20,
+  "heightCm": 20,
+  "weightKg": 0.5,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#2563EB"
  },
  {
   "id": "prod-ol-5fb1e245",
@@ -1474,7 +2540,20 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 2.6,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#65A30D"
+  "color": "#2563EB"
+ },
+ {
+  "id": "prod-ol-601a360b",
+  "sku": "OL-601A360B",
+  "name": "Cool Stuff item 601A",
+  "category": "Cool Stuff",
+  "lengthCm": 42,
+  "widthCm": 15,
+  "heightCm": 25,
+  "weightKg": 1.6,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#475569"
  },
  {
   "id": "prod-ol-602be471",
@@ -1487,7 +2566,59 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.2,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DB2777"
+  "color": "#EA580C"
+ },
+ {
+  "id": "prod-ol-607e65dd",
+  "sku": "OL-607E65DD",
+  "name": "Pet Shop item 607E",
+  "category": "Pet Shop",
+  "lengthCm": 30,
+  "widthCm": 32,
+  "heightCm": 50,
+  "weightKg": 14.4,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#D97706"
+ },
+ {
+  "id": "prod-ol-62b0e890",
+  "sku": "OL-62B0E890",
+  "name": "Eletrodomesticos item 62B0",
+  "category": "Eletrodomesticos",
+  "lengthCm": 29,
+  "widthCm": 25,
+  "heightCm": 37,
+  "weightKg": 5.05,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#2563EB"
+ },
+ {
+  "id": "prod-ol-633ab0ec",
+  "sku": "OL-633AB0EC",
+  "name": "Relogios Presentes item 633A",
+  "category": "Relogios Presentes",
+  "lengthCm": 16,
+  "widthCm": 14,
+  "heightCm": 17,
+  "weightKg": 0.15,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#7C3AED"
+ },
+ {
+  "id": "prod-ol-634256db",
+  "sku": "OL-634256DB",
+  "name": "Beleza Saude item 6342",
+  "category": "Beleza Saude",
+  "lengthCm": 16,
+  "widthCm": 17,
+  "heightCm": 5,
+  "weightKg": 0.15,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#EA580C"
  },
  {
   "id": "prod-ol-64874a0d",
@@ -1500,7 +2631,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.532,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DC2626"
+  "color": "#16A34A"
  },
  {
   "id": "prod-ol-64fb2654",
@@ -1513,7 +2644,20 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 1.825,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#16A34A"
+ },
+ {
+  "id": "prod-ol-64ff7191",
+  "sku": "OL-64FF7191",
+  "name": "Papelaria item 64FF",
+  "category": "Papelaria",
+  "lengthCm": 28,
+  "widthCm": 37,
+  "heightCm": 55,
+  "weightKg": 5.9,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#EA580C"
  },
  {
   "id": "prod-ol-654a7e7c",
@@ -1526,7 +2670,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.35,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#16A34A"
+  "color": "#65A30D"
  },
  {
   "id": "prod-ol-656bf6da",
@@ -1539,7 +2683,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.8,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#EA580C"
+  "color": "#DC2626"
  },
  {
   "id": "prod-ol-65f37bbb",
@@ -1552,7 +2696,20 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.2,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#D97706"
+  "color": "#2563EB"
+ },
+ {
+  "id": "prod-ol-6668e2c5",
+  "sku": "OL-6668E2C5",
+  "name": "Cama Mesa Banho item 6668",
+  "category": "Cama Mesa Banho",
+  "lengthCm": 33,
+  "widthCm": 33,
+  "heightCm": 14,
+  "weightKg": 3.95,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#16A34A"
  },
  {
   "id": "prod-ol-6782d593",
@@ -1565,7 +2722,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.2,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DC2626"
+  "color": "#16A34A"
  },
  {
   "id": "prod-ol-679a3e5e",
@@ -1578,7 +2735,33 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.8,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#EA580C"
+  "color": "#DC2626"
+ },
+ {
+  "id": "prod-ol-67bea890",
+  "sku": "OL-67BEA890",
+  "name": "Utilidades Domesticas item 67BE",
+  "category": "Utilidades Domesticas",
+  "lengthCm": 23,
+  "widthCm": 16,
+  "heightCm": 22,
+  "weightKg": 1.2,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#65A30D"
+ },
+ {
+  "id": "prod-ol-680d5104",
+  "sku": "OL-680D5104",
+  "name": "Perfumaria item 680D",
+  "category": "Perfumaria",
+  "lengthCm": 18,
+  "widthCm": 14,
+  "heightCm": 17,
+  "weightKg": 0.5,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#16A34A"
  },
  {
   "id": "prod-ol-68ad45d4",
@@ -1591,7 +2774,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.85,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#0891B2"
+  "color": "#16A34A"
  },
  {
   "id": "prod-ol-696c39c4",
@@ -1604,7 +2787,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.95,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DC2626"
+  "color": "#EA580C"
  },
  {
   "id": "prod-ol-69c1a709",
@@ -1617,7 +2800,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.3,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#EA580C"
+  "color": "#0891B2"
  },
  {
   "id": "prod-ol-6ac3978b",
@@ -1628,6 +2811,19 @@ export const REAL_PRODUCTS: Product[] = [
   "widthCm": 22,
   "heightCm": 22,
   "weightKg": 1.683,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#65A30D"
+ },
+ {
+  "id": "prod-ol-6ae38d49",
+  "sku": "OL-6AE38D49",
+  "name": "Ferramentas Jardim item 6AE3",
+  "category": "Ferramentas Jardim",
+  "lengthCm": 23,
+  "widthCm": 19,
+  "heightCm": 22,
+  "weightKg": 2.3,
   "fragile": false,
   "uprightOnly": false,
   "color": "#475569"
@@ -1643,7 +2839,20 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.1,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#16A34A"
+  "color": "#DB2777"
+ },
+ {
+  "id": "prod-ol-6c50c87e",
+  "sku": "OL-6C50C87E",
+  "name": "Relogios Presentes item 6C50",
+  "category": "Relogios Presentes",
+  "lengthCm": 16,
+  "widthCm": 20,
+  "heightCm": 2,
+  "weightKg": 0.2,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#7C3AED"
  },
  {
   "id": "prod-ol-6cb17f17",
@@ -1656,7 +2865,20 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 1.4,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DC2626"
+  "color": "#EA580C"
+ },
+ {
+  "id": "prod-ol-6cdd5384",
+  "sku": "OL-6CDD5384",
+  "name": "Beleza Saude item 6CDD",
+  "category": "Beleza Saude",
+  "lengthCm": 25,
+  "widthCm": 38,
+  "heightCm": 12,
+  "weightKg": 0.9,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#EA580C"
  },
  {
   "id": "prod-ol-6d44b2c0",
@@ -1669,7 +2891,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 1.45,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DB2777"
+  "color": "#EA580C"
  },
  {
   "id": "prod-ol-6d6b0f67",
@@ -1682,7 +2904,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.05,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#D97706"
+  "color": "#475569"
  },
  {
   "id": "prod-ol-6d7e259f",
@@ -1695,7 +2917,46 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 1.375,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DB2777"
+  "color": "#EA580C"
+ },
+ {
+  "id": "prod-ol-6e835aea",
+  "sku": "OL-6E835AEA",
+  "name": "Esporte Lazer item 6E83",
+  "category": "Esporte Lazer",
+  "lengthCm": 20,
+  "widthCm": 20,
+  "heightCm": 20,
+  "weightKg": 2.35,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#7C3AED"
+ },
+ {
+  "id": "prod-ol-6eb70dfb",
+  "sku": "OL-6EB70DFB",
+  "name": "Audio item 6EB7",
+  "category": "Audio",
+  "lengthCm": 19,
+  "widthCm": 13,
+  "heightCm": 11,
+  "weightKg": 0.343,
+  "fragile": true,
+  "uprightOnly": false,
+  "color": "#0891B2"
+ },
+ {
+  "id": "prod-ol-6f3b5b60",
+  "sku": "OL-6F3B5B60",
+  "name": "Relogios Presentes item 6F3B",
+  "category": "Relogios Presentes",
+  "lengthCm": 17,
+  "widthCm": 16,
+  "heightCm": 11,
+  "weightKg": 0.335,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#7C3AED"
  },
  {
   "id": "prod-ol-6f57ca53",
@@ -1708,7 +2969,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.4,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DB2777"
+  "color": "#EA580C"
  },
  {
   "id": "prod-ol-6fa96cbd",
@@ -1721,7 +2982,20 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 1.85,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#2563EB"
+  "color": "#DB2777"
+ },
+ {
+  "id": "prod-ol-70906e04",
+  "sku": "OL-70906E04",
+  "name": "Informatica Acessorios item 7090",
+  "category": "Informatica Acessorios",
+  "lengthCm": 18,
+  "widthCm": 13,
+  "heightCm": 14,
+  "weightKg": 0.214,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#EA580C"
  },
  {
   "id": "prod-ol-70a9f1d2",
@@ -1734,7 +3008,20 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 2.5,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#D97706"
+  "color": "#475569"
+ },
+ {
+  "id": "prod-ol-70aa499f",
+  "sku": "OL-70AA499F",
+  "name": "Automotivo item 70AA",
+  "category": "Automotivo",
+  "lengthCm": 46,
+  "widthCm": 25,
+  "heightCm": 16,
+  "weightKg": 2.7,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#DB2777"
  },
  {
   "id": "prod-ol-719d5712",
@@ -1747,7 +3034,20 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.434,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DB2777"
+  "color": "#EA580C"
+ },
+ {
+  "id": "prod-ol-71e8e7b2",
+  "sku": "OL-71E8E7B2",
+  "name": "Moveis Sala item 71E8",
+  "category": "Moveis Sala",
+  "lengthCm": 31,
+  "widthCm": 22,
+  "heightCm": 9,
+  "weightKg": 1.5,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#475569"
  },
  {
   "id": "prod-ol-73a79a46",
@@ -1760,7 +3060,33 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.5,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#65A30D"
+  "color": "#2563EB"
+ },
+ {
+  "id": "prod-ol-73bcea43",
+  "sku": "OL-73BCEA43",
+  "name": "Cine Foto item 73BC",
+  "category": "Cine Foto",
+  "lengthCm": 24,
+  "widthCm": 12,
+  "heightCm": 4,
+  "weightKg": 0.35,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#7C3AED"
+ },
+ {
+  "id": "prod-ol-7541919b",
+  "sku": "OL-7541919B",
+  "name": "Telefonia item 7541",
+  "category": "Telefonia",
+  "lengthCm": 19,
+  "widthCm": 11,
+  "heightCm": 5,
+  "weightKg": 0.15,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#DB2777"
  },
  {
   "id": "prod-ol-75b24490",
@@ -1773,7 +3099,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 2.05,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#65A30D"
+  "color": "#2563EB"
  },
  {
   "id": "prod-ol-76d1a1a9",
@@ -1799,7 +3125,20 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.85,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#16A34A"
+ },
+ {
+  "id": "prod-ol-770c257c",
+  "sku": "OL-770C257C",
+  "name": "Bebes item 770C",
+  "category": "Bebes",
+  "lengthCm": 18,
+  "widthCm": 11,
+  "heightCm": 18,
+  "weightKg": 1.15,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#65A30D"
  },
  {
   "id": "prod-ol-776ef0ee",
@@ -1812,7 +3151,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.925,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DB2777"
+  "color": "#EA580C"
  },
  {
   "id": "prod-ol-777d2e43",
@@ -1825,7 +3164,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.95,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#16A34A"
  },
  {
   "id": "prod-ol-77fa3381",
@@ -1838,7 +3177,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.25,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#EA580C"
+  "color": "#0891B2"
  },
  {
   "id": "prod-ol-781afe92",
@@ -1851,7 +3190,33 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.4,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#7C3AED"
+ },
+ {
+  "id": "prod-ol-79863f99",
+  "sku": "OL-79863F99",
+  "name": "Beleza Saude item 7986",
+  "category": "Beleza Saude",
+  "lengthCm": 30,
+  "widthCm": 16,
+  "heightCm": 12,
+  "weightKg": 1.45,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#EA580C"
+ },
+ {
+  "id": "prod-ol-7a8dfec8",
+  "sku": "OL-7A8DFEC8",
+  "name": "Utilidades Domesticas item 7A8D",
+  "category": "Utilidades Domesticas",
+  "lengthCm": 33,
+  "widthCm": 30,
+  "heightCm": 10,
+  "weightKg": 1.2,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#65A30D"
  },
  {
   "id": "prod-ol-7b5dc46f",
@@ -1864,7 +3229,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 5.8,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#65A30D"
  },
  {
   "id": "prod-ol-7b7827f6",
@@ -1877,7 +3242,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.05,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#7C3AED"
+  "color": "#D97706"
  },
  {
   "id": "prod-ol-7bfc5364",
@@ -1890,7 +3255,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.6,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#7C3AED"
  },
  {
   "id": "prod-ol-7c1bd920",
@@ -1903,7 +3268,46 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.2,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DB2777"
+  "color": "#EA580C"
+ },
+ {
+  "id": "prod-ol-7cb18988",
+  "sku": "OL-7CB18988",
+  "name": "Esporte Lazer item 7CB1",
+  "category": "Esporte Lazer",
+  "lengthCm": 28,
+  "widthCm": 25,
+  "heightCm": 25,
+  "weightKg": 0.6,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#7C3AED"
+ },
+ {
+  "id": "prod-ol-7ce94ab1",
+  "sku": "OL-7CE94AB1",
+  "name": "Eletronicos item 7CE9",
+  "category": "Eletronicos",
+  "lengthCm": 25,
+  "widthCm": 16,
+  "heightCm": 7,
+  "weightKg": 0.2,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#D97706"
+ },
+ {
+  "id": "prod-ol-7e379a08",
+  "sku": "OL-7E379A08",
+  "name": "Brinquedos item 7E37",
+  "category": "Brinquedos",
+  "lengthCm": 19,
+  "widthCm": 18,
+  "heightCm": 7,
+  "weightKg": 0.25,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#2563EB"
  },
  {
   "id": "prod-ol-7fb04722",
@@ -1916,7 +3320,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 1.85,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DB2777"
+  "color": "#EA580C"
  },
  {
   "id": "prod-ol-805967bd",
@@ -1929,7 +3333,20 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.4,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#16A34A"
+ },
+ {
+  "id": "prod-ol-80df62ce",
+  "sku": "OL-80DF62CE",
+  "name": "Informatica Acessorios item 80DF",
+  "category": "Informatica Acessorios",
+  "lengthCm": 42,
+  "widthCm": 30,
+  "heightCm": 2,
+  "weightKg": 0.3,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#EA580C"
  },
  {
   "id": "prod-ol-82a61259",
@@ -1942,7 +3359,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 4.35,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#7C3AED"
  },
  {
   "id": "prod-ol-82e4ad16",
@@ -1955,7 +3372,20 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.15,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DB2777"
+  "color": "#D97706"
+ },
+ {
+  "id": "prod-ol-830345ab",
+  "sku": "OL-830345AB",
+  "name": "Beleza Saude item 8303",
+  "category": "Beleza Saude",
+  "lengthCm": 22,
+  "widthCm": 13,
+  "heightCm": 29,
+  "weightKg": 1.4,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#EA580C"
  },
  {
   "id": "prod-ol-84848645",
@@ -1968,7 +3398,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.321,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#7C3AED"
  },
  {
   "id": "prod-ol-84bfcd3c",
@@ -1981,7 +3411,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.7,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DC2626"
+  "color": "#DB2777"
  },
  {
   "id": "prod-ol-84f45695",
@@ -1994,7 +3424,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 1.55,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#16A34A"
  },
  {
   "id": "prod-ol-8615de1f",
@@ -2007,7 +3437,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 8.55,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#EA580C"
+  "color": "#65A30D"
  },
  {
   "id": "prod-ol-865cf360",
@@ -2020,7 +3450,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.25,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#65A30D"
  },
  {
   "id": "prod-ol-87a9ce65",
@@ -2033,7 +3463,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.1,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#7C3AED"
  },
  {
   "id": "prod-ol-880be32f",
@@ -2046,7 +3476,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.2,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#65A30D"
+  "color": "#2563EB"
  },
  {
   "id": "prod-ol-88a3a882",
@@ -2059,7 +3489,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 1.75,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#16A34A"
  },
  {
   "id": "prod-ol-88dd6391",
@@ -2072,7 +3502,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.217,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DC2626"
+  "color": "#EA580C"
  },
  {
   "id": "prod-ol-89a85fb0",
@@ -2085,7 +3515,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 5.2,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DC2626"
+  "color": "#DB2777"
  },
  {
   "id": "prod-ol-89b121be",
@@ -2098,7 +3528,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.15,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DC2626"
+  "color": "#EA580C"
  },
  {
   "id": "prod-ol-8af78635",
@@ -2111,7 +3541,20 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.333,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#0891B2"
+  "color": "#7C3AED"
+ },
+ {
+  "id": "prod-ol-8b79df7b",
+  "sku": "OL-8B79DF7B",
+  "name": "Automotivo item 8B79",
+  "category": "Automotivo",
+  "lengthCm": 25,
+  "widthCm": 12,
+  "heightCm": 7,
+  "weightKg": 0.2,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#DB2777"
  },
  {
   "id": "prod-ol-8c5876b1",
@@ -2124,7 +3567,20 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.25,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#65A30D"
+  "color": "#DB2777"
+ },
+ {
+  "id": "prod-ol-8cd4137e",
+  "sku": "OL-8CD4137E",
+  "name": "Beleza Saude item 8CD4",
+  "category": "Beleza Saude",
+  "lengthCm": 16,
+  "widthCm": 15,
+  "heightCm": 20,
+  "weightKg": 0.65,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#EA580C"
  },
  {
   "id": "prod-ol-8d15106f",
@@ -2137,7 +3593,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 2.7,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#16A34A"
  },
  {
   "id": "prod-ol-8d2b5393",
@@ -2150,7 +3606,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.15,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#65A30D"
  },
  {
   "id": "prod-ol-8ec7eb9f",
@@ -2161,6 +3617,32 @@ export const REAL_PRODUCTS: Product[] = [
   "widthCm": 13,
   "heightCm": 12,
   "weightKg": 0.4,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#EA580C"
+ },
+ {
+  "id": "prod-ol-9047a9fe",
+  "sku": "OL-9047A9FE",
+  "name": "Automotivo item 9047",
+  "category": "Automotivo",
+  "lengthCm": 25,
+  "widthCm": 25,
+  "heightCm": 25,
+  "weightKg": 2.05,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#DB2777"
+ },
+ {
+  "id": "prod-ol-90d11936",
+  "sku": "OL-90D11936",
+  "name": "Consoles Games item 90D1",
+  "category": "Consoles Games",
+  "lengthCm": 20,
+  "widthCm": 16,
+  "heightCm": 10,
+  "weightKg": 0.283,
   "fragile": false,
   "uprightOnly": false,
   "color": "#DB2777"
@@ -2176,7 +3658,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.458,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#0891B2"
+  "color": "#7C3AED"
  },
  {
   "id": "prod-ol-91dbbc0b",
@@ -2189,7 +3671,20 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 2.2,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#65A30D"
+  "color": "#2563EB"
+ },
+ {
+  "id": "prod-ol-925b2ad4",
+  "sku": "OL-925B2AD4",
+  "name": "Pet Shop item 925B",
+  "category": "Pet Shop",
+  "lengthCm": 21,
+  "widthCm": 20,
+  "heightCm": 18,
+  "weightKg": 0.5,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#D97706"
  },
  {
   "id": "prod-ol-93313b38",
@@ -2202,7 +3697,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 1.075,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DC2626"
+  "color": "#DB2777"
  },
  {
   "id": "prod-ol-933de9d2",
@@ -2215,7 +3710,20 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.4,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#16A34A"
+ },
+ {
+  "id": "prod-ol-936a034f",
+  "sku": "OL-936A034F",
+  "name": "Relogios Presentes item 936A",
+  "category": "Relogios Presentes",
+  "lengthCm": 16,
+  "widthCm": 20,
+  "heightCm": 2,
+  "weightKg": 0.45,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#7C3AED"
  },
  {
   "id": "prod-ol-93e27ca7",
@@ -2228,7 +3736,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.5,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#65A30D"
  },
  {
   "id": "prod-ol-940d38f0",
@@ -2241,7 +3749,33 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 4.3,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#65A30D"
+ },
+ {
+  "id": "prod-ol-9456c129",
+  "sku": "OL-9456C129",
+  "name": "Esporte Lazer item 9456",
+  "category": "Esporte Lazer",
+  "lengthCm": 27,
+  "widthCm": 14,
+  "heightCm": 9,
+  "weightKg": 0.4,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#7C3AED"
+ },
+ {
+  "id": "prod-ol-94634469",
+  "sku": "OL-94634469",
+  "name": "Cama Mesa Banho item 9463",
+  "category": "Cama Mesa Banho",
+  "lengthCm": 16,
+  "widthCm": 17,
+  "heightCm": 17,
+  "weightKg": 0.5,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#16A34A"
  },
  {
   "id": "prod-ol-95109895",
@@ -2254,7 +3788,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.8,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#0891B2"
+  "color": "#7C3AED"
  },
  {
   "id": "prod-ol-964dd0fc",
@@ -2265,6 +3799,32 @@ export const REAL_PRODUCTS: Product[] = [
   "widthCm": 30,
   "heightCm": 10,
   "weightKg": 1.25,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#16A34A"
+ },
+ {
+  "id": "prod-ol-96627b65",
+  "sku": "OL-96627B65",
+  "name": "Cine Foto item 9662",
+  "category": "Cine Foto",
+  "lengthCm": 23,
+  "widthCm": 21,
+  "heightCm": 21,
+  "weightKg": 0.55,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#7C3AED"
+ },
+ {
+  "id": "prod-ol-97462c7c",
+  "sku": "OL-97462C7C",
+  "name": "Cool Stuff item 9746",
+  "category": "Cool Stuff",
+  "lengthCm": 17,
+  "widthCm": 12,
+  "heightCm": 7,
+  "weightKg": 0.2,
   "fragile": false,
   "uprightOnly": false,
   "color": "#475569"
@@ -2280,7 +3840,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.35,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#65A30D"
  },
  {
   "id": "prod-ol-978dd538",
@@ -2293,7 +3853,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.6,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#D97706"
+  "color": "#475569"
  },
  {
   "id": "prod-ol-991f1f8e",
@@ -2306,7 +3866,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.638,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#0891B2"
+  "color": "#7C3AED"
  },
  {
   "id": "prod-ol-99a4788c",
@@ -2319,7 +3879,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 1.383,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#16A34A"
  },
  {
   "id": "prod-ol-9a99bb99",
@@ -2330,6 +3890,19 @@ export const REAL_PRODUCTS: Product[] = [
   "widthCm": 24,
   "heightCm": 22,
   "weightKg": 2.05,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#DC2626"
+ },
+ {
+  "id": "prod-ol-9ab67e72",
+  "sku": "OL-9AB67E72",
+  "name": "Utilidades Domesticas item 9AB6",
+  "category": "Utilidades Domesticas",
+  "lengthCm": 31,
+  "widthCm": 31,
+  "heightCm": 29,
+  "weightKg": 1.15,
   "fragile": false,
   "uprightOnly": false,
   "color": "#65A30D"
@@ -2345,7 +3918,20 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.25,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#65A30D"
+  "color": "#DB2777"
+ },
+ {
+  "id": "prod-ol-9c422a51",
+  "sku": "OL-9C422A51",
+  "name": "Informatica Acessorios item 9C42",
+  "category": "Informatica Acessorios",
+  "lengthCm": 20,
+  "widthCm": 20,
+  "heightCm": 20,
+  "weightKg": 0.1,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#EA580C"
  },
  {
   "id": "prod-ol-9e8aaef7",
@@ -2358,7 +3944,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.1,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DC2626"
+  "color": "#16A34A"
  },
  {
   "id": "prod-ol-9ebfbbb1",
@@ -2369,6 +3955,19 @@ export const REAL_PRODUCTS: Product[] = [
   "widthCm": 15,
   "heightCm": 6,
   "weightKg": 0.2,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#65A30D"
+ },
+ {
+  "id": "prod-ol-a0b706aa",
+  "sku": "OL-A0B706AA",
+  "name": "Beleza Saude item A0B7",
+  "category": "Beleza Saude",
+  "lengthCm": 19,
+  "widthCm": 16,
+  "heightCm": 16,
+  "weightKg": 0.5,
   "fragile": false,
   "uprightOnly": false,
   "color": "#EA580C"
@@ -2384,7 +3983,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.2,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#EA580C"
+  "color": "#0891B2"
  },
  {
   "id": "prod-ol-a291cc84",
@@ -2397,7 +3996,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.6,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#D97706"
+  "color": "#475569"
  },
  {
   "id": "prod-ol-a298a105",
@@ -2410,7 +4009,33 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.4,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#7C3AED"
+  "color": "#65A30D"
+ },
+ {
+  "id": "prod-ol-a2a1a658",
+  "sku": "OL-A2A1A658",
+  "name": "Moveis Decoracao item A2A1",
+  "category": "Moveis Decoracao",
+  "lengthCm": 28,
+  "widthCm": 18,
+  "heightCm": 9,
+  "weightKg": 0.4,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#65A30D"
+ },
+ {
+  "id": "prod-ol-a35c14ea",
+  "sku": "OL-A35C14EA",
+  "name": "Utilidades Domesticas item A35C",
+  "category": "Utilidades Domesticas",
+  "lengthCm": 28,
+  "widthCm": 22,
+  "heightCm": 12,
+  "weightKg": 0.85,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#65A30D"
  },
  {
   "id": "prod-ol-a39cc58c",
@@ -2423,7 +4048,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 3.8,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#EA580C"
+  "color": "#DC2626"
  },
  {
   "id": "prod-ol-a4e28528",
@@ -2436,7 +4061,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 3.5,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#0891B2"
  },
  {
   "id": "prod-ol-a5341e3f",
@@ -2449,7 +4074,20 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 2.85,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#EA580C"
+  "color": "#65A30D"
+ },
+ {
+  "id": "prod-ol-a59fb60f",
+  "sku": "OL-A59FB60F",
+  "name": "Audio item A59F",
+  "category": "Audio",
+  "lengthCm": 27,
+  "widthCm": 20,
+  "heightCm": 5,
+  "weightKg": 0.2,
+  "fragile": true,
+  "uprightOnly": false,
+  "color": "#0891B2"
  },
  {
   "id": "prod-ol-a5e242d7",
@@ -2462,7 +4100,20 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.075,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#65A30D"
+ },
+ {
+  "id": "prod-ol-a62e25e0",
+  "sku": "OL-A62E25E0",
+  "name": "Relogios Presentes item A62E",
+  "category": "Relogios Presentes",
+  "lengthCm": 53,
+  "widthCm": 18,
+  "heightCm": 8,
+  "weightKg": 1,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#7C3AED"
  },
  {
   "id": "prod-ol-a6f2ba5b",
@@ -2475,7 +4126,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.45,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DB2777"
+  "color": "#EA580C"
  },
  {
   "id": "prod-ol-a710be58",
@@ -2488,7 +4139,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.367,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#7C3AED"
  },
  {
   "id": "prod-ol-a72d9b5d",
@@ -2501,7 +4152,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.3,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#65A30D"
  },
  {
   "id": "prod-ol-a77453f0",
@@ -2514,7 +4165,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.1,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DC2626"
+  "color": "#EA580C"
  },
  {
   "id": "prod-ol-a7c71ae3",
@@ -2527,7 +4178,20 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.15,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DC2626"
+  "color": "#DB2777"
+ },
+ {
+  "id": "prod-ol-a87567bd",
+  "sku": "OL-A87567BD",
+  "name": "Cama Mesa Banho item A875",
+  "category": "Cama Mesa Banho",
+  "lengthCm": 55,
+  "widthCm": 35,
+  "heightCm": 10,
+  "weightKg": 1.8,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#16A34A"
  },
  {
   "id": "prod-ol-a8cd4add",
@@ -2540,7 +4204,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 3.65,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#7C3AED"
+  "color": "#D97706"
  },
  {
   "id": "prod-ol-a92930c3",
@@ -2553,7 +4217,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.25,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#0891B2"
+  "color": "#7C3AED"
  },
  {
   "id": "prod-ol-a9410f6e",
@@ -2566,7 +4230,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.253,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#7C3AED"
  },
  {
   "id": "prod-ol-aa70ae9e",
@@ -2579,7 +4243,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.15,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DB2777"
+  "color": "#EA580C"
  },
  {
   "id": "prod-ol-aadae4da",
@@ -2592,7 +4256,33 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.6,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DB2777"
+  "color": "#D97706"
+ },
+ {
+  "id": "prod-ol-aadff884",
+  "sku": "OL-AADFF884",
+  "name": "Beleza Saude item AADF",
+  "category": "Beleza Saude",
+  "lengthCm": 16,
+  "widthCm": 15,
+  "heightCm": 5,
+  "weightKg": 0.25,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#EA580C"
+ },
+ {
+  "id": "prod-ol-ab142a56",
+  "sku": "OL-AB142A56",
+  "name": " item AB14",
+  "category": "",
+  "lengthCm": 16,
+  "widthCm": 11,
+  "heightCm": 2,
+  "weightKg": 0.25,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#2563EB"
  },
  {
   "id": "prod-ol-ab1ecbce",
@@ -2605,7 +4295,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.35,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DC2626"
+  "color": "#16A34A"
  },
  {
   "id": "prod-ol-abba2391",
@@ -2618,7 +4308,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.2,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#0891B2"
+  "color": "#7C3AED"
  },
  {
   "id": "prod-ol-abe236a5",
@@ -2631,7 +4321,20 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.8,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#16A34A"
+ },
+ {
+  "id": "prod-ol-ac44def1",
+  "sku": "OL-AC44DEF1",
+  "name": "Cama Mesa Banho item AC44",
+  "category": "Cama Mesa Banho",
+  "lengthCm": 45,
+  "widthCm": 35,
+  "heightCm": 7,
+  "weightKg": 1.175,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#16A34A"
  },
  {
   "id": "prod-ol-aca2eb7d",
@@ -2644,7 +4347,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 2.6,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#EA580C"
+  "color": "#65A30D"
  },
  {
   "id": "prod-ol-acdd408f",
@@ -2657,7 +4360,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.175,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DB2777"
+  "color": "#D97706"
  },
  {
   "id": "prod-ol-ad3cad41",
@@ -2670,7 +4373,33 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 2.7,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#65A30D"
+ },
+ {
+  "id": "prod-ol-ae3e0cf8",
+  "sku": "OL-AE3E0CF8",
+  "name": "Telefonia item AE3E",
+  "category": "Telefonia",
+  "lengthCm": 19,
+  "widthCm": 12,
+  "heightCm": 4,
+  "weightKg": 0.2,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#DB2777"
+ },
+ {
+  "id": "prod-ol-af16005f",
+  "sku": "OL-AF16005F",
+  "name": "Moveis Decoracao item AF16",
+  "category": "Moveis Decoracao",
+  "lengthCm": 53,
+  "widthCm": 20,
+  "heightCm": 8,
+  "weightKg": 0.8,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#65A30D"
  },
  {
   "id": "prod-ol-afeeea62",
@@ -2683,7 +4412,20 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.45,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#65A30D"
+  "color": "#DB2777"
+ },
+ {
+  "id": "prod-ol-b0961721",
+  "sku": "OL-B0961721",
+  "name": "Ferramentas Jardim item B096",
+  "category": "Ferramentas Jardim",
+  "lengthCm": 37,
+  "widthCm": 40,
+  "heightCm": 22,
+  "weightKg": 1.85,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#475569"
  },
  {
   "id": "prod-ol-b1631003",
@@ -2696,7 +4438,46 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.35,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DC2626"
+  "color": "#16A34A"
+ },
+ {
+  "id": "prod-ol-b36f3c91",
+  "sku": "OL-B36F3C91",
+  "name": " item B36F",
+  "category": "",
+  "lengthCm": 16,
+  "widthCm": 11,
+  "heightCm": 4,
+  "weightKg": 0.3,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#2563EB"
+ },
+ {
+  "id": "prod-ol-b437cddf",
+  "sku": "OL-B437CDDF",
+  "name": "Utilidades Domesticas item B437",
+  "category": "Utilidades Domesticas",
+  "lengthCm": 52,
+  "widthCm": 32,
+  "heightCm": 5,
+  "weightKg": 4.1,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#65A30D"
+ },
+ {
+  "id": "prod-ol-b60856ce",
+  "sku": "OL-B60856CE",
+  "name": "Eletronicos item B608",
+  "category": "Eletronicos",
+  "lengthCm": 25,
+  "widthCm": 16,
+  "heightCm": 7,
+  "weightKg": 0.15,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#D97706"
  },
  {
   "id": "prod-ol-b6d96e76",
@@ -2709,7 +4490,20 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.15,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DB2777"
+  "color": "#EA580C"
+ },
+ {
+  "id": "prod-ol-b7351032",
+  "sku": "OL-B7351032",
+  "name": "Cool Stuff item B735",
+  "category": "Cool Stuff",
+  "lengthCm": 23,
+  "widthCm": 18,
+  "heightCm": 9,
+  "weightKg": 0.525,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#475569"
  },
  {
   "id": "prod-ol-b7636487",
@@ -2722,7 +4516,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 1.2,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#65A30D"
+  "color": "#DC2626"
  },
  {
   "id": "prod-ol-b7d35019",
@@ -2735,7 +4529,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 14.6,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#65A30D"
+  "color": "#DC2626"
  },
  {
   "id": "prod-ol-ba131cee",
@@ -2748,7 +4542,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 1.75,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#EA580C"
+  "color": "#65A30D"
  },
  {
   "id": "prod-ol-ba41a64f",
@@ -2761,7 +4555,20 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.1,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DC2626"
+  "color": "#EA580C"
+ },
+ {
+  "id": "prod-ol-ba9fd74f",
+  "sku": "OL-BA9FD74F",
+  "name": "Brinquedos item BA9F",
+  "category": "Brinquedos",
+  "lengthCm": 35,
+  "widthCm": 20,
+  "heightCm": 10,
+  "weightKg": 0.6,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#2563EB"
  },
  {
   "id": "prod-ol-bad25f9c",
@@ -2774,7 +4581,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.9,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DC2626"
+  "color": "#EA580C"
  },
  {
   "id": "prod-ol-baeb8e1a",
@@ -2787,7 +4594,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 2.4,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#D97706"
+  "color": "#475569"
  },
  {
   "id": "prod-ol-bbaef2ea",
@@ -2800,7 +4607,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.4,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DC2626"
+  "color": "#16A34A"
  },
  {
   "id": "prod-ol-bc4b1c6c",
@@ -2811,6 +4618,32 @@ export const REAL_PRODUCTS: Product[] = [
   "widthCm": 14,
   "heightCm": 9,
   "weightKg": 0.15,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#0891B2"
+ },
+ {
+  "id": "prod-ol-bc4cd4da",
+  "sku": "OL-BC4CD4DA",
+  "name": "Pcs item BC4C",
+  "category": "Pcs",
+  "lengthCm": 16,
+  "widthCm": 39,
+  "heightCm": 31,
+  "weightKg": 2.65,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#2563EB"
+ },
+ {
+  "id": "prod-ol-bca66c2f",
+  "sku": "OL-BCA66C2F",
+  "name": "Beleza Saude item BCA6",
+  "category": "Beleza Saude",
+  "lengthCm": 23,
+  "widthCm": 15,
+  "heightCm": 20,
+  "weightKg": 0.65,
   "fragile": false,
   "uprightOnly": false,
   "color": "#EA580C"
@@ -2826,7 +4659,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.15,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DB2777"
+  "color": "#D97706"
  },
  {
   "id": "prod-ol-bce474cc",
@@ -2839,7 +4672,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.31,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#0891B2"
+  "color": "#7C3AED"
  },
  {
   "id": "prod-ol-bfc0d01b",
@@ -2852,7 +4685,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.95,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#0891B2"
+  "color": "#7C3AED"
  },
  {
   "id": "prod-ol-c041a3fe",
@@ -2865,7 +4698,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.3,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#0891B2"
+  "color": "#7C3AED"
  },
  {
   "id": "prod-ol-c0aed876",
@@ -2878,7 +4711,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.5,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DC2626"
+  "color": "#DB2777"
  },
  {
   "id": "prod-ol-c18dfe31",
@@ -2891,7 +4724,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.5,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#16A34A"
  },
  {
   "id": "prod-ol-c202b596",
@@ -2904,7 +4737,20 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.35,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DB2777"
+  "color": "#EA580C"
+ },
+ {
+  "id": "prod-ol-c211ff30",
+  "sku": "OL-C211FF30",
+  "name": "Cama Mesa Banho item C211",
+  "category": "Cama Mesa Banho",
+  "lengthCm": 20,
+  "widthCm": 15,
+  "heightCm": 2,
+  "weightKg": 0.2,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#16A34A"
  },
  {
   "id": "prod-ol-c2849941",
@@ -2917,7 +4763,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.25,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#0891B2"
+  "color": "#7C3AED"
  },
  {
   "id": "prod-ol-c3ba4e8d",
@@ -2930,7 +4776,20 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.35,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#0891B2"
+  "color": "#7C3AED"
+ },
+ {
+  "id": "prod-ol-c43ab426",
+  "sku": "OL-C43AB426",
+  "name": "Cool Stuff item C43A",
+  "category": "Cool Stuff",
+  "lengthCm": 33,
+  "widthCm": 27,
+  "heightCm": 18,
+  "weightKg": 0.65,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#475569"
  },
  {
   "id": "prod-ol-c52388ef",
@@ -2943,7 +4802,33 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.25,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#2563EB"
+  "color": "#0891B2"
+ },
+ {
+  "id": "prod-ol-c560413e",
+  "sku": "OL-C560413E",
+  "name": "Cama Mesa Banho item C560",
+  "category": "Cama Mesa Banho",
+  "lengthCm": 40,
+  "widthCm": 30,
+  "heightCm": 4,
+  "weightKg": 1,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#16A34A"
+ },
+ {
+  "id": "prod-ol-c5a00e7e",
+  "sku": "OL-C5A00E7E",
+  "name": "Bebes item C5A0",
+  "category": "Bebes",
+  "lengthCm": 16,
+  "widthCm": 11,
+  "heightCm": 11,
+  "weightKg": 0.275,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#65A30D"
  },
  {
   "id": "prod-ol-c72a1a8c",
@@ -2956,7 +4841,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 4.75,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DC2626"
+  "color": "#EA580C"
  },
  {
   "id": "prod-ol-c7b3b850",
@@ -2969,7 +4854,33 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.317,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DC2626"
+  "color": "#16A34A"
+ },
+ {
+  "id": "prod-ol-c853cdc7",
+  "sku": "OL-C853CDC7",
+  "name": "Utilidades Domesticas item C853",
+  "category": "Utilidades Domesticas",
+  "lengthCm": 18,
+  "widthCm": 14,
+  "heightCm": 19,
+  "weightKg": 0.4,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#65A30D"
+ },
+ {
+  "id": "prod-ol-c856eb93",
+  "sku": "OL-C856EB93",
+  "name": "Moveis Decoracao item C856",
+  "category": "Moveis Decoracao",
+  "lengthCm": 28,
+  "widthCm": 18,
+  "heightCm": 9,
+  "weightKg": 0.4,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#65A30D"
  },
  {
   "id": "prod-ol-c8cfa622",
@@ -2982,7 +4893,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.65,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#7C3AED"
+  "color": "#65A30D"
  },
  {
   "id": "prod-ol-c9c455f9",
@@ -2995,7 +4906,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.5,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#7C3AED"
  },
  {
   "id": "prod-ol-c9e536da",
@@ -3008,7 +4919,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 1.9,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#EA580C"
+  "color": "#65A30D"
  },
  {
   "id": "prod-ol-ca7f35fd",
@@ -3021,7 +4932,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 1.25,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#16A34A"
  },
  {
   "id": "prod-ol-cac9e569",
@@ -3034,7 +4945,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.375,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#7C3AED"
+  "color": "#65A30D"
  },
  {
   "id": "prod-ol-cadb69af",
@@ -3047,7 +4958,20 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.2,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DB2777"
+  "color": "#D97706"
+ },
+ {
+  "id": "prod-ol-caf1ca4c",
+  "sku": "OL-CAF1CA4C",
+  "name": "Informatica Acessorios item CAF1",
+  "category": "Informatica Acessorios",
+  "lengthCm": 16,
+  "widthCm": 11,
+  "heightCm": 13,
+  "weightKg": 0.225,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#EA580C"
  },
  {
   "id": "prod-ol-cb81df0e",
@@ -3060,7 +4984,20 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.225,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#7C3AED"
+ },
+ {
+  "id": "prod-ol-cbf96c04",
+  "sku": "OL-CBF96C04",
+  "name": "Artes item CBF9",
+  "category": "Artes",
+  "lengthCm": 30,
+  "widthCm": 30,
+  "heightCm": 6,
+  "weightKg": 0.7,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#DC2626"
  },
  {
   "id": "prod-ol-ccb162ed",
@@ -3073,7 +5010,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 8.75,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#2563EB"
+  "color": "#0891B2"
  },
  {
   "id": "prod-ol-ccf4d671",
@@ -3086,7 +5023,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.2,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DB2777"
+  "color": "#D97706"
  },
  {
   "id": "prod-ol-cd322544",
@@ -3099,7 +5036,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.15,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#7C3AED"
  },
  {
   "id": "prod-ol-cd59f488",
@@ -3115,6 +5052,19 @@ export const REAL_PRODUCTS: Product[] = [
   "color": "#16A34A"
  },
  {
+  "id": "prod-ol-cdc4af47",
+  "sku": "OL-CDC4AF47",
+  "name": "Relogios Presentes item CDC4",
+  "category": "Relogios Presentes",
+  "lengthCm": 40,
+  "widthCm": 25,
+  "heightCm": 10,
+  "weightKg": 0.25,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#7C3AED"
+ },
+ {
   "id": "prod-ol-ceb91346",
   "sku": "OL-CEB91346",
   "name": "Beleza Saude item CEB9",
@@ -3125,7 +5075,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 1.1,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DB2777"
+  "color": "#EA580C"
  },
  {
   "id": "prod-ol-cedf309c",
@@ -3138,7 +5088,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 1.3,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DC2626"
+  "color": "#EA580C"
  },
  {
   "id": "prod-ol-cf78006a",
@@ -3151,7 +5101,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 1.9,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#EA580C"
+  "color": "#65A30D"
  },
  {
   "id": "prod-ol-d011223d",
@@ -3164,7 +5114,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 2.125,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#EA580C"
+  "color": "#65A30D"
  },
  {
   "id": "prod-ol-d017a215",
@@ -3177,7 +5127,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.25,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#EA580C"
+  "color": "#0891B2"
  },
  {
   "id": "prod-ol-d03bd02a",
@@ -3188,6 +5138,19 @@ export const REAL_PRODUCTS: Product[] = [
   "widthCm": 30,
   "heightCm": 10,
   "weightKg": 1.8,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#65A30D"
+ },
+ {
+  "id": "prod-ol-d04857e7",
+  "sku": "OL-D04857E7",
+  "name": "Informatica Acessorios item D048",
+  "category": "Informatica Acessorios",
+  "lengthCm": 16,
+  "widthCm": 20,
+  "heightCm": 4,
+  "weightKg": 0.45,
   "fragile": false,
   "uprightOnly": false,
   "color": "#EA580C"
@@ -3203,7 +5166,20 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 1.833,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DB2777"
+  "color": "#D97706"
+ },
+ {
+  "id": "prod-ol-d1c42706",
+  "sku": "OL-D1C42706",
+  "name": "Informatica Acessorios item D1C4",
+  "category": "Informatica Acessorios",
+  "lengthCm": 20,
+  "widthCm": 20,
+  "heightCm": 20,
+  "weightKg": 6.55,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#EA580C"
  },
  {
   "id": "prod-ol-d2efc686",
@@ -3216,7 +5192,33 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.1,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DC2626"
+  "color": "#DB2777"
+ },
+ {
+  "id": "prod-ol-d3c044bd",
+  "sku": "OL-D3C044BD",
+  "name": "Esporte Lazer item D3C0",
+  "category": "Esporte Lazer",
+  "lengthCm": 16,
+  "widthCm": 11,
+  "heightCm": 16,
+  "weightKg": 0.15,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#7C3AED"
+ },
+ {
+  "id": "prod-ol-d5417cad",
+  "sku": "OL-D5417CAD",
+  "name": "Brinquedos item D541",
+  "category": "Brinquedos",
+  "lengthCm": 19,
+  "widthCm": 13,
+  "heightCm": 21,
+  "weightKg": 0.183,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#2563EB"
  },
  {
   "id": "prod-ol-d59349a3",
@@ -3229,7 +5231,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.85,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#16A34A"
  },
  {
   "id": "prod-ol-d5ccbdb9",
@@ -3242,7 +5244,59 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 1.1,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DB2777"
+  "color": "#EA580C"
+ },
+ {
+  "id": "prod-ol-d5f4f441",
+  "sku": "OL-D5F4F441",
+  "name": "Beleza Saude item D5F4",
+  "category": "Beleza Saude",
+  "lengthCm": 20,
+  "widthCm": 15,
+  "heightCm": 15,
+  "weightKg": 1.7,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#EA580C"
+ },
+ {
+  "id": "prod-ol-d6061ffa",
+  "sku": "OL-D6061FFA",
+  "name": "Casa Conforto item D606",
+  "category": "Casa Conforto",
+  "lengthCm": 45,
+  "widthCm": 12,
+  "heightCm": 15,
+  "weightKg": 1.85,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#D97706"
+ },
+ {
+  "id": "prod-ol-d65b6607",
+  "sku": "OL-D65B6607",
+  "name": "Cool Stuff item D65B",
+  "category": "Cool Stuff",
+  "lengthCm": 27,
+  "widthCm": 15,
+  "heightCm": 10,
+  "weightKg": 0.5,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#475569"
+ },
+ {
+  "id": "prod-ol-d6b21712",
+  "sku": "OL-D6B21712",
+  "name": "Esporte Lazer item D6B2",
+  "category": "Esporte Lazer",
+  "lengthCm": 18,
+  "widthCm": 16,
+  "heightCm": 14,
+  "weightKg": 0.36,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#7C3AED"
  },
  {
   "id": "prod-ol-d6bbda35",
@@ -3255,7 +5309,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.25,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#65A30D"
+  "color": "#2563EB"
  },
  {
   "id": "prod-ol-d6c90261",
@@ -3266,6 +5320,19 @@ export const REAL_PRODUCTS: Product[] = [
   "widthCm": 38,
   "heightCm": 12,
   "weightKg": 4.1,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#16A34A"
+ },
+ {
+  "id": "prod-ol-d722e6d6",
+  "sku": "OL-D722E6D6",
+  "name": "Cool Stuff item D722",
+  "category": "Cool Stuff",
+  "lengthCm": 22,
+  "widthCm": 19,
+  "heightCm": 14,
+  "weightKg": 0.6,
   "fragile": false,
   "uprightOnly": false,
   "color": "#475569"
@@ -3281,7 +5348,59 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.2,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#65A30D"
+  "color": "#DB2777"
+ },
+ {
+  "id": "prod-ol-d94b46bf",
+  "sku": "OL-D94B46BF",
+  "name": "Esporte Lazer item D94B",
+  "category": "Esporte Lazer",
+  "lengthCm": 26,
+  "widthCm": 16,
+  "heightCm": 14,
+  "weightKg": 0.8,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#7C3AED"
+ },
+ {
+  "id": "prod-ol-d97cfa71",
+  "sku": "OL-D97CFA71",
+  "name": "Fashion Bolsas E Acessorios item D97C",
+  "category": "Fashion Bolsas E Acessorios",
+  "lengthCm": 16,
+  "widthCm": 20,
+  "heightCm": 2,
+  "weightKg": 0.25,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#0891B2"
+ },
+ {
+  "id": "prod-ol-da2d3c09",
+  "sku": "OL-DA2D3C09",
+  "name": "Cool Stuff item DA2D",
+  "category": "Cool Stuff",
+  "lengthCm": 42,
+  "widthCm": 15,
+  "heightCm": 25,
+  "weightKg": 1.4,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#475569"
+ },
+ {
+  "id": "prod-ol-db135cb6",
+  "sku": "OL-DB135CB6",
+  "name": "Papelaria item DB13",
+  "category": "Papelaria",
+  "lengthCm": 20,
+  "widthCm": 35,
+  "heightCm": 46,
+  "weightKg": 0.7,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#EA580C"
  },
  {
   "id": "prod-ol-db7c8db5",
@@ -3294,7 +5413,46 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.65,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#16A34A"
+ },
+ {
+  "id": "prod-ol-dc52f0f5",
+  "sku": "OL-DC52F0F5",
+  "name": "Relogios Presentes item DC52",
+  "category": "Relogios Presentes",
+  "lengthCm": 16,
+  "widthCm": 20,
+  "heightCm": 2,
+  "weightKg": 0.4,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#7C3AED"
+ },
+ {
+  "id": "prod-ol-dc6d974a",
+  "sku": "OL-DC6D974A",
+  "name": "Alimentos item DC6D",
+  "category": "Alimentos",
+  "lengthCm": 16,
+  "widthCm": 12,
+  "heightCm": 13,
+  "weightKg": 0.7,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#16A34A"
+ },
+ {
+  "id": "prod-ol-dca8cbb1",
+  "sku": "OL-DCA8CBB1",
+  "name": "Audio item DCA8",
+  "category": "Audio",
+  "lengthCm": 16,
+  "widthCm": 11,
+  "heightCm": 2,
+  "weightKg": 0.2,
+  "fragile": true,
+  "uprightOnly": false,
+  "color": "#0891B2"
  },
  {
   "id": "prod-ol-dccef777",
@@ -3307,7 +5465,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.15,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#7C3AED"
+  "color": "#2563EB"
  },
  {
   "id": "prod-ol-dd33364a",
@@ -3333,7 +5491,33 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.2,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#65A30D"
+  "color": "#2563EB"
+ },
+ {
+  "id": "prod-ol-dd72d83b",
+  "sku": "OL-DD72D83B",
+  "name": "Artigos De Natal item DD72",
+  "category": "Artigos De Natal",
+  "lengthCm": 20,
+  "widthCm": 15,
+  "heightCm": 15,
+  "weightKg": 0.6,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#7C3AED"
+ },
+ {
+  "id": "prod-ol-de080af2",
+  "sku": "OL-DE080AF2",
+  "name": "Informatica Acessorios item DE08",
+  "category": "Informatica Acessorios",
+  "lengthCm": 16,
+  "widthCm": 11,
+  "heightCm": 16,
+  "weightKg": 0.3,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#EA580C"
  },
  {
   "id": "prod-ol-df676834",
@@ -3346,7 +5530,33 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.55,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#0891B2"
+  "color": "#7C3AED"
+ },
+ {
+  "id": "prod-ol-dfa3272f",
+  "sku": "OL-DFA3272F",
+  "name": " item DFA3",
+  "category": "",
+  "lengthCm": 34,
+  "widthCm": 32,
+  "heightCm": 36,
+  "weightKg": 2.3,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#2563EB"
+ },
+ {
+  "id": "prod-ol-e0195a27",
+  "sku": "OL-E0195A27",
+  "name": "Eletrodomesticos item E019",
+  "category": "Eletrodomesticos",
+  "lengthCm": 20,
+  "widthCm": 26,
+  "heightCm": 2,
+  "weightKg": 0.1,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#2563EB"
  },
  {
   "id": "prod-ol-e034c021",
@@ -3359,7 +5569,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.15,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DB2777"
+  "color": "#EA580C"
  },
  {
   "id": "prod-ol-e0cf7976",
@@ -3372,7 +5582,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.25,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DB2777"
+  "color": "#EA580C"
  },
  {
   "id": "prod-ol-e0d64dcf",
@@ -3385,7 +5595,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 4.338,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#0891B2"
+  "color": "#7C3AED"
  },
  {
   "id": "prod-ol-e0e83e0b",
@@ -3398,7 +5608,20 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 2.3,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#7C3AED"
+ },
+ {
+  "id": "prod-ol-e107fefc",
+  "sku": "OL-E107FEFC",
+  "name": "Brinquedos item E107",
+  "category": "Brinquedos",
+  "lengthCm": 25,
+  "widthCm": 23,
+  "heightCm": 12,
+  "weightKg": 0.3,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#2563EB"
  },
  {
   "id": "prod-ol-e1da6ab7",
@@ -3411,7 +5634,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 7.05,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#7C3AED"
+  "color": "#D97706"
  },
  {
   "id": "prod-ol-e2a44ba7",
@@ -3424,7 +5647,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.05,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DB2777"
+  "color": "#EA580C"
  },
  {
   "id": "prod-ol-e357a864",
@@ -3437,7 +5660,20 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 1.175,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#EA580C"
+  "color": "#65A30D"
+ },
+ {
+  "id": "prod-ol-e3a0ab4f",
+  "sku": "OL-E3A0AB4F",
+  "name": "Utilidades Domesticas item E3A0",
+  "category": "Utilidades Domesticas",
+  "lengthCm": 38,
+  "widthCm": 24,
+  "heightCm": 5,
+  "weightKg": 0.55,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#65A30D"
  },
  {
   "id": "prod-ol-e53e557d",
@@ -3450,7 +5686,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.18,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DC2626"
+  "color": "#EA580C"
  },
  {
   "id": "prod-ol-e5ae72c6",
@@ -3463,7 +5699,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.156,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DC2626"
+  "color": "#EA580C"
  },
  {
   "id": "prod-ol-e5eadf9b",
@@ -3476,7 +5712,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 1.2,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#7C3AED"
+  "color": "#2563EB"
  },
  {
   "id": "prod-ol-e70d8bce",
@@ -3489,7 +5725,46 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.1,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#16A34A"
+  "color": "#EA580C"
+ },
+ {
+  "id": "prod-ol-e82b2802",
+  "sku": "OL-E82B2802",
+  "name": "Papelaria item E82B",
+  "category": "Papelaria",
+  "lengthCm": 20,
+  "widthCm": 20,
+  "heightCm": 20,
+  "weightKg": 0.15,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#EA580C"
+ },
+ {
+  "id": "prod-ol-e8c6039a",
+  "sku": "OL-E8C6039A",
+  "name": "Relogios Presentes item E8C6",
+  "category": "Relogios Presentes",
+  "lengthCm": 40,
+  "widthCm": 25,
+  "heightCm": 10,
+  "weightKg": 0.25,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#7C3AED"
+ },
+ {
+  "id": "prod-ol-e962f892",
+  "sku": "OL-E962F892",
+  "name": "Telefonia item E962",
+  "category": "Telefonia",
+  "lengthCm": 19,
+  "widthCm": 11,
+  "heightCm": 3,
+  "weightKg": 0.15,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#DB2777"
  },
  {
   "id": "prod-ol-e98e429f",
@@ -3502,7 +5777,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.3,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DB2777"
+  "color": "#EA580C"
  },
  {
   "id": "prod-ol-ea2012e0",
@@ -3515,7 +5790,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.25,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DB2777"
+  "color": "#EA580C"
  },
  {
   "id": "prod-ol-ea44caac",
@@ -3528,7 +5803,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 6.6,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#7C3AED"
+  "color": "#65A30D"
  },
  {
   "id": "prod-ol-eab1b8d0",
@@ -3541,7 +5816,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 1.75,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#7C3AED"
+  "color": "#65A30D"
  },
  {
   "id": "prod-ol-ead6d52e",
@@ -3554,7 +5829,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 1.4,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#65A30D"
+  "color": "#2563EB"
  },
  {
   "id": "prod-ol-eb8c629f",
@@ -3567,7 +5842,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 1.4,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#EA580C"
+  "color": "#65A30D"
  },
  {
   "id": "prod-ol-ebad2408",
@@ -3580,7 +5855,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.2,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DC2626"
+  "color": "#EA580C"
  },
  {
   "id": "prod-ol-ec2d43cc",
@@ -3593,7 +5868,20 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.8,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#16A34A"
+ },
+ {
+  "id": "prod-ol-ec721483",
+  "sku": "OL-EC721483",
+  "name": "Cama Mesa Banho item EC72",
+  "category": "Cama Mesa Banho",
+  "lengthCm": 16,
+  "widthCm": 16,
+  "heightCm": 10,
+  "weightKg": 0.65,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#16A34A"
  },
  {
   "id": "prod-ol-ecbe401f",
@@ -3606,7 +5894,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.7,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DB2777"
+  "color": "#D97706"
  },
  {
   "id": "prod-ol-ecc7e6fa",
@@ -3619,7 +5907,33 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.133,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#65A30D"
+  "color": "#DB2777"
+ },
+ {
+  "id": "prod-ol-ee406bf2",
+  "sku": "OL-EE406BF2",
+  "name": "Cool Stuff item EE40",
+  "category": "Cool Stuff",
+  "lengthCm": 36,
+  "widthCm": 22,
+  "heightCm": 24,
+  "weightKg": 1.05,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#475569"
+ },
+ {
+  "id": "prod-ol-ee75970e",
+  "sku": "OL-EE75970E",
+  "name": "Informatica Acessorios item EE75",
+  "category": "Informatica Acessorios",
+  "lengthCm": 22,
+  "widthCm": 16,
+  "heightCm": 9,
+  "weightKg": 1.4,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#EA580C"
  },
  {
   "id": "prod-ol-ef7f13c7",
@@ -3632,7 +5946,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 3.65,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DB2777"
+  "color": "#EA580C"
  },
  {
   "id": "prod-ol-f0f5a921",
@@ -3645,7 +5959,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.2,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#7C3AED"
  },
  {
   "id": "prod-ol-f1c7f353",
@@ -3658,7 +5972,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 9.75,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#16A34A"
  },
  {
   "id": "prod-ol-f1fe595e",
@@ -3671,7 +5985,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 1.9,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#D97706"
+  "color": "#475569"
  },
  {
   "id": "prod-ol-f2e53dd1",
@@ -3684,7 +5998,20 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 1.975,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#16A34A"
+ },
+ {
+  "id": "prod-ol-f353779a",
+  "sku": "OL-F353779A",
+  "name": "Utilidades Domesticas item F353",
+  "category": "Utilidades Domesticas",
+  "lengthCm": 46,
+  "widthCm": 32,
+  "heightCm": 9,
+  "weightKg": 4,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#65A30D"
  },
  {
   "id": "prod-ol-f41f2bc2",
@@ -3697,7 +6024,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.95,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#65A30D"
+  "color": "#7C3AED"
  },
  {
   "id": "prod-ol-f4c6e364",
@@ -3710,7 +6037,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.7,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#0891B2"
+  "color": "#16A34A"
  },
  {
   "id": "prod-ol-f60e19fc",
@@ -3723,7 +6050,46 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.15,
   "fragile": false,
   "uprightOnly": false,
+  "color": "#0891B2"
+ },
+ {
+  "id": "prod-ol-f6863b44",
+  "sku": "OL-F6863B44",
+  "name": "Esporte Lazer item F686",
+  "category": "Esporte Lazer",
+  "lengthCm": 22,
+  "widthCm": 12,
+  "heightCm": 12,
+  "weightKg": 1.8,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#7C3AED"
+ },
+ {
+  "id": "prod-ol-f775e44f",
+  "sku": "OL-F775E44F",
+  "name": "Fashion Calcados item F775",
+  "category": "Fashion Calcados",
+  "lengthCm": 22,
+  "widthCm": 33,
+  "heightCm": 12,
+  "weightKg": 1.5,
+  "fragile": false,
+  "uprightOnly": false,
   "color": "#DB2777"
+ },
+ {
+  "id": "prod-ol-f889fb87",
+  "sku": "OL-F889FB87",
+  "name": "Beleza Saude item F889",
+  "category": "Beleza Saude",
+  "lengthCm": 22,
+  "widthCm": 15,
+  "heightCm": 3,
+  "weightKg": 0.15,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#EA580C"
  },
  {
   "id": "prod-ol-f8d86453",
@@ -3736,7 +6102,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 1.15,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#7C3AED"
  },
  {
   "id": "prod-ol-f92ffd60",
@@ -3749,7 +6115,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.55,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#0891B2"
+  "color": "#475569"
  },
  {
   "id": "prod-ol-f9bcf9d8",
@@ -3762,7 +6128,33 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.9,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DC2626"
+  "color": "#EA580C"
+ },
+ {
+  "id": "prod-ol-faa69a3c",
+  "sku": "OL-FAA69A3C",
+  "name": "Bebes item FAA6",
+  "category": "Bebes",
+  "lengthCm": 20,
+  "widthCm": 14,
+  "heightCm": 9,
+  "weightKg": 0.7,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#65A30D"
+ },
+ {
+  "id": "prod-ol-fb495e97",
+  "sku": "OL-FB495E97",
+  "name": "Esporte Lazer item FB49",
+  "category": "Esporte Lazer",
+  "lengthCm": 20,
+  "widthCm": 20,
+  "heightCm": 20,
+  "weightKg": 2.35,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#7C3AED"
  },
  {
   "id": "prod-ol-fbce4c4c",
@@ -3773,6 +6165,19 @@ export const REAL_PRODUCTS: Product[] = [
   "widthCm": 30,
   "heightCm": 30,
   "weightKg": 6.55,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#16A34A"
+ },
+ {
+  "id": "prod-ol-fbce52c4",
+  "sku": "OL-FBCE52C4",
+  "name": "Ferramentas Jardim item FBCE",
+  "category": "Ferramentas Jardim",
+  "lengthCm": 17,
+  "widthCm": 12,
+  "heightCm": 8,
+  "weightKg": 0.207,
   "fragile": false,
   "uprightOnly": false,
   "color": "#475569"
@@ -3788,7 +6193,20 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 1.7,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#16A34A"
+ },
+ {
+  "id": "prod-ol-fd91e23b",
+  "sku": "OL-FD91E23B",
+  "name": "Moveis Decoracao item FD91",
+  "category": "Moveis Decoracao",
+  "lengthCm": 28,
+  "widthCm": 18,
+  "heightCm": 9,
+  "weightKg": 0.4,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#65A30D"
  },
  {
   "id": "prod-ol-fd9222f5",
@@ -3801,7 +6219,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 2.95,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#7C3AED"
+  "color": "#65A30D"
  },
  {
   "id": "prod-ol-fdb33d34",
@@ -3814,7 +6232,7 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.57,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#DC2626"
+  "color": "#DB2777"
  },
  {
   "id": "prod-ol-fde71f25",
@@ -3827,7 +6245,20 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 0.6,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#0891B2"
+  "color": "#16A34A"
+ },
+ {
+  "id": "prod-ol-fe01b643",
+  "sku": "OL-FE01B643",
+  "name": "Perfumaria item FE01",
+  "category": "Perfumaria",
+  "lengthCm": 26,
+  "widthCm": 20,
+  "heightCm": 21,
+  "weightKg": 1.25,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#16A34A"
  },
  {
   "id": "prod-ol-fe7f10e5",
@@ -3840,7 +6271,33 @@ export const REAL_PRODUCTS: Product[] = [
   "weightKg": 1.15,
   "fragile": false,
   "uprightOnly": false,
-  "color": "#475569"
+  "color": "#65A30D"
+ },
+ {
+  "id": "prod-ol-fe9dfbe7",
+  "sku": "OL-FE9DFBE7",
+  "name": "Beleza Saude item FE9D",
+  "category": "Beleza Saude",
+  "lengthCm": 30,
+  "widthCm": 38,
+  "heightCm": 24,
+  "weightKg": 5.3,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#EA580C"
+ },
+ {
+  "id": "prod-ol-ff1b8d53",
+  "sku": "OL-FF1B8D53",
+  "name": "Livros Interesse Geral item FF1B",
+  "category": "Livros Interesse Geral",
+  "lengthCm": 25,
+  "widthCm": 16,
+  "heightCm": 12,
+  "weightKg": 0.8,
+  "fragile": false,
+  "uprightOnly": false,
+  "color": "#D97706"
  }
 ];
 
