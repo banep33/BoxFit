@@ -281,18 +281,12 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
                 type="button"
                 onClick={() => handleRunAudit(selectedCarrierId, null, true)}
                 className="ml-1 text-caption font-bold text-ink-3 hover:text-bad-700 cursor-pointer"
-                title="Return to the standard demo dataset (120 orders)"
+                title="Return to the standard sample dataset (300 real orders)"
               >
                 ✕ Back to demo
               </button>
             </div>
-          ) : (
-            <button onClick={() => handleRunAudit(selectedCarrierId, null, true)} disabled={isLoading} data-testid="run-demo-audit" className="btn btn-primary">
-              <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
-              {isLoading ? 'Running audit…' : 'Run demo audit'}
-              <span className="hidden sm:inline font-normal">120 orders</span>
-            </button>
-          )}
+          ) : null}
 
           <label className="btn btn-secondary">
             <UploadCloud className="w-4 h-4 text-ink-3" />
@@ -304,32 +298,10 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
             href="/api/audit/sample-csv"
             download="sampleOrders.csv"
             className="btn btn-ghost"
-            title="Download the expected CSV format with 120 orders"
+            title="Download the expected CSV format (300 real orders)"
           >
             <Download className="w-4 h-4" />
             Sample CSV
-          </a>
-
-          <a
-            href="/api/audit/export-compliance-csv"
-            download="eu-ppwr-2025-40-compliance-audit.csv"
-            className="btn btn-secondary"
-            title="Export persisted EU PPWR Article 10 & Article 24 compliance report (CSV)"
-          >
-            <ShieldCheck className="w-4 h-4 text-ok-600" />
-            PPWR Report CSV
-          </a>
-
-          <a
-            href="/api/audit/compliance-report"
-            target="_blank"
-            rel="noreferrer"
-            data-testid="ppwr-dossier"
-            className="btn btn-secondary"
-            title="Open the print-ready EU PPWR compliance dossier (save as PDF from the print dialog)"
-          >
-            <FileText className="w-4 h-4 text-cobalt-600" />
-            PPWR Dossier (PDF/Print)
           </a>
         </div>
       </header>
@@ -374,12 +346,7 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
           <EmptyState
             icon={<FileSpreadsheet className="w-5 h-5" />}
             title="No audit yet"
-            hint="Run the demo audit on 120 sample orders, or upload your own order CSV."
-            action={
-              <button onClick={() => handleRunAudit(selectedCarrierId, null, true)} className="btn btn-primary btn-sm">
-                <RefreshCw className="w-3.5 h-3.5" /> Run demo audit
-              </button>
-            }
+            hint="Upload an order CSV to audit it."
           />
         </div>
       )}

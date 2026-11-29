@@ -120,7 +120,7 @@ export function App() {
   };
 
   const handleResetData = async () => {
-    if (!confirm('Reset all demo data to default catalog (18 SKU, 11 Boxes, 2 Carriers, 120 orders)?')) return;
+    if (!confirm('Reset all demo data to the default catalog, cartons and sample orders?')) return;
     try {
       setIsResetting(true);
       await resetDemoData();
@@ -309,7 +309,7 @@ export function App() {
       <footer className="hidden md:block border-t border-line bg-surface/60">
         <div className="max-w-[1440px] mx-auto px-6 py-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-1 text-caption text-ink-3">
           <p>
-            Demo catalog and the 120 sample orders are simulated. Packing, DIM pricing and fleet optimization run live on any input or uploaded CSV.
+            Sample orders and product sizes come from the public Olist e-commerce dataset (300 real orders). Packing, DIM pricing and fleet optimization run live on any input or uploaded CSV.
           </p>
           <p className="text-ink-3">
             Deterministic TypeScript engine, runs fully local.{' '}

@@ -67,6 +67,8 @@ npm run build
 | `BOXFIT_DATA_DIR`, `PORT` | server | Data directory (embedded database, sample CSV) and listen port. |
 | `VITE_PORT`, `API_PORT` | client dev | Dev server port and the API port its proxy targets. |
 
+Sample data comes from a real public dataset, see `docs/DATA_SOURCES.md`.
+
 The app sets one HttpOnly session cookie after sign-in and no tracking cookies, loads its font and QR library from its own origin and runs no analytics (see `client/public/privacy.html`). Theme and the Article 24 exception log are stored in `localStorage`. `Ctrl+K` opens the command menu, `Alt+1/2/3` switches pages.
 
 ---

@@ -151,6 +151,17 @@ export class PostgresRepository implements Repository {
     const [{ count }] = await this.sql.query<{ count: number }>('SELECT COUNT(*)::int AS count FROM presets');
     if (Number(count) === 0) await this.seedPresets(this.sql);
     await this.ensureTenant(DEFAULT_TENANT_ID, 'Default warehouse');
+    await this.topUpSeed(DEFAULT_TENANT_ID);
+  }
+
+  /** Adds seed products and cartons that an older database is missing, without touching existing rows. */
+  private async topUpSeed(tenantId: string): Promise<void> {
+    await this.sql.transaction(async tx => {
+      const products = new Set((await tx.query('SELECT id FROM products WHERE tenant_id = $1', [tenantId])).map(r => String(r.id)));
+      const boxes = new Set((await tx.query('SELECT id FROM boxes WHERE tenant_id = $1', [tenantId])).map(r => String(r.id)));
+      for (const p of SEED_PRODUCTS) if (!products.has(p.id)) await this.writeProduct(tx, tenantId, p);
+      for (const b of SEED_BOXES) if (!boxes.has(b.id)) await this.writeBox(tx, tenantId, b);
+    });
   }
 
   async close(): Promise<void> {

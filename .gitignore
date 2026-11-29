@@ -39,4 +39,4 @@ e2e/artifacts/
 /project-analysis/
 
 # Embedded PostgreSQL (PGlite) data
-server/data/pgdata/
+server/data/pgdata*

@@ -1,6 +1,8 @@
 import { BoxType, CarrierTariff, DemoPreset, Product } from '@boxfit/shared';
+import { REAL_ORDERS, REAL_PRODUCTS } from './realData.js';
 
-export const SEED_PRODUCTS: Product[] = [
+/** Hand-made demo products used by the presets and the phone scenarios. */
+const DEMO_PRODUCTS: Product[] = [
   {
     id: 'prod-whey-protein',
     sku: 'WHEY-2KG',
@@ -238,7 +240,15 @@ export const SEED_PRODUCTS: Product[] = [
   }
 ];
 
+/** Demo products plus real product dimensions from the Olist dataset (see realData.ts). */
+export const SEED_PRODUCTS: Product[] = [...DEMO_PRODUCTS, ...REAL_PRODUCTS];
+
 export const SEED_BOXES: BoxType[] = [
+  // Standard stock carton sizes that close the volume gaps between the core sizes (typical 1.4x volume steps).
+  { id: 'box-s-plus', code: 'BOX-S-PLUS', name: 'Box S+ (20×15×12)', lengthCm: 20, widthCm: 15, heightCm: 12, maxWeightKg: 8, boxCostEur: 0.4, cardboardWeightKg: 0.14, active: true },
+  { id: 'box-ml', code: 'BOX-ML', name: 'Box ML (36×28×22)', lengthCm: 36, widthCm: 28, heightCm: 22, maxWeightKg: 15, boxCostEur: 0.95, cardboardWeightKg: 0.3, active: true },
+  { id: 'box-l-minus', code: 'BOX-L-MINUS', name: 'Box L- (40×30×26)', lengthCm: 40, widthCm: 30, heightCm: 26, maxWeightKg: 20, boxCostEur: 1.1, cardboardWeightKg: 0.36, active: true },
+  { id: 'box-xl-minus', code: 'BOX-XL-MINUS', name: 'Box XL- (48×36×30)', lengthCm: 48, widthCm: 36, heightCm: 30, maxWeightKg: 25, boxCostEur: 1.5, cardboardWeightKg: 0.5, active: true },
   {
     id: 'box-mailer-s',
     code: 'MAILER-S',
@@ -475,65 +485,18 @@ export const SEED_PRESETS: DemoPreset[] = [
   }
 ];
 
-/**
- * Deterministic pseudo-random number generator (Mulberry32).
- */
-function createMulberry32(seed: number) {
-  return function () {
-    let t = (seed += 0x6d2b79f5);
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+/** Number of real orders in the sample audit dataset. */
+export const SAMPLE_ORDER_COUNT = REAL_ORDERS.length;
 
 /**
- * Generates deterministic 120 orders CSV string and data structures modeled on
- * a realistic omnichannel e-commerce distribution center (~55-65% manual PPWR fail rate,
- * ~15-20% BoxFit PPWR fail rate on current catalog).
+ * Sample audit dataset: real orders from the Olist Brazilian e-commerce dataset (about 90% single-item orders,
+ * 1.13 units per order on average), expressed against the real product dimensions in the catalog.
  */
 export function generateSampleOrdersCsv(): { csvContent: string; orders: { orderId: string; items: { productId: string; quantity: number }[] }[] } {
-  const prng = createMulberry32(133742);
-  const orders: { orderId: string; items: { productId: string; quantity: number }[] }[] = [];
-  const lines: string[] = ['order_id,sku,quantity'];
-
   const skuById = new Map(SEED_PRODUCTS.map(p => [p.id, p.sku]));
-
-  const passingArchetypes: { productId: string; quantity: number }[][] = [
-    [{ productId: 'prod-linen-sheets', quantity: 1 }, { productId: 'prod-yoga-kit', quantity: 1 }, { productId: 'prod-usbc-hub', quantity: 2 }],
-    [{ productId: 'prod-glass-serum', quantity: 2 }, { productId: 'prod-face-cleanser', quantity: 2 }, { productId: 'prod-vitamin-jar', quantity: 1 }],
-    [{ productId: 'prod-headphones', quantity: 1 }, { productId: 'prod-yoga-kit', quantity: 1 }, { productId: 'prod-usbc-hub', quantity: 1 }],
-    [{ productId: 'prod-linen-sheets', quantity: 1 }, { productId: 'prod-bt-speaker', quantity: 1 }, { productId: 'prod-usbc-hub', quantity: 2 }],
-    [{ productId: 'prod-yoga-kit', quantity: 1 }, { productId: 'prod-headphones', quantity: 1 }],
-    [{ productId: 'prod-linen-sheets', quantity: 1 }, { productId: 'prod-bt-speaker', quantity: 3 }],
-    [{ productId: 'prod-yoga-kit', quantity: 2 }, { productId: 'prod-usbc-hub', quantity: 2 }, { productId: 'prod-face-cleanser', quantity: 1 }],
-    [{ productId: 'prod-ceramic-mug', quantity: 4 }]
-  ];
-
-  const gapArchetypes: { productId: string; quantity: number }[][] = [
-    [{ productId: 'prod-keyboard-box', quantity: 1 }, { productId: 'prod-smart-scale', quantity: 1 }, { productId: 'prod-ceramic-mug', quantity: 1 }],
-    [{ productId: 'prod-keyboard-box', quantity: 1 }, { productId: 'prod-yoga-kit', quantity: 1 }, { productId: 'prod-scented-candle', quantity: 1 }],
-    [{ productId: 'prod-smart-scale', quantity: 1 }, { productId: 'prod-headphones', quantity: 1 }, { productId: 'prod-ceramic-mug', quantity: 1 }]
-  ];
-
-  for (let i = 1; i <= 120; i++) {
-    const orderId = `ORD-2026-${String(i).padStart(4, '0')}`;
-    const isGap = i % 6 === 0; // ~16.7% realistic catalog-gap / Article 24 orders
-    const template = isGap
-      ? gapArchetypes[Math.floor(prng() * gapArchetypes.length)]
-      : passingArchetypes[Math.floor(prng() * passingArchetypes.length)];
-
-    const orderItems = template.map(it => ({ ...it }));
-    for (const it of orderItems) {
-      const sku = skuById.get(it.productId) || it.productId;
-      lines.push(`${orderId},${sku},${it.quantity}`);
-    }
-
-    orders.push({ orderId, items: orderItems });
+  const lines: string[] = ['order_id,sku,quantity'];
+  for (const order of REAL_ORDERS) {
+    for (const item of order.items) lines.push(`${order.orderId},${skuById.get(item.productId)},${item.quantity}`);
   }
-
-  return {
-    csvContent: lines.join('\n'),
-    orders
-  };
+  return { csvContent: lines.join('\n') + '\n', orders: REAL_ORDERS };
 }

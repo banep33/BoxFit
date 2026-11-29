@@ -44,7 +44,7 @@ export const DEMO_SCENARIOS: DemoScenario[] = [
     badge: '>50% empty · PPWR fail',
     title: 'No good carton: PPWR fail + carton request',
     description: 'Whey protein 2 kg and a yoga kit, nothing fragile. Only a huge carton fits, so most of it is air and money is lost. The worker requests the ideal carton and the parcel counts as a violation in the audit.',
-    expected: 'BOX-XL · 83.3% empty · about €7.90 lost per parcel · ideal 20×28×30 cm',
+    expected: 'BOX-XL-MINUS · 77.7% empty · about €7.60 lost per parcel · ideal 20×28×30 cm',
     items: [
       { productId: 'prod-whey-protein', quantity: 1 },
       { productId: 'prod-yoga-kit', quantity: 1 }
@@ -56,7 +56,7 @@ export const DEMO_SCENARIOS: DemoScenario[] = [
     badge: '>50% empty · Article 24',
     title: 'Fragile goods: Article 24 exception',
     description: 'Keyboard, smart scale and a ceramic mug. The mug is fragile and needs protective space, so the over-limit packing is allowed and logged as an exception.',
-    expected: 'BOX-L · 80.4% empty · exception logged',
+    expected: 'BOX-L-MINUS · 75.5% empty · exception logged',
     items: [
       { productId: 'prod-keyboard-box', quantity: 1 },
       { productId: 'prod-smart-scale', quantity: 1 },

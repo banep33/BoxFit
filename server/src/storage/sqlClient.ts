@@ -1,5 +1,7 @@
+import { spawnSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
+import { fileURLToPath } from 'url';
 
 export type Row = Record<string, unknown>;
 
@@ -22,11 +24,65 @@ export function dataDir(): string {
   return dir;
 }
 
+const PROBE_ATTEMPTS = 3;
+const PROBE_RETRY_DELAY_MS = 700;
+const PROBE_TIMEOUT_MS = 30_000;
+const PROBE_SCRIPT =
+  "import { PGlite } from '@electric-sql/pglite'; const db = new PGlite(process.argv[1]); await db.waitReady; await db.close();";
+
+/** Opens the data directory in a throw-away child process, so a failure leaves no file handles in this one. */
+function directoryOpens(dir: string): boolean {
+  const result = spawnSync(process.execPath, ['--input-type=module', '-e', PROBE_SCRIPT, dir], {
+    cwd: path.dirname(fileURLToPath(import.meta.url)),
+    timeout: PROBE_TIMEOUT_MS,
+    stdio: 'ignore'
+  });
+  return result.status === 0;
+}
+
+/**
+ * Opens the embedded database. A process killed mid-write (tsx watch restarts do that on Windows) leaves a
+ * ".running" marker next to the data directory. Only then is the directory test-opened first. If it is still
+ * unreadable after a few retries it is moved aside as a backup and a fresh database is created; seed data is
+ * restored on start.
+ */
+async function openPglite(PGlite: typeof import('@electric-sql/pglite').PGlite) {
+  if (process.env.BOXFIT_PG_MEMORY === '1') {
+    const memory = new PGlite();
+    await memory.waitReady;
+    return { db: memory, marker: null as string | null };
+  }
+  const dir = path.join(dataDir(), 'pgdata');
+  const marker = `${dir}.running`;
+
+  if (fs.existsSync(dir) && fs.existsSync(marker)) {
+    let healthy = false;
+    for (let attempt = 1; attempt <= PROBE_ATTEMPTS && !healthy; attempt++) {
+      healthy = directoryOpens(dir);
+      if (!healthy) await new Promise(resolve => setTimeout(resolve, PROBE_RETRY_DELAY_MS));
+    }
+    if (!healthy) {
+      const backup = `${dir}.corrupt-${Date.now()}`;
+      console.warn(`[BoxFit 3D] The embedded database was not shut down cleanly and cannot be opened. Moving it to ${backup} and starting fresh.`);
+      fs.renameSync(dir, backup);
+    }
+  }
+
+  try {
+    const db = new PGlite(dir);
+    await db.waitReady;
+    fs.writeFileSync(marker, String(process.pid));
+    return { db, marker };
+  } catch (err) {
+    // Flag the directory so the next start test-opens it and recovers instead of failing the same way.
+    fs.writeFileSync(marker, 'open-failed');
+    throw new Error(`The embedded database could not be opened. Restart the server and it will recover automatically. (${(err as Error).message})`);
+  }
+}
+
 async function createPgliteClient(): Promise<SqlClient> {
   const { PGlite } = await import('@electric-sql/pglite');
-  // BOXFIT_PG_MEMORY=1 keeps everything in RAM (throwaway runs); otherwise data persists under the data dir.
-  const db = process.env.BOXFIT_PG_MEMORY === '1' ? new PGlite() : new PGlite(path.join(dataDir(), 'pgdata'));
-  await db.waitReady;
+  const { db, marker } = await openPglite(PGlite);
 
   type Queryable = {
     query: (text: string, params?: unknown[]) => Promise<{ rows: unknown[]; affectedRows?: number }>;
@@ -41,7 +97,9 @@ async function createPgliteClient(): Promise<SqlClient> {
       return db.transaction(tx => work(wrap(tx as unknown as Queryable, false)));
     },
     close: async () => {
-      if (root) await db.close();
+      if (!root) return;
+      await db.close();
+      if (marker) fs.rmSync(marker, { force: true });
     }
   });
   return wrap(db as unknown as Queryable, true);
