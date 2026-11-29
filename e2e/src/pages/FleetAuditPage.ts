@@ -5,8 +5,8 @@ import path from 'node:path';
 import { BasePage } from './BasePage.js';
 
 export class FleetAuditPage extends BasePage {
-  async runDemoAudit(): Promise<void> {
-    await this.click(this.testId('run-demo-audit'));
+  /** The audit runs on its own when the page opens, so this only waits for its charts. */
+  async waitForAudit(): Promise<void> {
     await this.waitVisible(By.css('.recharts-wrapper'));
   }
 

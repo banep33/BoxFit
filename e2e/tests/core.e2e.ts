@@ -86,15 +86,6 @@ describe('E2E-03 ppwr violation, rescue and article 24 flow', () => {
     await driver().wait(async () => pack.hasPpwrViolation(), 15000);
   });
 
-  it('should_mark_order_exempt_when_article_24_exception_logged', async () => {
-    const pack = new PackStationPage(driver());
-    await pack.open();
-    await pack.waitLoaded();
-    await pack.selectPreset('preset-bulky');
-    await pack.logArticle24Exception();
-    await driver().wait(async () => pack.hasArticle24Badge(), 15000);
-  });
-
   it('should_keep_article_24_exemption_after_page_refresh', async () => {
     const pack = new PackStationPage(driver());
     await pack.open();
@@ -108,7 +99,7 @@ describe('E2E-03 ppwr violation, rescue and article 24 flow', () => {
     await driver().wait(async () => pack.hasArticle24Badge(), 15000);
   });
 
-  it('should_reach_compliance_when_rescue_box_added', async () => {
+  it('should_send_a_procurement_request_when_a_tailored_carton_is_requested', async () => {
     const pack = new PackStationPage(driver());
     await pack.open();
     await pack.waitLoaded();
@@ -118,21 +109,16 @@ describe('E2E-03 ppwr violation, rescue and article 24 flow', () => {
     await pack.openAddSkuTab();
     await pack.click(By.css('[aria-label="Add Whey Protein Isolate 2kg"]'));
     await pack.click(By.css('[aria-label="Add Yoga Resistance Bands Set"]'));
+    // Packing runs after every cart change and clears earlier messages, so settle on the final result first.
+    await pack.waitVisible(pack.byText('div', '77.7% empty'));
     await pack.addRescueBox();
-    await driver().wait(async () => pack.hasPpwrPass(), 20000);
+    // The station never writes one-off cartons into the catalog; it raises a procurement request instead.
+    await pack.waitVisible(pack.byText('p', 'sent to procurement'));
+    expect(await pack.hasPpwrViolation()).toBe(true);
   });
 });
 
 describe('E2E-04 multi-box split', () => {
-  it('should_split_into_two_parcels_when_heavy_quantity_is_ordered', async () => {
-    const pack = new PackStationPage(driver());
-    await pack.open();
-    await pack.waitLoaded();
-    await pack.selectPreset('preset-wellness');
-    for (let i = 0; i < 10; i++) await pack.increaseQuantity('prod-whey-protein');
-    await driver().wait(async () => (await pack.parcelTabs()) >= 2, 15000);
-  });
-
   it('should_show_parcel_tabs_and_switch_between_them_when_quantity_forces_a_split', async () => {
     const pack = new PackStationPage(driver());
     await pack.open();
@@ -145,20 +131,4 @@ describe('E2E-04 multi-box split', () => {
   });
 });
 
-describe('E2E-09 responsive navigation', () => {
-  it('should_expose_desktop_navigation_tabs_when_viewport_is_wide', async () => {
-    const nav = new NavbarPage(driver());
-    await nav.open();
-    await nav.waitVisible(nav.testId('nav-pack'));
-    await nav.goToFleetAudit();
-    await nav.goToCatalog();
-    await nav.goToPackStation();
-  });
-});
 
-describe('console log type sanity', () => {
-  it('should_expose_browser_log_type_in_this_driver', async () => {
-    const types = await driver().manage().logs().getAvailableLogTypes();
-    expect(types).toContain(logging.Type.BROWSER);
-  });
-});

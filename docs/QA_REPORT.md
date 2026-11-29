@@ -211,3 +211,29 @@ Izmene u aplikaciji potrebne za testiranje: `server/src/app.ts` (izdvojen Expres
 | 100% prolaznost fizičkih i PPWR invarijanti, prosek ispod 30 ms | Ispunjen (49/49, prosek ispod 1 ms) |
 | 100% prolaznost kritičnih E2E tokova | Ispunjen (46/46) |
 | 0 Critical/Serious WCAG 2.1 AA povreda | Ispunjen u automatskoj proveri za obe teme. Ručni test čitačem ekrana nije urađen |
+
+---
+
+## 10. Ažuriranje posle prelaska na PostgreSQL, prijavu i realne podatke
+
+**Stanje testova (poslednje pokretanje):**
+
+| Sloj | Testova | Rezultat |
+|---|---|---|
+| Engine (Vitest) | 73 | svi prolaze |
+| Server API, RBAC, tenanti, bezbednost (Supertest) | 109 | svi prolaze |
+| Selenium E2E + axe-core (obe teme) | 37 | svi prolaze u jednom celom pokretanju; skup traje oko 2,4 minuta (ranije oko 6,5) |
+
+**Šta je promenjeno u testovima:**
+- Uklonjeni su duplikati: dva primerka istih blokova u `api.test.ts`, drugi axe sken (pokriva ga izveštaj za obe teme), test koji samo pravi screenshotove, dva testa koja su ponavljala korake Člana 24 i podele na više kutija, trivijalni test tipa loga i test navigacije koji su pokrivali drugi testovi.
+- E2E server ima isključen rate limit (`BOXFIT_RATE_LIMIT_DISABLED=1`), jer stalni reseti i auditi inače daju 429.
+- Test za rescue kutiju sada proverava da se šalje zahtev nabavci, a ne da stanica upisuje kutiju u katalog (poslovno pravilo).
+- Dodati su testovi za mailere, dijagonalno postavljanje (prava zapremina tela), nosivost, hazard grupe, optimizator flote, RBAC, izolaciju tenanta, registar pošiljki, CSV formula injection, izveštaj i seed zahteve za kutije.
+
+**Ispravljeni nalazi iz ovog kruga:**
+- P0: dijagonalno postavljeni artikli su računali zapreminu opisanog kvadra, što je moglo da prikaže lažan PPWR PASS. Sada se koristi prava zapremina tela.
+- P2: TLS ka PostgreSQL-u proverava sertifikat po defaultu, `/api/network-info` traži prijavu, putanje sa završnom kosom crtom se normalizuju na jednom mestu, boje u 3D prikazu se ne alociraju pri svakom renderu.
+- A11y: dugme upozorenja i crveni brojevi u tamnoj temi su dobili dovoljan kontrast.
+- Stabilnost: oporavak oštećene lokalne baze posle prekinutog `tsx watch` restarta.
+
+**Poznata ograničenja:** nema ručnog testa čitača ekrana, E2E se vrti samo u headless Chrome-u, tarife kurira su ilustrativne, a ocena „Go / No-Go” iz odeljka 9 nije ponovo izračunata.

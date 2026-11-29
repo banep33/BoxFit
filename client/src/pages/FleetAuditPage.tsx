@@ -640,7 +640,7 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
                         <td>
                           <span className="box-tag">{log.usedBoxCode}</span>
                         </td>
-                        <td className="font-semibold text-bad-600 tabular-nums">
+                        <td className="font-semibold text-bad-700 tabular-nums">
                           {log.voidSpacePct}% void
                         </td>
                         <td>

@@ -1,4 +1,3 @@
-import AxeBuilder from '@axe-core/webdriverjs';
 import { describe, expect, it } from 'vitest';
 import { BASE_URL } from '../src/config.js';
 import { useBrowser } from '../src/fixture.js';
@@ -31,29 +30,6 @@ describe('E2E-07 test phone page, slips and handheld flow', () => {
     await handheld.confirmPacked();
     await handheld.scanNext();
     await handheld.backToDesktop();
-  });
-});
-
-describe('E2E-08 accessibility (axe-core, WCAG 2.1 AA)', () => {
-  async function audit(): Promise<{ id: string; impact: string; nodes: number }[]> {
-    const results = await new AxeBuilder(driver()).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
-    return results.violations
-      .filter(v => v.impact === 'critical' || v.impact === 'serious')
-      .map(v => ({ id: v.id, impact: String(v.impact), nodes: v.nodes.length }));
-  }
-
-  it('A11Y-PACK-STATION should_have_no_critical_or_serious_violations_on_pack_station', async () => {
-    const pack = new PackStationPage(driver());
-    await pack.open();
-    await pack.waitLoaded();
-    expect(await audit()).toEqual([]);
-  });
-
-  it('A11Y-CATALOG should_have_no_critical_or_serious_violations_on_catalog', async () => {
-    const nav = new NavbarPage(driver());
-    await nav.open();
-    await nav.goToCatalog();
-    expect(await audit()).toEqual([]);
   });
 });
 

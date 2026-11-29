@@ -160,7 +160,7 @@ export class PostgresRepository implements Repository {
     await this.sql.transaction(async tx => {
       const products = new Set((await tx.query('SELECT id FROM products WHERE tenant_id = $1', [tenantId])).map(r => String(r.id)));
       const boxes = new Set((await tx.query('SELECT id FROM boxes WHERE tenant_id = $1', [tenantId])).map(r => String(r.id)));
-      for (const p of SEED_PRODUCTS) if (!products.has(p.id)) await this.writeProduct(tx, tenantId, p);
+      await this.writeProducts(tx, tenantId, SEED_PRODUCTS.filter(p => !products.has(p.id)));
       for (const b of SEED_BOXES) if (!boxes.has(b.id)) await this.writeBox(tx, tenantId, b);
       await this.refreshSeedRequests(tx, tenantId);
     });
@@ -203,7 +203,7 @@ export class PostgresRepository implements Repository {
   }
 
   private async seedCatalog(tx: SqlClient, tenantId: string): Promise<void> {
-    for (const p of SEED_PRODUCTS) await this.writeProduct(tx, tenantId, p);
+    await this.writeProducts(tx, tenantId, SEED_PRODUCTS);
     for (const b of SEED_BOXES) await this.writeBox(tx, tenantId, b);
     for (const c of SEED_CARRIERS) await this.writeCarrier(tx, tenantId, c);
     await this.refreshSeedRequests(tx, tenantId);
@@ -269,6 +269,36 @@ export class PostgresRepository implements Repository {
         p.compatibilityGroup ?? 'standard'
       ]
     );
+  }
+
+  /** Inserts many products with multi-row statements; seeding hundreds of rows one by one is the slowest part of a reset. */
+  private async writeProducts(db: SqlClient, tenantId: string, products: Product[]): Promise<void> {
+    const COLUMNS = 15;
+    const CHUNK = 100;
+    for (let start = 0; start < products.length; start += CHUNK) {
+      const chunk = products.slice(start, start + CHUNK);
+      const params: unknown[] = [];
+      const rows = chunk.map((p, row) => {
+        params.push(
+          tenantId, p.id, p.sku, p.name, p.category, p.lengthCm, p.widthCm, p.heightCm, p.weightKg,
+          p.fragile, p.uprightOnly, p.color, Boolean(p.compressible), p.maxLoadAboveKg ?? null, p.compatibilityGroup ?? 'standard'
+        );
+        const placeholders = Array.from({ length: COLUMNS }, (_, col) => `$${row * COLUMNS + col + 1}`);
+        return `(${placeholders.join(', ')})`;
+      });
+      await db.run(
+        `INSERT INTO products (tenant_id, id, sku, name, category, length_cm, width_cm, height_cm, weight_kg,
+                               fragile, upright_only, color, compressible, max_load_above_kg, compatibility_group)
+         VALUES ${rows.join(', ')}
+         ON CONFLICT (tenant_id, id) DO UPDATE SET
+           sku = EXCLUDED.sku, name = EXCLUDED.name, category = EXCLUDED.category,
+           length_cm = EXCLUDED.length_cm, width_cm = EXCLUDED.width_cm, height_cm = EXCLUDED.height_cm,
+           weight_kg = EXCLUDED.weight_kg, fragile = EXCLUDED.fragile, upright_only = EXCLUDED.upright_only,
+           color = EXCLUDED.color, compressible = EXCLUDED.compressible,
+           max_load_above_kg = EXCLUDED.max_load_above_kg, compatibility_group = EXCLUDED.compatibility_group`,
+        params
+      );
+    }
   }
 
   async upsertProduct(tenantId: string, product: Product): Promise<void> {

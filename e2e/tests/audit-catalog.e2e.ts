@@ -9,12 +9,12 @@ import { PackStationPage } from '../src/pages/PackStationPage.js';
 const driver = useBrowser();
 
 describe('E2E-05 batch fleet audit and CSV upload', () => {
-  it('should_render_two_charts_when_demo_audit_is_run', async () => {
+  it('should_render_two_charts_when_audit_page_opens', async () => {
     const nav = new NavbarPage(driver());
     await nav.open();
     await nav.goToFleetAudit();
     const audit = new FleetAuditPage(driver());
-    await audit.runDemoAudit();
+    await audit.waitForAudit();
     await driver().wait(async () => (await audit.chartCount()) >= 2, 15000);
   });
 
@@ -23,7 +23,7 @@ describe('E2E-05 batch fleet audit and CSV upload', () => {
     await nav.open();
     await nav.goToFleetAudit();
     const audit = new FleetAuditPage(driver());
-    await audit.runDemoAudit();
+    await audit.waitForAudit();
     await audit.inspectFirstOrder();
     const pack = new PackStationPage(driver());
     await pack.waitVisible(pack.canvas);

@@ -51,7 +51,9 @@ export async function setup(): Promise<void> {
       PORT: API_PORT,
       API_PORT,
       VITE_PORT: WEB_PORT,
-      BOXFIT_DATA_DIR: dataDir
+      BOXFIT_DATA_DIR: dataDir,
+      // Tests reset and re-audit constantly; the production rate limits would turn that into 429 errors.
+      BOXFIT_RATE_LIMIT_DISABLED: '1'
     }
   });
 

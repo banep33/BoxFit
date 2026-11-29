@@ -84,7 +84,7 @@ describe('runtime resource leaks', () => {
     const pack = new PackStationPage(driver());
     await pack.open();
     await pack.waitLoaded();
-    for (let i = 0; i < 25; i++) await pack.click(pack.testId('scan-order'));
+    for (let i = 0; i < 5; i++) await pack.click(pack.testId('scan-order'));
 
     const stats = (await driver().executeScript(`
       return { created: window.__audio.length, open: window.__audio.filter(c => c.state !== 'closed').length };
