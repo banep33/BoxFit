@@ -58,7 +58,7 @@ export const TestPhonePage: React.FC = () => {
   }, []);
 
   return (
-    <main className="min-h-dvh max-w-5xl mx-auto px-4 py-8 text-ink">
+    <main className="min-h-dvh max-w-6xl mx-auto px-4 py-8 text-ink">
       <header className="mb-6">
         <h1 className="text-h1 font-semibold">Mobile terminal test codes</h1>
         <p className="text-small text-ink-2 mt-1">
@@ -69,7 +69,7 @@ export const TestPhonePage: React.FC = () => {
           Codes point to <span className="font-mono">{origin}</span>. The phone and this computer must share a network.
         </p>
       </header>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {DEMO_SCENARIOS.map(scenario => (
           <ScenarioCard key={scenario.id} scenario={scenario} origin={origin} />
         ))}

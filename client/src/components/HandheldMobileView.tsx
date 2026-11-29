@@ -393,11 +393,16 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
     setIsOrderSealed(true);
     if (!packResult || !currentBox) return;
 
-    const isException = currentBox.emptySpacePct > 50;
+    const overLimit = currentBox.emptySpacePct > 50;
+    const hasFragileItems = currentBox.items.some(it => it.fragile);
+    // Only fragile goods justify an Article 24 exception. Any other parcel over the limit is a PPWR violation.
+    const isException = overLimit && hasFragileItems;
     const exceptionId = isException ? `PPWR-EXC-${new Date().getFullYear()}-${crypto.randomUUID().slice(0, 8).toUpperCase()}` : undefined;
     const reason = isException
-      ? 'Article 24: no standard carton in the catalog meets the 50% empty-space limit. A request for a tailored carton was logged.'
-      : undefined;
+      ? 'Article 24: fragile goods need protective void space and no standard carton meets the 50% limit.'
+      : overLimit
+        ? 'No standard carton meets the 50% empty-space limit and the goods are not fragile. A tailored carton was requested.'
+        : undefined;
 
     if (isException && exceptionId) {
       try {
@@ -443,9 +448,16 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
   const idealHeightCm = idealBox?.heightCm ?? (currentBox ? Math.max(8, Math.round(currentBox.box.heightCm * 0.75)) : 14);
   const potentialSavingsEur = rescueCand?.projectedSavingsEur ?? 3.5;
 
-  useEffect(() => {
-    if (stage === 'pack' && isPpwrViolation && currentBox && !isProcurementLogged) {
-      logIdealBox({
+  const hasFragileItems = currentBox?.items.some(it => it.fragile) ?? false;
+  const [isRequestingBox, setIsRequestingBox] = useState<boolean>(false);
+
+  /** Sends the tailored-carton request to procurement. Never automatic: the worker taps the button. */
+  const handleRequestIdealBox = async () => {
+    if (!currentBox || isProcurementLogged || isRequestingBox) return;
+    setIsRequestingBox(true);
+    playScannerBeep();
+    try {
+      await logIdealBox({
         orderId: currentOrderId,
         usedBoxCode: currentBox.box.code,
         voidSpacePct: currentBox.emptySpacePct,
@@ -453,16 +465,16 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
         idealWidthCm,
         idealHeightCm,
         potentialSavingsEur
-      })
-        .then(() => {
-          setIsProcurementLogged(true);
-          setProcurementLogMsg(`Carton request (${idealLengthCm}×${idealWidthCm}×${idealHeightCm} cm) logged in the procurement database.`);
-        })
-        .catch(err => {
-          console.warn('Procurement log error:', err);
-        });
+      });
+      setIsProcurementLogged(true);
+      setProcurementLogMsg(`Request for a ${idealLengthCm}×${idealWidthCm}×${idealHeightCm} cm carton sent to procurement.`);
+    } catch (err) {
+      console.warn('Procurement log error:', err);
+      setProcurementLogMsg('The request could not be sent. Try again.');
+    } finally {
+      setIsRequestingBox(false);
     }
-  }, [stage, isPpwrViolation, currentBox, isProcurementLogged, currentOrderId, idealLengthCm, idealWidthCm, idealHeightCm, potentialSavingsEur]);
+  };
 
   // Compute manifest stats
   const manifestItemsDetailed = scannedItems.map(item => {
@@ -615,55 +627,24 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
               <span className="text-micro text-bay-text">1 click</span>
             </div>
             <div className="grid grid-cols-1 gap-2">
-              <button
-                type="button"
-                onClick={() =>
-                  handleSimulatedScan(DEMO_SCENARIOS[0].orderId, DEMO_SCENARIOS[0].items)
-                }
-                data-testid="handheld-scenario-7510"
-                className="p-2.5 rounded-ctl bg-bay-3 border border-bay-line hover:border-[#34456A] active:scale-[0.98] text-left transition-all cursor-pointer flex items-center justify-between gap-2"
-              >
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-caption font-semibold text-cobalt-300">#ORD-7510</span>
-                    <span className="text-micro font-semibold text-cobalt-200">≥75% full · 3D steps</span>
+              {DEMO_SCENARIOS.map(scenario => (
+                <button
+                  key={scenario.id}
+                  type="button"
+                  onClick={() => handleSimulatedScan(scenario.orderId, scenario.items)}
+                  data-testid={`handheld-scenario-${scenario.id}`}
+                  className="p-2.5 rounded-ctl bg-bay-3 border border-bay-line hover:border-[#34456A] active:scale-[0.98] text-left transition-all cursor-pointer flex items-center justify-between gap-2"
+                >
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-x-2">
+                      <span className="font-mono text-caption font-semibold text-cobalt-300">#{scenario.orderId.replace('ORD-2026-', 'ORD-')}</span>
+                      <span className="text-micro font-semibold text-cobalt-200">{scenario.badge}</span>
+                    </div>
+                    <span className="block text-small font-semibold truncate">{scenario.title}</span>
                   </div>
-                  <span className="block text-small font-semibold truncate">Tight packing (3D guide)</span>
-                </div>
-                <ChevronRight className="w-4 h-4 text-bay-text shrink-0" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleSimulatedScan(DEMO_SCENARIOS[1].orderId, DEMO_SCENARIOS[1].items)}
-                data-testid="handheld-scenario-0042"
-                className="p-2.5 rounded-ctl bg-bay-3 border border-bay-line hover:border-[#34456A] active:scale-[0.98] text-left transition-all cursor-pointer flex items-center justify-between gap-2"
-              >
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-caption font-semibold text-[#6EE7B7]">#ORD-0042</span>
-                    <span className="text-micro font-semibold text-[#6EE7B7]">51–74% full · Location</span>
-                  </div>
-                  <span className="block text-small font-semibold truncate">Fast pick (shelf + 1-tap confirm)</span>
-                </div>
-                <ChevronRight className="w-4 h-4 text-bay-text shrink-0" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleSimulatedScan(DEMO_SCENARIOS[2].orderId, DEMO_SCENARIOS[2].items)}
-                data-testid="handheld-scenario-9041"
-                className="p-2.5 rounded-ctl bg-bay-3 border border-bay-line hover:border-[#34456A] active:scale-[0.98] text-left transition-all cursor-pointer flex items-center justify-between gap-2"
-              >
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-caption font-semibold text-[#FDA4AF]">#ORD-9041</span>
-                    <span className="text-micro font-semibold text-[#FDA4AF]">&gt;50% empty · Article 24</span>
-                  </div>
-                  <span className="block text-small font-semibold truncate">Exception + new box request</span>
-                </div>
-                <ChevronRight className="w-4 h-4 text-bay-text shrink-0" />
-              </button>
+                  <ChevronRight className="w-4 h-4 text-bay-text shrink-0" />
+                </button>
+              ))}
             </div>
           </div>
 
@@ -804,32 +785,87 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
             )}
           </div>
 
-          {/* CASE 1: PPWR VIOLATION (>50% void) */}
+          {/* CASE 1: >50% void. Fragile goods get an Article 24 exception, everything else is a PPWR fail. */}
           {isPpwrViolation && (
-            <div className="flex-1 min-h-0 overflow-y-auto scroll-thin-dark p-3.5 space-y-3">
-              <div className="p-3 rounded-panel bg-bad-500/15 border border-bad-500/40 space-y-1">
-                <div className="flex items-center gap-2 text-[#FDA4AF] font-bold text-caption uppercase tracking-wide">
-                  <AlertTriangle className="w-4 h-4 shrink-0" />
-                  <span>EU PPWR violation ({emptySpacePct}% &gt; 50%)</span>
+            <div className="flex-1 min-h-0 overflow-y-auto scroll-thin-dark p-3.5 space-y-3" data-testid="handheld-case-violation">
+              {hasFragileItems ? (
+                <div className="p-3 rounded-panel bg-warn-500/15 border border-warn-500/40 space-y-1">
+                  <div className="flex items-center gap-2 text-[#FCD34D] font-bold text-caption uppercase tracking-wide">
+                    <AlertTriangle className="w-4 h-4 shrink-0" />
+                    <span>Article 24 exception ({emptySpacePct}% empty)</span>
+                  </div>
+                  <p className="text-micro text-bay-text leading-relaxed">
+                    This parcel holds fragile goods that need protective space, so the over-limit packing is allowed and logged as an exception. Pack it in <strong>{currentBox.box.code}</strong>, {getBoxShelf(currentBox.box.code)}.
+                  </p>
                 </div>
-                <p className="text-micro text-bay-text leading-relaxed">
-                  No standard carton meets the limit. Packing into the smallest available carton ({currentBox.box.code}, {getBoxShelf(currentBox.box.code)}) under an Article 24 exception.
-                </p>
-              </div>
+              ) : (
+                <div className="p-3 rounded-panel bg-bad-500/15 border border-bad-500/40 space-y-1" data-testid="handheld-ppwr-fail">
+                  <div className="flex items-center gap-2 text-[#FDA4AF] font-bold text-caption uppercase tracking-wide">
+                    <AlertTriangle className="w-4 h-4 shrink-0" />
+                    <span>PPWR fail ({emptySpacePct}% empty, limit 50%)</span>
+                  </div>
+                  <p className="text-micro text-bay-text leading-relaxed">
+                    Nothing fragile is inside and no carton on the shelf fits well, so this parcel counts as a <strong>violation in the audit</strong>. Pack it in <strong>{currentBox.box.code}</strong>, {getBoxShelf(currentBox.box.code)}, and request the right carton below.
+                  </p>
+                </div>
+              )}
 
               {rescueCand && (
-                <div className="p-3 rounded-panel bg-cobalt-500/15 border border-cobalt-400/40 space-y-1.5">
-                  <div className="flex items-center justify-between text-micro">
-                    <span className="font-bold text-cobalt-200 uppercase">Recommended new size:</span>
-                    <span className="text-[#6EE7B7] font-semibold">+{potentialSavingsEur.toFixed(2)}€/pkt</span>
+                <div className="rounded-panel border border-cobalt-400/40 bg-cobalt-500/10 overflow-hidden" data-testid="handheld-money-lost">
+                  <div className="px-3 pt-3 space-y-1">
+                    <div className="text-micro font-bold text-cobalt-200 uppercase tracking-wide">What this parcel costs</div>
+                    <div className="grid grid-cols-2 gap-2 text-caption">
+                      <div className="rounded-ctl bg-bay-3 p-2">
+                        <div className="text-micro text-bay-text">Now ({currentBox.box.code})</div>
+                        <div className="font-mono font-bold text-white tabular-nums">€{packResult!.optimized.totalCostEur.toFixed(2)}</div>
+                      </div>
+                      <div className="rounded-ctl bg-bay-3 p-2">
+                        <div className="text-micro text-bay-text">Ideal carton</div>
+                        <div className="font-mono font-bold text-[#6EE7B7] tabular-nums">€{rescueCand.projectedTotalCostEur.toFixed(2)}</div>
+                      </div>
+                    </div>
                   </div>
-                  <div className="font-mono font-bold text-body text-white">
+                  <div className="px-3 py-2.5 text-micro text-bay-text space-y-0.5">
+                    <div>
+                      Lost on this parcel: <strong className="text-[#FDA4AF] tabular-nums">€{potentialSavingsEur.toFixed(2)}</strong>, with{' '}
+                      {Math.round((currentBox.boxVolumeCm3 - currentBox.itemsVolumeCm3) / 1000)} L of air shipped.
+                    </div>
+                    <div>
+                      At 3,000 similar parcels a month: <strong className="text-[#FDA4AF] tabular-nums">€{Math.round(potentialSavingsEur * 3000).toLocaleString('en-US')}</strong>.
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {rescueCand && (
+                <div className="p-3 rounded-panel bg-bay-2 border border-bay-line space-y-2">
+                  <div className="flex items-center justify-between text-micro">
+                    <span className="font-bold text-cobalt-200 uppercase">Ideal carton for this order</span>
+                    <span className="text-bay-text tabular-nums">{rescueCand.emptySpacePct}% empty</span>
+                  </div>
+                  <div className="font-mono font-bold text-h2 text-white">
                     {idealLengthCm} × {idealWidthCm} × {idealHeightCm} cm
                   </div>
-                  <div className="flex items-center gap-1.5 text-micro text-[#6EE7B7]">
-                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                    <span>{procurementLogMsg || 'Logged in the central procurement report (Article 24).'}</span>
-                  </div>
+                  {isProcurementLogged ? (
+                    <div className="flex items-center gap-1.5 text-caption text-[#6EE7B7]" data-testid="handheld-request-sent">
+                      <CheckCircle2 className="w-4 h-4 shrink-0" />
+                      <span>{procurementLogMsg}</span>
+                    </div>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => void handleRequestIdealBox()}
+                        disabled={isRequestingBox}
+                        data-testid="handheld-request-box"
+                        className="btn btn-primary w-full h-11"
+                      >
+                        <FileText className="w-4 h-4" />
+                        {isRequestingBox ? 'Sending…' : 'Request this carton'}
+                      </button>
+                      {procurementLogMsg && <p className="text-micro text-[#FDA4AF]">{procurementLogMsg}</p>}
+                    </>
+                  )}
                 </div>
               )}
 
@@ -839,6 +875,7 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
                     <div className="flex items-center gap-2 min-w-0">
                       <Swatch color={it.color} size={12} />
                       <span className="truncate font-medium text-white">{it.name}</span>
+                      {it.fragile && <span className="chip shrink-0">Fragile</span>}
                     </div>
                     <Dim l={it.dx} w={it.dz} h={it.dy} className="text-micro text-bay-text shrink-0" />
                   </li>
@@ -861,17 +898,20 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
             </div>
           )}
 
-          {/* CASE 2: FAST PICK (<75% fill & <=50% void) */}
+          {/* CASE 2: 51-75% full. Only the shelf location matters, so it is the biggest thing on screen. */}
           {!isPpwrViolation && !isTightFit && (
-            <div className="flex-1 min-h-0 overflow-y-auto scroll-thin-dark p-3.5 space-y-3">
-              <div className="p-3 rounded-panel bg-ok-500/15 border border-ok-500/40 space-y-1">
-                <div className="flex items-center gap-2 text-[#6EE7B7] font-bold text-caption uppercase tracking-wide">
-                  <CheckCircle2 className="w-4 h-4 shrink-0" />
-                  <span>Quick warehouse packing ({fillRatePct}% full)</span>
+            <div className="flex-1 min-h-0 overflow-y-auto scroll-thin-dark p-3.5 space-y-3" data-testid="handheld-case-location">
+              <div className="rounded-panel border-2 border-ok-500/60 bg-ok-500/10 p-4 text-center space-y-1">
+                <div className="flex items-center justify-center gap-1.5 text-micro font-bold uppercase tracking-wider text-[#6EE7B7]">
+                  <MapPin className="w-4 h-4" />
+                  Take the carton from shelf
                 </div>
-                <p className="text-micro text-bay-text">
-                  The carton has plenty of room. Take <strong>{currentBox.box.code}</strong> from shelf <strong>{getBoxShelf(currentBox.box.code)}</strong>, no 3D guide needed.
-                </p>
+                <div className="font-mono font-black text-[64px] leading-none text-white tracking-tight" data-testid="handheld-shelf-code">
+                  {getBoxShelf(currentBox.box.code).replace('Shelf ', '')}
+                </div>
+                <div className="text-body font-semibold text-white">{currentBox.box.code}</div>
+                <Dim l={currentBox.box.lengthCm} w={currentBox.box.widthCm} h={currentBox.box.heightCm} className="text-caption text-bay-text" />
+                <div className="text-micro text-bay-text pt-1">{fillRatePct}% full. No 3D guide needed, just put the items in.</div>
               </div>
 
               <ul className="rounded-panel border border-bay-line bg-bay-2 divide-y divide-bay-line overflow-hidden">
@@ -885,20 +925,6 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
                   </li>
                 ))}
               </ul>
-
-              <button
-                type="button"
-                onClick={() => setShow3dOptional(prev => !prev)}
-                className="bay-btn w-full h-9 text-caption"
-              >
-                {show3dOptional ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                {show3dOptional ? 'Hide 3D model' : 'Show 3D model (optional)'}
-              </button>
-              {show3dOptional && (
-                <div className="h-48 w-full rounded-panel overflow-hidden border border-bay-line">
-                  <BoxViewer3D box={currentBox.box} items={currentBox.items} visibleStep={totalSteps} isExploded={false} isWireframe={false} className="w-full h-full" />
-                </div>
-              )}
             </div>
           )}
 
