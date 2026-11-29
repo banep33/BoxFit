@@ -312,7 +312,7 @@ export const BoxViewer3D: React.FC<BoxViewer3DProps> = ({
 
       {/* Interaction hint */}
       <div className="absolute bottom-2.5 right-2.5 z-10 pointer-events-none text-micro text-bay-text bg-bay/80 px-2 py-1 rounded-chip backdrop-blur border border-bay-line">
-        {isMobile ? 'Rotirajte prstom za 3D' : 'Drag to rotate · scroll to zoom'}
+        {isMobile ? 'Drag to rotate' : 'Drag to rotate · scroll to zoom'}
       </div>
     </div>
   );

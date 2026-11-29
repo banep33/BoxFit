@@ -371,8 +371,10 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
         carrierId: selectedCarrierId
       });
       setPackResult(res);
-      const totalSteps = res.optimized.boxes[0]?.items.length || 1;
-      setVisibleStep(totalSteps);
+      const firstBox = res.optimized.boxes[0];
+      const isTight = firstBox ? 100 - firstBox.emptySpacePct >= 75 && firstBox.emptySpacePct <= 50 : false;
+      // A tight fit opens the 3D guide on step 1 so the worker is walked through the packing order.
+      setVisibleStep(isTight ? 1 : firstBox?.items.length || 1);
       setIsOrderSealed(false);
       setShow3dOptional(false);
       setIsProcurementLogged(false);
@@ -943,7 +945,7 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
               onHoverItem={setHoveredItemId}
               className="w-full h-full min-h-[300px]"
               fov={52}
-              zoom={1.3}
+              zoom={0.8}
             />
             <button
               onClick={() => setIsExploded(prev => !prev)}
@@ -964,7 +966,7 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
                 <span className="font-semibold text-cobalt-300 tabular-nums">
                   Step {visibleStep} of {totalSteps}
                 </span>
-                <span className="text-bay-text tabular-nums">Visina y = {currentItem.y} cm</span>
+                <span className="text-bay-text tabular-nums">Height y = {currentItem.y} cm</span>
               </div>
               <div className="h-1 rounded-full bg-bay-3 overflow-hidden">
                 <div
@@ -993,7 +995,7 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
                   disabled={visibleStep <= 1}
                   className="bay-btn h-11 text-small"
                 >
-                  <ChevronLeft className="w-4 h-4" /> Prethodni
+                  <ChevronLeft className="w-4 h-4" /> Previous
                 </button>
                 <button
                   onClick={() => setVisibleStep(prev => Math.min(totalSteps, prev + 1))}
