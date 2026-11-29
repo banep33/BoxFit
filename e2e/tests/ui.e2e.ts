@@ -29,27 +29,7 @@ describe('theme', () => {
   });
 });
 
-describe('command menu and shortcuts', () => {
-  it('should_open_with_ctrl_k_filter_and_run_the_selected_command', async () => {
-    const nav = new NavbarPage(driver());
-    await nav.open();
-    await nav.waitVisible(nav.testId('nav-pack'));
-    await driver().actions().keyDown(Key.CONTROL).sendKeys('k').keyUp(Key.CONTROL).perform();
-    const menu = await nav.waitVisible(nav.testId('command-menu'));
-    await menu.findElement(By.css('input')).sendKeys('audit');
-    await driver().actions().sendKeys(Key.ENTER).perform();
-    await driver().wait(async () => (await driver().findElements(By.css('[data-testid="run-demo-audit"]'))).length > 0, 10000);
-  });
-
-  it('should_close_command_menu_when_escape_is_pressed', async () => {
-    const nav = new NavbarPage(driver());
-    await nav.open();
-    await nav.click(nav.testId('open-command-menu'));
-    await nav.waitVisible(nav.testId('command-menu'));
-    await driver().actions().sendKeys(Key.ESCAPE).perform();
-    await driver().wait(async () => (await driver().findElements(By.css('[data-testid="command-menu"]'))).length === 0, 5000);
-  });
-
+describe('keyboard shortcuts', () => {
   it('should_navigate_with_alt_number_shortcuts', async () => {
     const nav = new NavbarPage(driver());
     await nav.open();

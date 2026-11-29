@@ -12,6 +12,8 @@ describe('accessibility in both themes (writes artifacts/a11y-report.json)', () 
   it('should_have_no_critical_or_serious_axe_violations_in_light_and_dark_themes', async () => {
     const report: Record<string, { id: string; impact: string; help: string; nodes: number; targets: string[] }[]> = {};
     const scan = async (name: string) => {
+      // Let colour transitions from a theme change finish, otherwise axe samples blended colours.
+      await driver().sleep(600);
       const res = await new AxeBuilder(driver()).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
       report[name] = res.violations.map(v => ({ id: v.id, impact: String(v.impact), help: v.help, nodes: v.nodes.length, targets: v.nodes.slice(0, 12).map(n => `${n.target.join(' ')} :: ${(n.any[0]?.message ?? n.failureSummary ?? '').slice(0, 110)}`) }));
     };

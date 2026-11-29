@@ -398,7 +398,7 @@ function packPartition(
       const packing = packSingleBox(box, remainingItems);
       if (packing.placedItems.length === 0) continue;
 
-      const packedVolume = packing.placedItems.reduce((acc, it) => acc + it.dx * it.dy * it.dz, 0);
+      const packedVolume = packing.placedItems.reduce((acc, it) => acc + (it.bodyDx ?? it.dx) * it.dy * (it.bodyDz ?? it.dz), 0);
       const metrics = calculateBoxMetrics(packing.effectiveBox, packing.placedItems, carrier);
       // Prefer packing more items, then lower cost per packed volume
       const score = -packing.placedItems.length * 1000000 + metrics.totalCostEur / (packedVolume || 1);

@@ -56,7 +56,7 @@ npm run build
 
 | Variable | Where | Purpose |
 |---|---|---|
-| `DATABASE_URL` | server | PostgreSQL connection string. When unset, an embedded PostgreSQL (PGlite) stores data under `BOXFIT_DATA_DIR/pgdata`, so no database install is needed in development. The schema is `server/src/storage/schema.postgres.sql` and is applied on start. `BOXFIT_PG_MEMORY=1` keeps the embedded database in RAM, `BOXFIT_PG_SSL=1` enables TLS for a hosted server. |
+| `DATABASE_URL` | server | PostgreSQL connection string. When unset, an embedded PostgreSQL (PGlite) stores data under `BOXFIT_DATA_DIR/pgdata`, so no database install is needed in development. The schema is `server/src/storage/schema.postgres.sql` and is applied on start. `BOXFIT_PG_MEMORY=1` keeps the embedded database in RAM, `BOXFIT_PG_SSL=1` enables verified TLS for a hosted server (`no-verify` skips certificate checks, only for self-signed hosts). |
 | `BOXFIT_AUTH_SECRET` | server | HMAC secret for session tokens. Required when `NODE_ENV=production`. |
 | `BOXFIT_AUTH_MODE` | server | `optional` (development default) lets anonymous requests act as the default admin; `required` always demands a login. Production is always `required`. |
 | `BOXFIT_ADMIN_EMAIL`, `BOXFIT_ADMIN_PASSWORD` | server | Creates a first admin account on start. Outside production three demo accounts (`admin@`, `manager@`, `packer@boxfit.local`, password `boxfit-demo` or `BOXFIT_DEMO_PASSWORD`) are seeded. |

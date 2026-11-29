@@ -1,18 +1,14 @@
 import { By } from 'selenium-webdriver';
 import { BasePage } from './BasePage.js';
 
-export type PresetId =
-  | 'preset-electronics'
-  | 'preset-bulky'
-  | 'preset-wellness'
-  | 'preset-tech'
-  | 'preset-multibox'
-  | 'preset-ppwr';
+export type PresetId = 'preset-electronics' | 'preset-bulky' | 'preset-wellness';
 
 export class PackStationPage extends BasePage {
   readonly canvas = By.css('canvas');
 
   async waitLoaded(): Promise<void> {
+    // The app opens on the Fleet audit tab, so the Pack station is reached through the navigation.
+    await this.click(this.testId('nav-pack'));
     await this.waitVisible(this.testId('preset-preset-electronics'));
     await this.waitVisible(this.canvas);
   }

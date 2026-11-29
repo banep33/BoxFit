@@ -52,7 +52,13 @@ async function createPgClient(connectionString: string): Promise<SqlClient> {
   const pool = new pg.default.Pool({
     connectionString,
     max: Number(process.env.BOXFIT_PG_POOL ?? 10),
-    ssl: process.env.BOXFIT_PG_SSL === '1' ? { rejectUnauthorized: false } : undefined
+    // TLS verifies the server certificate by default. BOXFIT_PG_SSL=no-verify is an explicit opt-out for self-signed hosts.
+    ssl:
+      process.env.BOXFIT_PG_SSL === '1'
+        ? { rejectUnauthorized: true }
+        : process.env.BOXFIT_PG_SSL === 'no-verify'
+          ? { rejectUnauthorized: false }
+          : undefined
   });
 
   type Queryable = {

@@ -63,8 +63,9 @@ export function calculateBoxMetrics(
   carrier: CarrierTariff
 ): PackedBoxResult {
   const boxVolumeCm3 = Math.round(box.lengthCm * box.heightCm * box.widthCm);
+  // Diagonally placed items reserve their bounding box (dx, dz) but occupy only their true body volume.
   const itemsVolumeCm3 = Math.round(
-    items.reduce((acc, it) => acc + it.dx * it.dy * it.dz, 0)
+    items.reduce((acc, it) => acc + (it.bodyDx ?? it.dx) * it.dy * (it.bodyDz ?? it.dz), 0)
   );
 
   const utilizationPct = boxVolumeCm3 > 0

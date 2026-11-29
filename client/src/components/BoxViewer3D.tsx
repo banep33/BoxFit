@@ -4,6 +4,8 @@ import { OrbitControls, Edges, Text, Center } from '@react-three/drei';
 import * as THREE from 'three';
 import { BoxType, PlacedItem } from '@boxfit/shared';
 
+const NO_EMISSION = new THREE.Color('#000000');
+
 interface BoxViewer3DProps {
   box: BoxType;
   items: PlacedItem[];
@@ -41,6 +43,7 @@ const AnimatedItem: React.FC<{
   onClick
 }) => {
   const meshRef = useRef<THREE.Mesh>(null);
+  const hoverEmission = useMemo(() => new THREE.Color(item.color), [item.color]);
 
   // Target coordinates centered inside box at (0, y, 0)
   const targetX = item.x + item.dx / 2 - box.lengthCm / 2;
@@ -86,7 +89,7 @@ const AnimatedItem: React.FC<{
           color={item.color}
           roughness={0.35}
           metalness={0.1}
-          emissive={isHovered ? new THREE.Color(item.color) : new THREE.Color('#000000')}
+          emissive={isHovered ? hoverEmission : NO_EMISSION}
           emissiveIntensity={isHovered ? 0.35 : 0}
         />
         <Edges
@@ -293,7 +296,7 @@ export const BoxViewer3D: React.FC<BoxViewer3DProps> = ({
             <dt className="text-bay-text">SKU</dt>
             <dd className="text-white truncate">{hoveredItem.sku}</dd>
             <dt className="text-bay-text">Size</dt>
-            <dd className="text-white tabular-nums">{hoveredItem.dx} × {hoveredItem.dz} × {hoveredItem.dy} cm</dd>
+            <dd className="text-white tabular-nums">{hoveredItem.bodyDx ?? hoveredItem.dx} × {hoveredItem.bodyDz ?? hoveredItem.dz} × {hoveredItem.dy} cm</dd>
             <dt className="text-bay-text">Weight</dt>
             <dd className="text-white tabular-nums">{hoveredItem.weightKg} kg</dd>
           </dl>

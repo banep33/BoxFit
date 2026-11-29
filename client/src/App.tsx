@@ -1,14 +1,11 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { FleetAuditPage } from './pages/FleetAuditPage.js';
-import { MobileTerminalModal } from './components/MobileTerminalModal.js';
 import { resetDemoData, packOrderApi, fetchCatalog, fetchPresets } from './api/client.js';
 import { OrderItemInput, PackResponse } from '@boxfit/shared';
-import { Layers, BarChart3, Database, RotateCcw, QrCode, Command as CommandIcon, Moon } from 'lucide-react';
+import { Layers, BarChart3, Database, RotateCcw } from 'lucide-react';
 import { BrandMark } from './components/ui.js';
 import { ThemeToggle } from './components/ThemeToggle.js';
-import { CommandMenu, Command } from './components/CommandMenu.js';
-import { useTheme } from './utils/theme.js';
 
 // Heavy pages load on first visit instead of with the first screen.
 const HandheldMobileView = lazy(() => import('./components/HandheldMobileView.js').then(m => ({ default: m.HandheldMobileView })));
@@ -35,8 +32,6 @@ const NAV_TABS: { id: TabId; label: string; short: string; icon: React.ElementTy
 
 export function App() {
   const [activeTab, setActiveTabState] = useState<TabId>('audit');
-  const [isCommandMenuOpen, setIsCommandMenuOpen] = useState<boolean>(false);
-  const { toggleTheme } = useTheme();
 
   // Crossfade between tabs with the View Transitions API when the browser and user allow it.
   const setActiveTab = useCallback((tab: TabId) => {
@@ -55,14 +50,11 @@ export function App() {
   const [isResetting, setIsResetting] = useState<boolean>(false);
 
   // Mobile Handheld State
-  const [isMobileModalOpen, setIsMobileModalOpen] = useState<boolean>(false);
   const [isHandheldMode, setIsHandheldMode] = useState<boolean>(false);
   const [handheldPackRes, setHandheldPackRes] = useState<PackResponse | null>(null);
   const [handheldOrderId, setHandheldOrderId] = useState<string>(() => {
     return new URLSearchParams(window.location.search).get('orderId') || 'ORD-2026-0042';
   });
-  const [modalOrderId, setModalOrderId] = useState<string>('ORD-2026-0042');
-  const [modalPresetId, setModalPresetId] = useState<string | null>('preset-wellness');
 
   // Auto-detect if opened directly on a mobile screen or via ?mobile query
   useEffect(() => {
@@ -173,11 +165,6 @@ export function App() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        setIsCommandMenuOpen(open => !open);
-        return;
-      }
       if (e.altKey && ['1', '2', '3'].includes(e.key)) {
         e.preventDefault();
         setActiveTab(NAV_TABS[Number(e.key) - 1].id);
@@ -187,17 +174,6 @@ export function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, [setActiveTab]);
 
-  const commands = useMemo<Command[]>(
-    () => [
-      ...NAV_TABS.map((tab, index) => {
-        const Icon = tab.icon;
-        return { id: `go-${tab.id}`, label: `Go to ${tab.label}`, hint: `Alt+${index + 1}`, icon: <Icon className="w-4 h-4" />, run: () => setActiveTab(tab.id) };
-      }),
-      { id: 'mobile', label: 'Open mobile picker', icon: <QrCode className="w-4 h-4" />, run: () => setIsMobileModalOpen(true) },
-      { id: 'theme', label: 'Toggle light or dark theme', icon: <Moon className="w-4 h-4" />, run: toggleTheme }
-    ],
-    [setActiveTab, toggleTheme]
-  );
 
   if (isHandheldMode) {
     return (
@@ -263,28 +239,6 @@ export function App() {
           </nav>
 
           <div className="ml-auto flex items-center gap-2 shrink-0">
-            <span className="hidden xl:inline-flex chip chip-cobalt" title="Regulation (EU) 2025/40 — Packaging and Packaging Waste">
-              EU PPWR 2025/40
-            </span>
-            <button
-              onClick={() => setIsCommandMenuOpen(true)}
-              data-testid="open-command-menu"
-              className="hidden lg:inline-flex btn btn-ghost btn-sm sm:h-9 text-ink-3"
-              aria-label="Command menu, Ctrl K"
-              title="Command menu (Ctrl+K)"
-            >
-              <CommandIcon className="w-4 h-4" />
-              <kbd className="chip chip-neutral">Ctrl K</kbd>
-            </button>
-            <button
-              onClick={() => setIsMobileModalOpen(true)}
-              data-testid="open-mobile-modal"
-              className="btn btn-secondary btn-sm sm:h-9 sm:px-3.5 sm:text-small"
-              title="Connect a phone or Zebra scanner terminal via QR code"
-            >
-              <QrCode className="w-4 h-4 text-cobalt-500" />
-              <span>Mobile picker</span>
-            </button>
             <button
               onClick={handleResetData}
               data-testid="reset-demo"
@@ -317,11 +271,6 @@ export function App() {
                   setInspectOrderId(undefined);
                 }}
                 onBackToAudit={() => setActiveTab('audit')}
-                onOpenMobileModal={(orderId, presetId) => {
-                  if (orderId) setModalOrderId(orderId);
-                  if (presetId !== undefined) setModalPresetId(presetId);
-                  setIsMobileModalOpen(true);
-                }}
               />
             )}
             {activeTab === 'catalog' && <CatalogPage />}
@@ -356,16 +305,6 @@ export function App() {
           })}
         </div>
       </nav>
-
-      <CommandMenu open={isCommandMenuOpen} onClose={() => setIsCommandMenuOpen(false)} commands={commands} />
-
-      <MobileTerminalModal
-        isOpen={isMobileModalOpen}
-        onClose={() => setIsMobileModalOpen(false)}
-        onSwitchToMobileMode={() => setIsHandheldMode(true)}
-        orderId={modalOrderId}
-        activePresetId={modalPresetId}
-      />
 
       <footer className="hidden md:block border-t border-line bg-surface/60">
         <div className="max-w-[1440px] mx-auto px-6 py-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-1 text-caption text-ink-3">

@@ -1,5 +1,6 @@
 import { ChildProcess, spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import http from 'node:http';
 import https from 'node:https';
 import os from 'node:os';
 import path from 'node:path';
@@ -12,6 +13,21 @@ function isUp(): Promise<boolean> {
     const req = https.get(BASE_URL, { rejectUnauthorized: false, timeout: 2000 }, res => {
       res.resume();
       resolve((res.statusCode ?? 500) < 500);
+    });
+    req.on('error', () => resolve(false));
+    req.on('timeout', () => {
+      req.destroy();
+      resolve(false);
+    });
+  });
+}
+
+// The embedded PostgreSQL needs a few seconds to open its data directory, so the API is waited for separately.
+function isApiUp(): Promise<boolean> {
+  return new Promise(resolve => {
+    const req = http.get(`http://127.0.0.1:${API_PORT}/api/health`, { timeout: 2000 }, res => {
+      res.resume();
+      resolve(res.statusCode === 200);
     });
     req.on('error', () => resolve(false));
     req.on('timeout', () => {
@@ -41,7 +57,7 @@ export async function setup(): Promise<void> {
 
   const deadline = Date.now() + 120000;
   while (Date.now() < deadline) {
-    if (await isUp()) return;
+    if ((await isUp()) && (await isApiUp())) return;
     await new Promise(r => setTimeout(r, 1000));
   }
   throw new Error(`App did not become reachable at ${BASE_URL} within 120s`);

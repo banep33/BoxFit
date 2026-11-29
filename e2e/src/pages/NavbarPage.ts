@@ -13,10 +13,6 @@ export class NavbarPage extends BasePage {
     await this.click(this.testId('nav-catalog'));
   }
 
-  async openMobilePicker(): Promise<void> {
-    await this.click(this.testId('open-mobile-modal'));
-  }
-
   async resetDemo(): Promise<string> {
     await this.click(this.testId('reset-demo'));
     return this.acceptAlertIfPresent();

@@ -64,11 +64,17 @@ describe('production mode', () => {
     delete process.env.BOXFIT_ALLOW_DEMO_RESET;
   });
 
-  it('should_fail_closed_with_403_when_production_has_no_api_key', async () => {
+  it('should_require_authentication_in_production_when_no_credentials_are_sent', async () => {
     process.env.NODE_ENV = 'production';
     delete process.env.BOXFIT_API_KEY;
     const res = await anonymous().delete('/api/catalog/products/prod-whey-protein');
-    expect(res.status).toBe(403);
+    expect(res.status).toBe(401);
+  });
+
+  it('should_require_authentication_for_reads_in_production', async () => {
+    process.env.NODE_ENV = 'production';
+    const res = await anonymous().get('/api/catalog');
+    expect(res.status).toBe(401);
   });
 
   it('should_block_demo_reset_in_production_even_with_valid_key', async () => {
@@ -162,8 +168,8 @@ describe('resource exhaustion', () => {
     expect(res.status).toBe(413);
   });
 
-  it('should_reject_csv_with_more_than_5000_rows_with_413', async () => {
-    const csv = 'order_id,sku,quantity\n' + 'A1,UNKNOWN-SKU,1\n'.repeat(5001);
+  it('should_reject_csv_with_more_than_25000_rows_with_413', async () => {
+    const csv = 'order_id,sku,quantity\n' + 'A1,UNKNOWN-SKU,1\n'.repeat(25_001);
     const res = await api.post('/api/audit/batch').attach('csvFile', Buffer.from(csv), 'rows.csv');
     expect(res.status).toBe(413);
   });

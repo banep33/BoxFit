@@ -1,23 +1,15 @@
 import { By } from 'selenium-webdriver';
 import { BasePage } from './BasePage.js';
 
-export class MobileTerminalModal extends BasePage {
-  async selectExample(kind: 'pass' | 'fail'): Promise<void> {
-    await this.click(this.testId(kind === 'pass' ? 'scenario-pass' : 'scenario-violation'));
-  }
-
-  async simulateOnDesktop(): Promise<void> {
-    await this.click(this.testId('simulate-on-desktop'));
-  }
-
-  async openSlipsInNewTab(): Promise<void> {
-    await this.click(this.testId('open-slips'));
-  }
-}
-
 export class SlipsPage extends BasePage {
   async qrCanvasCount(): Promise<number> {
     return (await this.driver.findElements(By.css('#qr-pass, #qr-fail'))).length;
+  }
+}
+
+export class TestPhonePage extends BasePage {
+  async qrCanvasCount(): Promise<number> {
+    return (await this.driver.findElements(By.css('[data-testid^="testphone-card-"] canvas'))).length;
   }
 }
 

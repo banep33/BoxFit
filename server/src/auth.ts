@@ -16,7 +16,9 @@ const ROLE_RANK: Record<UserRole, number> = { packer: 1, manager: 2, admin: 3 };
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 // Read-only computations that use POST only because they carry a body (kept open when only the legacy shared key is configured).
 const KEYLESS_POST_PATHS = new Set(['/api/pack', '/api/audit/batch']);
-const PUBLIC_PATHS = new Set(['/api/health', '/api/docs', '/api/network-info', '/api/auth/login', '/api/auth/mode']);
+const PUBLIC_PATHS = new Set(['/api/health', '/api/docs', '/api/auth/login', '/api/auth/mode']);
+
+const normalizedPath = (req: Request): string => req.originalUrl.split('?')[0].replace(/\/+$/, '') || '/';
 
 const isProduction = (): boolean => process.env.NODE_ENV === 'production';
 
@@ -152,14 +154,14 @@ export const authenticate: RequestHandler = async (req: Request, _res: Response,
     }
 
     if (req.user) return next();
-    if (PUBLIC_PATHS.has(req.path === '/' ? req.originalUrl : req.originalUrl.split('?')[0])) return next();
+    if (PUBLIC_PATHS.has(normalizedPath(req))) return next();
     if (token || keyCandidate) return next(new HttpError(401, 'Invalid or expired credentials'));
 
     if (authMode() === 'required') return next(new HttpError(401, 'Authentication required'));
 
     // Optional mode (development / test). A configured legacy shared key still gates every mutation.
     const legacyKeyConfigured = Boolean(process.env.BOXFIT_API_KEY);
-    const isMutation = !SAFE_METHODS.has(req.method) && !KEYLESS_POST_PATHS.has(req.originalUrl.split('?')[0]);
+    const isMutation = !SAFE_METHODS.has(req.method) && !KEYLESS_POST_PATHS.has(normalizedPath(req));
     if (legacyKeyConfigured && isMutation) return next(new HttpError(401, 'Missing or invalid API key'));
     req.user = { ...demoAdmin, anonymous: true };
     next();
@@ -179,6 +181,7 @@ const RULES: Rule[] = [
   { method: 'GET', path: /^\/api\/auth\/me$/, role: 'packer' },
   { method: 'POST', path: /^\/api\/auth\/logout$/, role: 'packer' },
   { method: 'GET', path: /^\/api\/catalog$/, role: 'packer' },
+  { method: 'GET', path: /^\/api\/network-info$/, role: 'packer' },
   { method: 'POST', path: /^\/api\/pack$/, role: 'packer' },
   { method: 'POST', path: /^\/api\/audit\/(shipments|exceptions|log-ideal-box)$/, role: 'packer' },
   { method: 'GET', path: /^\/api\/demo\/presets$/, role: 'packer' },
@@ -187,7 +190,7 @@ const RULES: Rule[] = [
 ];
 
 export const authorize: RequestHandler = (req: Request, _res: Response, next: NextFunction) => {
-  const path = req.originalUrl.split('?')[0].replace(/\/+$/, '') || '/';
+  const path = normalizedPath(req);
   if (PUBLIC_PATHS.has(path) || !req.user) return next();
   const rule = RULES.find(r => (r.method === '*' || r.method === req.method) && r.path.test(path));
   const required: UserRole = rule?.role ?? 'manager';

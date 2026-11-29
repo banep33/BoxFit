@@ -97,7 +97,7 @@
     @apply bg-ok-500 text-white hover:bg-ok-600 shadow-[inset_0_1px_0_oklch(1_0_0/0.18)];
   }
   .btn-warn {
-    @apply bg-warn-500 text-white hover:bg-warn-700;
+    @apply bg-warn-500 text-[#1f1500] hover:bg-warn-500/90;
   }
   .btn-danger-ghost {
     @apply text-ink-3 hover:bg-bad-50 hover:text-bad-600;

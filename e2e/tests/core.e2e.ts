@@ -32,11 +32,11 @@ describe('E2E-01 smoke and console zero-error', () => {
 });
 
 describe('E2E-02 pack station presets, cart and controls', () => {
-  it('should_show_six_presets_and_pass_kpi_when_electronics_preset_selected', async () => {
+  it('should_show_three_presets_and_pass_kpi_when_electronics_preset_selected', async () => {
     const pack = new PackStationPage(driver());
     await pack.open();
     await pack.waitLoaded();
-    expect(await pack.presetCount()).toBe(6);
+    expect(await pack.presetCount()).toBe(3);
 
     await pack.selectPreset('preset-electronics');
     await driver().wait(async () => pack.hasPpwrPass(), 15000);
@@ -112,26 +112,32 @@ describe('E2E-03 ppwr violation, rescue and article 24 flow', () => {
     const pack = new PackStationPage(driver());
     await pack.open();
     await pack.waitLoaded();
-    await pack.selectPreset('preset-ppwr');
+    // Whey protein and a yoga kit are not fragile, so only a tailored carton can fix the PPWR violation.
+    await pack.selectPreset('preset-electronics');
+    await pack.clearCart();
+    await pack.openAddSkuTab();
+    await pack.click(By.css('[aria-label="Add Whey Protein Isolate 2kg"]'));
+    await pack.click(By.css('[aria-label="Add Yoga Resistance Bands Set"]'));
     await pack.addRescueBox();
     await driver().wait(async () => pack.hasPpwrPass(), 20000);
   });
 });
 
 describe('E2E-04 multi-box split', () => {
-  it('should_split_into_two_parcels_when_heavy_multibox_preset_selected', async () => {
+  it('should_split_into_two_parcels_when_heavy_quantity_is_ordered', async () => {
     const pack = new PackStationPage(driver());
     await pack.open();
     await pack.waitLoaded();
-    await pack.selectPreset('preset-multibox');
-    await driver().wait(async () => (await pack.parcelTabs()) >= 2, 8000);
+    await pack.selectPreset('preset-wellness');
+    for (let i = 0; i < 10; i++) await pack.increaseQuantity('prod-whey-protein');
+    await driver().wait(async () => (await pack.parcelTabs()) >= 2, 15000);
   });
 
   it('should_show_parcel_tabs_and_switch_between_them_when_quantity_forces_a_split', async () => {
     const pack = new PackStationPage(driver());
     await pack.open();
     await pack.waitLoaded();
-    await pack.selectPreset('preset-multibox');
+    await pack.selectPreset('preset-wellness');
     for (let i = 0; i < 10; i++) await pack.increaseQuantity('prod-whey-protein');
     await driver().wait(async () => (await pack.parcelTabs()) >= 2, 15000);
     await pack.selectParcel(2);

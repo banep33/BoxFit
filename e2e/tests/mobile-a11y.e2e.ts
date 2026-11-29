@@ -3,19 +3,16 @@ import { describe, expect, it } from 'vitest';
 import { BASE_URL } from '../src/config.js';
 import { useBrowser } from '../src/fixture.js';
 import { NavbarPage } from '../src/pages/NavbarPage.js';
-import { HandheldMobilePage, MobileTerminalModal, SlipsPage } from '../src/pages/MobileFlowPages.js';
+import { HandheldMobilePage, SlipsPage, TestPhonePage } from '../src/pages/MobileFlowPages.js';
 import { PackStationPage } from '../src/pages/PackStationPage.js';
 
 const driver = useBrowser();
 
-describe('E2E-07 mobile picker modal, slips and handheld flow', () => {
-  it('should_open_modal_and_switch_examples_when_mobile_picker_clicked', async () => {
-    const nav = new NavbarPage(driver());
-    await nav.open();
-    await nav.openMobilePicker();
-    const modal = new MobileTerminalModal(driver());
-    await modal.selectExample('fail');
-    await modal.selectExample('pass');
+describe('E2E-07 test phone page, slips and handheld flow', () => {
+  it('should_render_one_qr_code_per_scenario_on_the_test_phone_page', async () => {
+    const page = new TestPhonePage(driver());
+    await page.open('testphone');
+    await driver().wait(async () => (await page.qrCanvasCount()) === 4, 15000);
   });
 
   it('should_render_both_qr_canvases_when_slips_page_opened', async () => {
@@ -25,10 +22,7 @@ describe('E2E-07 mobile picker modal, slips and handheld flow', () => {
   });
 
   it('should_complete_three_stage_flow_when_simulated_on_desktop', async () => {
-    const nav = new NavbarPage(driver());
-    await nav.open();
-    await nav.openMobilePicker();
-    await new MobileTerminalModal(driver()).simulateOnDesktop();
+    await new NavbarPage(driver()).open('?mobile=1');
     const handheld = new HandheldMobilePage(driver());
     await handheld.pickScenario('0042');
     await handheld.confirmManifest();
@@ -76,7 +70,7 @@ describe('E2E-09 responsive viewports', () => {
     await driver().manage().window().setRect({ width: 820, height: 1180 });
     const pack = new PackStationPage(driver());
     await pack.open();
-    await pack.waitVisible(pack.canvas);
+    await pack.waitLoaded();
     await driver().manage().window().setRect({ width: 1440, height: 900 });
   });
 });

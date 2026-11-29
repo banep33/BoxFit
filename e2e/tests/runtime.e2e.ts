@@ -79,7 +79,7 @@ describe('runtime resource leaks', () => {
     expect(stats.leaked).toBeLessThanOrEqual(MAX_STRICT_MODE_LEAKS);
   });
 
-  it('should_reuse_one_audio_context_when_scan_beep_played_repeatedly', async () => {
+  it('should_stay_silent_and_create_no_audio_context_when_scanning_repeatedly', async () => {
     await instrument();
     const pack = new PackStationPage(driver());
     await pack.open();
@@ -90,8 +90,8 @@ describe('runtime resource leaks', () => {
       return { created: window.__audio.length, open: window.__audio.filter(c => c.state !== 'closed').length };
     `)) as { created: number; open: number };
 
-    expect(stats.created).toBeLessThanOrEqual(1);
-    expect(stats.open).toBeLessThanOrEqual(1);
+    expect(stats.created).toBe(0);
+    expect(stats.open).toBe(0);
   });
 });
 

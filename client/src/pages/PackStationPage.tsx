@@ -34,7 +34,6 @@ import {
   Barcode,
   Smartphone,
   CheckCircle2,
-  QrCode,
   FileText
 } from 'lucide-react';
 
@@ -44,7 +43,6 @@ interface PackStationPageProps {
   initialOrderId?: string;
   onClearInitialOrder?: () => void;
   onBackToAudit?: () => void;
-  onOpenMobileModal?: (orderId?: string, presetId?: string | null) => void;
 }
 
 export const PackStationPage: React.FC<PackStationPageProps> = ({
@@ -52,8 +50,7 @@ export const PackStationPage: React.FC<PackStationPageProps> = ({
   initialCarrierId,
   initialOrderId,
   onClearInitialOrder,
-  onBackToAudit,
-  onOpenMobileModal
+  onBackToAudit
 }) => {
   const [products, setProducts] = useState<Product[]>([]);
   const [boxes, setBoxes] = useState<BoxType[]>([]);
@@ -388,16 +385,6 @@ export const PackStationPage: React.FC<PackStationPageProps> = ({
               <Barcode className="w-4 h-4" />
               Scan order
             </button>
-            {onOpenMobileModal && (
-              <button
-                onClick={() => onOpenMobileModal(scannedOrderId, activePresetId)}
-                className="btn btn-secondary h-10 flex-1 sm:flex-none"
-                title="Show this packing slip's QR code to scan with a phone"
-              >
-                <QrCode className="w-4 h-4 text-cobalt-500" />
-                QR packing slip
-              </button>
-            )}
           </div>
 
           <div className="hidden xl:block w-px h-7 bg-line mx-1" aria-hidden="true" />
