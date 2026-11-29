@@ -5,16 +5,14 @@ import {
   CatalogResponse,
   DemoPreset,
   PackRequest,
+  PackedShipmentRecord,
   PackResponse,
-  Product
+  Product,
+  AuthUser
 } from '@boxfit/shared';
 
 const API_BASE = '/api';
 const CATALOG_BASE = `${API_BASE}/catalog`;
-
-// Shared secret for internal deployments (see server/src/security.ts). It ships inside the
-// bundle, so it only deters casual misuse and is not a substitute for per-user authentication.
-const API_KEY: string | undefined = import.meta.env.VITE_API_KEY;
 
 interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
@@ -28,11 +26,17 @@ async function errorMessage(res: Response, fallback: string): Promise<string> {
   return payload && typeof payload.error === 'string' ? payload.error : fallback;
 }
 
+export const UNAUTHORIZED_EVENT = 'boxfit:unauthorized';
+
+async function failure(res: Response, fallback: string): Promise<Error> {
+  if (res.status === 401) window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
+  return new Error(await errorMessage(res, fallback));
+}
+
 async function request<T>(path: string, fallbackError: string, options: RequestOptions = {}): Promise<T> {
   const { method = 'GET', body, signal, idempotent = false } = options;
   const headers: Record<string, string> = {};
   if (body !== undefined) headers['Content-Type'] = 'application/json';
-  if (API_KEY && method !== 'GET') headers['X-API-Key'] = API_KEY;
   if (idempotent) headers['Idempotency-Key'] = crypto.randomUUID();
 
   const res = await fetch(path, {
@@ -41,7 +45,7 @@ async function request<T>(path: string, fallbackError: string, options: RequestO
     body: body === undefined ? undefined : JSON.stringify(body),
     signal
   });
-  if (!res.ok) throw new Error(await errorMessage(res, fallbackError));
+  if (!res.ok) throw await failure(res, fallbackError);
   return res.json() as Promise<T>;
 }
 
@@ -127,7 +131,7 @@ export async function runBatchAudit(
   formData.append('csvFile', csvFile);
   formData.append('carrierId', carrierId);
   const res = await fetch(`${API_BASE}/audit/batch`, { method: 'POST', body: formData, signal });
-  if (!res.ok) throw new Error(await errorMessage(res, 'Failed to process CSV file'));
+  if (!res.ok) throw await failure(res, 'Failed to process CSV file');
   return res.json();
 }
 
@@ -196,3 +200,34 @@ export async function logPpwrException(payload: {
     body: payload
   });
 }
+
+export interface SessionInfo {
+  user: AuthUser;
+  anonymous: boolean;
+}
+
+export function fetchSession(): Promise<SessionInfo> {
+  return request(`${API_BASE}/auth/me`, 'Not signed in');
+}
+
+export function login(email: string, password: string): Promise<{ user: AuthUser }> {
+  return request(`${API_BASE}/auth/login`, 'Sign-in failed', { method: 'POST', body: { email, password } });
+}
+
+export async function logout(): Promise<void> {
+  await request(`${API_BASE}/auth/logout`, 'Sign-out failed', { method: 'POST', body: {} });
+}
+
+export type NewShipment = Omit<PackedShipmentRecord, 'id' | 'timestamp' | 'boxCount'>;
+
+/** Registers a packed shipment in the central PPWR register. Failures never block the packing flow. */
+export async function logShipment(shipment: NewShipment): Promise<void> {
+  try {
+    await request(`${API_BASE}/audit/shipments`, 'Failed to register shipment', { method: 'POST', body: shipment });
+  } catch (err) {
+    console.warn('Shipment registration failed:', err);
+  }
+}
+
+export const complianceCsvUrl = `${API_BASE}/audit/export-compliance-csv`;
+export const complianceReportUrl = `${API_BASE}/audit/compliance-report`;

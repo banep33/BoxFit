@@ -13,7 +13,9 @@ import {
   checkSupportAndFragility,
   checkWeightLimit,
   EPSILON,
+  findDiagonalFit,
   getAllowedRotations,
+  groupsConflict,
   hasOverlapWithItems,
   isPointInsideAnyItem,
   isWithinBox
@@ -78,7 +80,87 @@ export function expandOrderItems(
  * Extreme-Point 3D single box packer.
  * Returns placed items and any items that could not fit.
  */
-export function packSingleBox(
+export interface SingleBoxPacking {
+  placedItems: PlacedItem[];
+  unpackedItems: ExpandedItem[];
+  /** Container as actually shipped. Differs from the catalog box for flexible mailers. */
+  effectiveBox: BoxType;
+}
+
+const MAILER_THICKNESS_STEP_CM = 0.5;
+const COMPRESSED_DIMENSION_RATIO = 0.7;
+
+/** Packs into a rigid carton or a flexible poly mailer, depending on the container type. */
+export function packSingleBox(box: BoxType, itemsToPack: ExpandedItem[]): SingleBoxPacking {
+  if (box.containerType === 'mailer') return packMailer(box, itemsToPack);
+  return { ...packRigid(box, itemsToPack), effectiveBox: box };
+}
+
+/**
+ * A mailer conforms to its contents: a stack of thickness H leaves an effective floor of (L - H) × (W - H).
+ * The thinnest stack that holds every item wins. Fragile and upright-only goods never go into a mailer.
+ */
+function packMailer(box: BoxType, itemsToPack: ExpandedItem[]): SingleBoxPacking {
+  const refuse = (): SingleBoxPacking => ({ placedItems: [], unpackedItems: itemsToPack, effectiveBox: box });
+  if (itemsToPack.length === 0) return refuse();
+  if (itemsToPack.some(it => it.product.fragile || it.product.uprightOnly)) return refuse();
+
+  const maxThickness = box.maxThicknessCm ?? box.heightCm;
+  const squashed = itemsToPack.map(it => ({
+    instanceId: it.instanceId,
+    product: it.product.compressible ? compressProduct(it.product) : it.product
+  }));
+
+  for (let stack = MAILER_THICKNESS_STEP_CM; stack <= maxThickness + EPSILON; stack += MAILER_THICKNESS_STEP_CM) {
+    const floorLength = box.lengthCm - stack;
+    const floorWidth = box.widthCm - stack;
+    if (floorLength <= 0 || floorWidth <= 0) break;
+    const virtual: BoxType = { ...box, containerType: 'box', lengthCm: floorLength, widthCm: floorWidth, heightCm: stack };
+    const attempt = packRigid(virtual, squashed);
+    if (attempt.unpackedItems.length === 0) {
+      const thickness = Math.max(stack, ...attempt.placedItems.map(it => it.y + it.dy));
+      return {
+        placedItems: attempt.placedItems,
+        unpackedItems: [],
+        effectiveBox: { ...box, heightCm: Number(thickness.toFixed(2)) }
+      };
+    }
+  }
+  return refuse();
+}
+
+/** Soft goods give way: their thinnest dimension shrinks while stacked in a mailer. */
+function compressProduct(product: Product): Product {
+  const dims = [product.lengthCm, product.widthCm, product.heightCm];
+  const thinnest = Math.min(...dims);
+  const squash = (value: number): number => (value === thinnest ? value * COMPRESSED_DIMENSION_RATIO : value);
+  return { ...product, lengthCm: squash(product.lengthCm), widthCm: squash(product.widthCm), heightCm: squash(product.heightCm) };
+}
+
+function tryDiagonalPlacement(
+  box: BoxType,
+  product: Product,
+  candidatePoints: Point3D[],
+  placedItems: PlacedItem[]
+): { point: Point3D; a: number; b: number; height: number; angleRad: number; extentX: number; extentZ: number } | null {
+  let best: { point: Point3D; a: number; b: number; height: number; angleRad: number; extentX: number; extentZ: number } | null = null;
+  for (const pt of candidatePoints) {
+    if (pt.y > EPSILON) continue; // Diagonal items only rest on the floor so the AABB is a safe support proxy.
+    for (const rot of getAllowedRotations(product)) {
+      const fit = findDiagonalFit(rot.dx, rot.dz, box.lengthCm - pt.x, box.widthCm - pt.z);
+      if (!fit || rot.dy > box.heightCm + EPSILON) continue;
+      if (!checkWeightLimit(product.weightKg, placedItems, box)) continue;
+      if (hasOverlapWithItems(pt.x, pt.y, pt.z, fit.extentX, rot.dy, fit.extentZ, placedItems)) continue;
+      const area = fit.extentX * fit.extentZ;
+      if (!best || area < best.extentX * best.extentZ) {
+        best = { point: pt, a: rot.dx, b: rot.dz, height: rot.dy, ...fit };
+      }
+    }
+  }
+  return best;
+}
+
+function packRigid(
   box: BoxType,
   itemsToPack: ExpandedItem[]
 ): { placedItems: PlacedItem[]; unpackedItems: ExpandedItem[] } {
@@ -137,7 +219,14 @@ export function packSingleBox(
       }
     }
 
-    if (bestPlacement) {
+    let diagonal: ReturnType<typeof tryDiagonalPlacement> = null;
+    if (!bestPlacement) diagonal = tryDiagonalPlacement(box, product, candidatePoints, placedItems);
+
+    if (bestPlacement || diagonal) {
+      const rotation = bestPlacement
+        ? bestPlacement.rotation
+        : { dx: diagonal!.extentX, dy: diagonal!.height, dz: diagonal!.extentZ };
+      const point = bestPlacement ? bestPlacement.point : diagonal!.point;
       const placed: PlacedItem = {
         instanceId: item.instanceId,
         productId: product.id,
@@ -148,12 +237,20 @@ export function packSingleBox(
         uprightOnly: product.uprightOnly,
         weightKg: product.weightKg,
         stepOrder: 0, // Assigned after sorting
-        x: Number(bestPlacement.point.x.toFixed(2)),
-        y: Number(bestPlacement.point.y.toFixed(2)),
-        z: Number(bestPlacement.point.z.toFixed(2)),
-        dx: Number(bestPlacement.rotation.dx.toFixed(2)),
-        dy: Number(bestPlacement.rotation.dy.toFixed(2)),
-        dz: Number(bestPlacement.rotation.dz.toFixed(2))
+        x: Number(point.x.toFixed(2)),
+        y: Number(point.y.toFixed(2)),
+        z: Number(point.z.toFixed(2)),
+        dx: Number(rotation.dx.toFixed(2)),
+        dy: Number(rotation.dy.toFixed(2)),
+        dz: Number(rotation.dz.toFixed(2)),
+        ...(product.maxLoadAboveKg !== undefined ? { maxLoadAboveKg: product.maxLoadAboveKg } : {}),
+        ...(diagonal
+          ? {
+              rotationYRad: Number(diagonal.angleRad.toFixed(4)),
+              bodyDx: Number(diagonal.a.toFixed(2)),
+              bodyDz: Number(diagonal.b.toFixed(2))
+            }
+          : {})
       };
       placedItems.push(placed);
 
@@ -255,6 +352,69 @@ function filterAndDeduplicatePoints(
   return result;
 }
 
+/** Splits items so that no two incompatible compatibility groups share a partition. */
+function partitionByCompatibility(items: ExpandedItem[]): ExpandedItem[][] {
+  if (items.length === 0) return [items];
+  const hasConflict = items.some(a => items.some(b => groupsConflict(a.product.compatibilityGroup, b.product.compatibilityGroup)));
+  if (!hasConflict) return [items];
+  const food = items.filter(it => it.product.compatibilityGroup === 'food');
+  const rest = items.filter(it => it.product.compatibilityGroup !== 'food');
+  return [rest, food].filter(group => group.length > 0);
+}
+
+/** Single-box attempt across the catalog, then greedy multi-box split, for one compatible set of items. */
+function packPartition(
+  items: ExpandedItem[],
+  activeBoxes: BoxType[],
+  carrier: CarrierTariff
+): { boxes: PackedBoxResult[]; unpackedProductIds: string[] } {
+  const singleBoxCandidates: PackedBoxResult[] = [];
+  const singleBoxPool = items.length > 0 ? activeBoxes : [];
+  for (const box of singleBoxPool) {
+    const { placedItems, unpackedItems, effectiveBox } = packSingleBox(box, items);
+    if (unpackedItems.length === 0 && placedItems.length === items.length) {
+      singleBoxCandidates.push(calculateBoxMetrics(effectiveBox, placedItems, carrier));
+    }
+  }
+
+  if (singleBoxCandidates.length > 0) {
+    // Prefer EU PPWR compliant boxes, then lowest total cost (tie-breaker: lower empty space %)
+    singleBoxCandidates.sort((a, b) => {
+      if (a.ppwrCompliant !== b.ppwrCompliant) return a.ppwrCompliant ? -1 : 1;
+      if (Math.abs(a.totalCostEur - b.totalCostEur) > EPSILON) return a.totalCostEur - b.totalCostEur;
+      return a.emptySpacePct - b.emptySpacePct;
+    });
+    return { boxes: [singleBoxCandidates[0]], unpackedProductIds: [] };
+  }
+
+  const boxes: PackedBoxResult[] = [];
+  const unpackedProductIds: string[] = [];
+  let remainingItems = [...items];
+
+  while (remainingItems.length > 0) {
+    let best: (SingleBoxPacking & { score: number; metrics: PackedBoxResult }) | null = null;
+
+    for (const box of activeBoxes) {
+      const packing = packSingleBox(box, remainingItems);
+      if (packing.placedItems.length === 0) continue;
+
+      const packedVolume = packing.placedItems.reduce((acc, it) => acc + it.dx * it.dy * it.dz, 0);
+      const metrics = calculateBoxMetrics(packing.effectiveBox, packing.placedItems, carrier);
+      // Prefer packing more items, then lower cost per packed volume
+      const score = -packing.placedItems.length * 1000000 + metrics.totalCostEur / (packedVolume || 1);
+      if (!best || score < best.score) best = { ...packing, score, metrics };
+    }
+
+    if (!best) {
+      for (const item of remainingItems) unpackedProductIds.push(item.product.id);
+      break;
+    }
+    boxes.push(best.metrics);
+    remainingItems = best.unpackedItems;
+  }
+  return { boxes, unpackedProductIds };
+}
+
 /**
  * Main 3D packing solver with cost-aware box selection and multi-box fallback.
  */
@@ -280,77 +440,14 @@ export function packOrder(
 
   const expandedItems = expandOrderItems(request.items, productMap);
 
-  // 1. Try single box packing across all available active boxes
-  const singleBoxCandidates: PackedBoxResult[] = [];
-
-  const singleBoxPool = expandedItems.length > 0 ? activeBoxes : [];
-  for (const box of singleBoxPool) {
-    const { placedItems, unpackedItems } = packSingleBox(box, expandedItems);
-    if (unpackedItems.length === 0 && placedItems.length === expandedItems.length) {
-      const metrics = calculateBoxMetrics(box, placedItems, carrier);
-      singleBoxCandidates.push(metrics);
-    }
-  }
-
-  let packedBoxes: PackedBoxResult[] = [];
+  // Incompatible hazard groups (e.g. chemical + food) are packed into separate cartons.
+  const partitions = partitionByCompatibility(expandedItems);
+  const packedBoxes: PackedBoxResult[] = [];
   const unpackedProductIds: string[] = [];
-
-  if (singleBoxCandidates.length > 0) {
-    // Prefer EU PPWR compliant boxes, then lowest total cost (tie-breaker: lower empty space %)
-    singleBoxCandidates.sort((a, b) => {
-      if (a.ppwrCompliant !== b.ppwrCompliant) {
-        return a.ppwrCompliant ? -1 : 1;
-      }
-      if (Math.abs(a.totalCostEur - b.totalCostEur) > EPSILON) {
-        return a.totalCostEur - b.totalCostEur;
-      }
-      return a.emptySpacePct - b.emptySpacePct;
-    });
-    packedBoxes = [singleBoxCandidates[0]];
-  } else {
-    // 2. Greedy multi-box split
-    let remainingItems = [...expandedItems];
-
-    while (remainingItems.length > 0) {
-      let bestBoxResult: {
-        box: BoxType;
-        placedItems: PlacedItem[];
-        unpackedItems: ExpandedItem[];
-        score: number;
-      } | null = null;
-
-      for (const box of activeBoxes) {
-        const { placedItems, unpackedItems } = packSingleBox(box, remainingItems);
-        if (placedItems.length === 0) continue;
-
-        const packedVolume = placedItems.reduce((acc, it) => acc + it.dx * it.dy * it.dz, 0);
-        const metrics = calculateBoxMetrics(box, placedItems, carrier);
-        // Cost per volume efficiency (lower is better)
-        const costPerVol = metrics.totalCostEur / (packedVolume || 1);
-        // We prefer packing more items and lower cost per volume
-        const score = -placedItems.length * 1000000 + costPerVol;
-
-        if (!bestBoxResult || score < bestBoxResult.score) {
-          bestBoxResult = { box, placedItems, unpackedItems, score };
-        }
-      }
-
-      if (!bestBoxResult || bestBoxResult.placedItems.length === 0) {
-        // Items cannot fit in any available box
-        for (const item of remainingItems) {
-          unpackedProductIds.push(item.product.id);
-        }
-        break;
-      }
-
-      const metrics = calculateBoxMetrics(
-        bestBoxResult.box,
-        bestBoxResult.placedItems,
-        carrier
-      );
-      packedBoxes.push(metrics);
-      remainingItems = bestBoxResult.unpackedItems;
-    }
+  for (const partition of partitions) {
+    const result = packPartition(partition, activeBoxes, carrier);
+    packedBoxes.push(...result.boxes);
+    unpackedProductIds.push(...result.unpackedProductIds);
   }
 
   // Aggregate optimized metrics
@@ -380,7 +477,7 @@ export function packOrder(
   // Baseline comparison
   const naiveBaseline = calculateNaiveBaseline(
     expandedItems.map(it => it.product),
-    activeBoxes,
+    activeBoxes.filter(b => b.containerType !== 'mailer'),
     carrier,
     packedBoxes[0]
   );

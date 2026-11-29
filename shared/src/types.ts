@@ -10,7 +10,13 @@ export interface Product {
   fragile: boolean;      // Nothing heavy/non-fragile may rest above it
   uprightOnly: boolean;  // Only Y-axis rotation allowed (keeps heightCm on Y)
   color: string;         // Distinct hex color for 3D rendering
+  compressible?: boolean;      // Soft goods (textiles) that may be squashed into a poly mailer
+  maxLoadAboveKg?: number;     // Max weight resting directly above (fragile default: 0.6 kg)
+  compatibilityGroup?: CompatibilityGroup; // Items of incompatible groups never share a box
 }
+
+export type CompatibilityGroup = 'standard' | 'food' | 'chemical' | 'battery';
+export type ContainerType = 'box' | 'mailer';
 
 export interface BoxType {
   id: string;
@@ -23,6 +29,8 @@ export interface BoxType {
   boxCostEur: number;
   cardboardWeightKg: number;
   active: boolean;
+  containerType?: ContainerType; // default 'box'; 'mailer' = flexible poly mailer
+  maxThicknessCm?: number;       // Mailers: maximum stack thickness
 }
 
 export interface CarrierTier {
@@ -76,6 +84,10 @@ export interface PlacedItem {
   dx: number;            // Along X
   dy: number;            // Along Y (height)
   dz: number;            // Along Z
+  rotationYRad?: number; // Diagonal placement angle around the vertical axis (default 0)
+  bodyDx?: number;       // Diagonal placement only: true item length before rotation (dx/dz hold the AABB)
+  bodyDz?: number;       // Diagonal placement only: true item width before rotation
+  maxLoadAboveKg?: number; // Crush limit carried over from the product
 }
 
 export interface PackedBoxResult {
@@ -205,6 +217,7 @@ export interface BatchAuditResponse {
     avgEmptySpaceAfterRecommendationPct: number;
     totalCardboardSavedKg: number;
     redundantBoxCodes?: string[];
+    swapSuggestion?: FleetSwapSuggestion;
   };
   voidDistribution: {
     bucket: string; // "0-25%", "25-40%", "40-50%", "50-65%", "65%+"
@@ -220,4 +233,40 @@ export interface CatalogResponse {
   products: Product[];
   boxes: BoxType[];
   carriers: CarrierTariff[];
+}
+
+export type PpwrShipmentStatus = 'PASS' | 'EXEMPT_ART24' | 'VIOLATION';
+export type ShipmentSource = 'desktop' | 'mobile' | 'api';
+
+export interface PackedShipmentRecord {
+  id: string;
+  orderId: string;
+  timestamp: string;
+  boxCodes: string[];
+  boxCount: number;
+  totalCostEur: number;
+  voidSpacePct: number;
+  ppwrStatus: PpwrShipmentStatus;
+  exceptionId?: string | null;
+  reason?: string | null;
+  carrierId: string;
+  source: ShipmentSource;
+  operatorId?: string | null;
+  cardboardSavedKg?: number;
+}
+
+export type UserRole = 'packer' | 'manager' | 'admin';
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  role: UserRole;
+  tenantId: string;
+}
+
+export interface FleetSwapSuggestion {
+  addBoxCode: string;
+  removeBoxCodes: string[];
+  shelfSlotsDelta: number;      // negative = fewer shelf positions
+  monthlySavingsEur: number;
 }

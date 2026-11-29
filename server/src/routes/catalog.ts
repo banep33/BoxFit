@@ -3,20 +3,11 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { idempotency } from '../security.js';
 import { notFound } from '../errors.js';
-import {
-  deleteBox,
-  deleteProduct,
-  getAllBoxes,
-  getAllCarriers,
-  getAllProducts,
-  getBoxById,
-  getProductById,
-  upsertBox,
-  upsertCarrier,
-  upsertProduct
-} from '../db.js';
+import { tenantOf } from '../auth.js';
+import { getRepository } from '../storage/repository.js';
 
 const router = Router();
+const repo = () => getRepository();
 
 // Validation schemas
 const productFields = z.object({
@@ -30,7 +21,10 @@ const productFields = z.object({
   weightKg: z.number().positive(),
   fragile: z.boolean(),
   uprightOnly: z.boolean(),
-  color: z.string().regex(/^#[0-9a-fA-F]{6}$/)
+  color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+  compressible: z.boolean().optional(),
+  maxLoadAboveKg: z.number().nonnegative().max(1000).optional(),
+  compatibilityGroup: z.enum(['standard', 'food', 'chemical', 'battery']).optional()
 });
 
 // Defaults apply on create only. Update schemas must not inject defaults into untouched fields.
@@ -52,7 +46,9 @@ const boxFields = z.object({
   maxWeightKg: z.number().positive(),
   boxCostEur: z.number().nonnegative(),
   cardboardWeightKg: z.number().nonnegative(),
-  active: z.boolean()
+  active: z.boolean(),
+  containerType: z.enum(['box', 'mailer']).optional(),
+  maxThicknessCm: z.number().positive().max(100).optional()
 });
 
 const boxSchema = boxFields.extend({ active: boxFields.shape.active.default(true) });
@@ -79,10 +75,12 @@ const carrierSchema = z.object({
 // GET /api/catalog
 router.get('/', async (req, res, next) => {
   try {
+    const tenantId = tenantOf(req);
+    const r = await repo();
     const [products, boxes, carriers] = await Promise.all([
-      getAllProducts(),
-      getAllBoxes(),
-      getAllCarriers()
+      r.getAllProducts(tenantId),
+      r.getAllBoxes(tenantId),
+      r.getAllCarriers(tenantId)
     ]);
     res.json({ products, boxes, carriers });
   } catch (err) {
@@ -95,7 +93,7 @@ router.post('/products', idempotency, async (req, res, next) => {
   try {
     const validated = productSchema.parse(req.body);
     const product = { ...validated, id: validated.id || `prod-${randomUUID()}` };
-    await upsertProduct(product);
+    await (await repo()).upsertProduct(tenantOf(req), product);
     res.status(201).json(product);
   } catch (err) {
     next(err);
@@ -104,11 +102,11 @@ router.post('/products', idempotency, async (req, res, next) => {
 
 router.put('/products/:id', async (req, res, next) => {
   try {
-    const existing = await getProductById(req.params.id);
+    const existing = await (await repo()).getProductById(tenantOf(req), req.params.id);
     if (!existing) throw notFound('Product');
     const changes = productUpdateSchema.parse(req.body);
     const product = { ...existing, ...changes, id: existing.id };
-    await upsertProduct(product);
+    await (await repo()).upsertProduct(tenantOf(req), product);
     res.json(product);
   } catch (err) {
     next(err);
@@ -117,7 +115,7 @@ router.put('/products/:id', async (req, res, next) => {
 
 router.delete('/products/:id', async (req, res, next) => {
   try {
-    if (!(await deleteProduct(req.params.id))) throw notFound('Product');
+    if (!(await (await repo()).deleteProduct(tenantOf(req), req.params.id))) throw notFound('Product');
     res.json({ success: true, id: req.params.id });
   } catch (err) {
     next(err);
@@ -129,7 +127,7 @@ router.post('/boxes', idempotency, async (req, res, next) => {
   try {
     const validated = boxSchema.parse(req.body);
     const box = { ...validated, id: validated.id || `box-${randomUUID()}` };
-    await upsertBox(box);
+    await (await repo()).upsertBox(tenantOf(req), box);
     res.status(201).json(box);
   } catch (err) {
     next(err);
@@ -138,11 +136,11 @@ router.post('/boxes', idempotency, async (req, res, next) => {
 
 router.put('/boxes/:id', async (req, res, next) => {
   try {
-    const existing = await getBoxById(req.params.id);
+    const existing = await (await repo()).getBoxById(tenantOf(req), req.params.id);
     if (!existing) throw notFound('Box');
     const changes = boxUpdateSchema.parse(req.body);
     const box = { ...existing, ...changes, id: existing.id };
-    await upsertBox(box);
+    await (await repo()).upsertBox(tenantOf(req), box);
     res.json(box);
   } catch (err) {
     next(err);
@@ -151,7 +149,7 @@ router.put('/boxes/:id', async (req, res, next) => {
 
 router.delete('/boxes/:id', async (req, res, next) => {
   try {
-    if (!(await deleteBox(req.params.id))) throw notFound('Box');
+    if (!(await (await repo()).deleteBox(tenantOf(req), req.params.id))) throw notFound('Box');
     res.json({ success: true, id: req.params.id });
   } catch (err) {
     next(err);
@@ -161,10 +159,21 @@ router.delete('/boxes/:id', async (req, res, next) => {
 // Carriers
 router.put('/carriers/:id', async (req, res, next) => {
   try {
-    if (!(await getAllCarriers()).some(c => c.id === req.params.id)) throw notFound('Carrier');
+    const r = await repo();
+    const existing = await r.getCarrierById(tenantOf(req), req.params.id);
+    if (!existing) throw notFound('Carrier');
     const validated = carrierSchema.parse(req.body);
-    const carrier = { ...validated, id: req.params.id };
-    await upsertCarrier(carrier);
+    // Girth / surcharge parameters the client did not send are preserved instead of silently erased.
+    const carrier = {
+      ...validated,
+      id: req.params.id,
+      fuelSurchargePct: validated.fuelSurchargePct ?? existing.fuelSurchargePct,
+      oversizeLengthCm: validated.oversizeLengthCm ?? existing.oversizeLengthCm,
+      oversizeFeeEur: validated.oversizeFeeEur ?? existing.oversizeFeeEur,
+      maxLengthPlusGirthCm: validated.maxLengthPlusGirthCm ?? existing.maxLengthPlusGirthCm,
+      girthFeeEur: validated.girthFeeEur ?? existing.girthFeeEur
+    };
+    await r.upsertCarrier(tenantOf(req), carrier);
     res.json(carrier);
   } catch (err) {
     next(err);

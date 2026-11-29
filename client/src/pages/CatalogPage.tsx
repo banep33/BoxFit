@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { BoxType, CarrierTariff, Product } from '@boxfit/shared';
+import { BoxType, CarrierTariff, CarrierTier, Product } from '@boxfit/shared';
 import {
   fetchCatalog,
   createProduct,
@@ -54,6 +54,10 @@ export const CatalogPage: React.FC = () => {
 
   const [isCarrierModalOpen, setIsCarrierModalOpen] = useState<boolean>(false);
   const [editingCarrier, setEditingCarrier] = useState<CarrierTariff | null>(null);
+  const [tierDraft, setTierDraft] = useState<CarrierTier[]>([]);
+  useEffect(() => {
+    setTierDraft(editingCarrier ? editingCarrier.tiers.map(t => ({ ...t })) : []);
+  }, [editingCarrier]);
 
   useEffect(() => {
     loadCatalog();
@@ -88,7 +92,12 @@ export const CatalogPage: React.FC = () => {
       weightKg: parseFloat(formData.get('weightKg') as string),
       fragile: formData.get('fragile') === 'on',
       uprightOnly: formData.get('uprightOnly') === 'on',
-      color: formData.get('color') as string
+      color: formData.get('color') as string,
+      compressible: formData.get('compressible') === 'on',
+      compatibilityGroup: (formData.get('compatibilityGroup') as Product['compatibilityGroup']) || 'standard',
+      ...(String(formData.get('maxLoadAboveKg') ?? '').trim() !== ''
+        ? { maxLoadAboveKg: parseFloat(formData.get('maxLoadAboveKg') as string) }
+        : {})
     };
 
     try {
@@ -149,7 +158,11 @@ export const CatalogPage: React.FC = () => {
       maxWeightKg: parseFloat(formData.get('maxWeightKg') as string),
       boxCostEur: parseFloat(formData.get('boxCostEur') as string),
       cardboardWeightKg: parseFloat(formData.get('cardboardWeightKg') as string),
-      active: formData.get('active') === 'on'
+      active: formData.get('active') === 'on',
+      containerType: (formData.get('containerType') as BoxType['containerType']) || 'box',
+      ...(String(formData.get('maxThicknessCm') ?? '').trim() !== ''
+        ? { maxThicknessCm: parseFloat(formData.get('maxThicknessCm') as string) }
+        : {})
     };
 
     try {
@@ -191,10 +204,15 @@ export const CatalogPage: React.FC = () => {
     const oversizeLenRaw = String(formData.get('oversizeLengthCm') || '').trim();
     const oversizeFeeRaw = String(formData.get('oversizeFeeEur') || '').trim();
 
-    const updatedTiers = editingCarrier.tiers.map((t, idx) => ({
-      maxBillableKg: parseFloat(String(formData.get(`tier_kg_${idx}`) || t.maxBillableKg)),
-      priceEur: parseFloat(String(formData.get(`tier_price_${idx}`) || t.priceEur))
-    }));
+    const girthLimitRaw = String(formData.get('maxLengthPlusGirthCm') || '').trim();
+    const girthFeeRaw = String(formData.get('girthFeeEur') || '').trim();
+    const updatedTiers = tierDraft
+      .filter(t => Number.isFinite(t.maxBillableKg) && Number.isFinite(t.priceEur))
+      .sort((a, b) => a.maxBillableKg - b.maxBillableKg);
+    if (updatedTiers.length === 0) {
+      setError('A carrier needs at least one weight tier.');
+      return;
+    }
 
     const payload: Partial<CarrierTariff> = {
       name: String(formData.get('name') || editingCarrier.name),
@@ -203,7 +221,9 @@ export const CatalogPage: React.FC = () => {
       tiers: updatedTiers,
       ...(fuelRaw !== '' ? { fuelSurchargePct: parseFloat(fuelRaw) } : {}),
       ...(oversizeLenRaw !== '' ? { oversizeLengthCm: parseFloat(oversizeLenRaw) } : {}),
-      ...(oversizeFeeRaw !== '' ? { oversizeFeeEur: parseFloat(oversizeFeeRaw) } : {})
+      ...(oversizeFeeRaw !== '' ? { oversizeFeeEur: parseFloat(oversizeFeeRaw) } : {}),
+      ...(girthLimitRaw !== '' ? { maxLengthPlusGirthCm: parseFloat(girthLimitRaw) } : {}),
+      ...(girthFeeRaw !== '' ? { girthFeeEur: parseFloat(girthFeeRaw) } : {})
     };
 
     try {
@@ -512,6 +532,7 @@ export const CatalogPage: React.FC = () => {
                           DIM divisor {c.dimDivisor}
                           {c.fuelSurchargePct ? ` · Fuel +${c.fuelSurchargePct}%` : ''}
                           {c.oversizeLengthCm && c.oversizeFeeEur ? ` · >${c.oversizeLengthCm}cm +€${c.oversizeFeeEur}` : ''}
+                          {c.maxLengthPlusGirthCm && c.girthFeeEur ? ` · L+girth >${c.maxLengthPlusGirthCm}cm +€${c.girthFeeEur}` : ''}
                         </p>
                       </div>
                       <div className="flex items-center gap-2">
@@ -628,6 +649,27 @@ export const CatalogPage: React.FC = () => {
                 <span className="block text-micro text-ink-3">Never tilted, e.g. bottles</span>
               </span>
             </label>
+            <label className="flex items-start gap-2.5 p-3 rounded-ctl border border-line hover:border-line-strong cursor-pointer has-[:checked]:border-cobalt-400 has-[:checked]:bg-cobalt-50/50 transition-colors sm:col-span-2">
+              <input name="compressible" type="checkbox" defaultChecked={editingProduct?.compressible || false} className="mt-0.5" />
+              <span>
+                <span className="block text-small font-medium text-ink">Compressible (soft goods)</span>
+                <span className="block text-micro text-ink-3">Textiles that can be squashed into a poly mailer</span>
+              </span>
+            </label>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Max load on top (kg)">
+              <input name="maxLoadAboveKg" type="number" step="0.1" min="0" defaultValue={editingProduct?.maxLoadAboveKg ?? ''} placeholder="Default" className="input tabular-nums" />
+            </Field>
+            <Field label="Compatibility group">
+              <select name="compatibilityGroup" defaultValue={editingProduct?.compatibilityGroup ?? 'standard'} className="input">
+                <option value="standard">Standard</option>
+                <option value="food">Food</option>
+                <option value="chemical">Chemical (never with food)</option>
+                <option value="battery">Battery</option>
+              </select>
+            </Field>
           </div>
         </form>
       </Modal>
@@ -687,6 +729,18 @@ export const CatalogPage: React.FC = () => {
             </Field>
           </div>
 
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Container type">
+              <select name="containerType" defaultValue={editingBox?.containerType ?? 'box'} data-testid="box-container-type" className="input">
+                <option value="box">Rigid carton</option>
+                <option value="mailer">Poly mailer</option>
+              </select>
+            </Field>
+            <Field label="Max thickness (cm, mailers)">
+              <input name="maxThicknessCm" type="number" step="0.5" min="0.5" defaultValue={editingBox?.maxThicknessCm ?? ''} className="input tabular-nums" />
+            </Field>
+          </div>
+
           <label className="flex items-start gap-2.5 p-3 rounded-ctl border border-line hover:border-line-strong cursor-pointer has-[:checked]:border-ok-500 has-[:checked]:bg-ok-50/50 transition-colors">
             <input name="active" type="checkbox" defaultChecked={editingBox?.active ?? true} className="mt-0.5" />
             <span>
@@ -739,16 +793,55 @@ export const CatalogPage: React.FC = () => {
                 <input name="oversizeFeeEur" type="number" step="0.5" min="0" defaultValue={editingCarrier.oversizeFeeEur ?? 0} className="input tabular-nums" />
               </Field>
             </div>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Max L+Girth (cm)">
+                <input name="maxLengthPlusGirthCm" type="number" step="1" min="10" defaultValue={editingCarrier.maxLengthPlusGirthCm ?? ''} data-testid="carrier-girth-limit" className="input tabular-nums" />
+              </Field>
+              <Field label="Girth fee (€)">
+                <input name="girthFeeEur" type="number" step="0.5" min="0" defaultValue={editingCarrier.girthFeeEur ?? ''} data-testid="carrier-girth-fee" className="input tabular-nums" />
+              </Field>
+            </div>
             <fieldset>
               <legend className="field-label">Weight tiers (kg → €)</legend>
               <div className="space-y-1.5 max-h-40 overflow-y-auto scroll-thin pr-1">
-                {editingCarrier.tiers.map((t, idx) => (
-                  <div key={idx} className="grid grid-cols-2 gap-2">
-                    <input name={`tier_kg_${idx}`} type="number" step="0.5" min="0.5" defaultValue={t.maxBillableKg} required className="input tabular-nums" />
-                    <input name={`tier_price_${idx}`} type="number" step="0.1" min="0" defaultValue={t.priceEur} required className="input tabular-nums" />
+                {tierDraft.map((t, idx) => (
+                  <div key={idx} className="grid grid-cols-[1fr_1fr_auto] gap-2">
+                    <input
+                      aria-label={`Tier ${idx + 1} up to kg`}
+                      type="number" step="0.5" min="0.5" value={t.maxBillableKg} required className="input tabular-nums"
+                      onChange={e => setTierDraft(draft => draft.map((d, i) => (i === idx ? { ...d, maxBillableKg: parseFloat(e.target.value) } : d)))}
+                    />
+                    <input
+                      aria-label={`Tier ${idx + 1} price`}
+                      type="number" step="0.1" min="0" value={t.priceEur} required className="input tabular-nums"
+                      onChange={e => setTierDraft(draft => draft.map((d, i) => (i === idx ? { ...d, priceEur: parseFloat(e.target.value) } : d)))}
+                    />
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      aria-label={`Remove tier ${idx + 1}`}
+                      disabled={tierDraft.length <= 1}
+                      onClick={() => setTierDraft(draft => draft.filter((_, i) => i !== idx))}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
                   </div>
                 ))}
               </div>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm mt-2"
+                data-testid="add-tier"
+                onClick={() =>
+                  setTierDraft(draft => {
+                    const last = draft[draft.length - 1];
+                    return [...draft, { maxBillableKg: (last?.maxBillableKg ?? 0) + 5, priceEur: last?.priceEur ?? 0 }];
+                  })
+                }
+              >
+                <Plus className="w-4 h-4" />
+                Add tier
+              </button>
             </fieldset>
           </form>
         )}

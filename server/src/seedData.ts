@@ -233,11 +233,40 @@ export const SEED_PRODUCTS: Product[] = [
     weightKg: 1.3,
     fragile: false,
     uprightOnly: false,
-    color: '#78716C' // Warm Stone
+    color: '#78716C', // Warm Stone
+    compressible: true
   }
 ];
 
 export const SEED_BOXES: BoxType[] = [
+  {
+    id: 'box-mailer-s',
+    code: 'MAILER-S',
+    name: 'Poly Mailer S (soft goods)',
+    lengthCm: 30,
+    widthCm: 22,
+    heightCm: 5,
+    maxWeightKg: 2,
+    boxCostEur: 0.12,
+    cardboardWeightKg: 0.02,
+    active: true,
+    containerType: 'mailer',
+    maxThicknessCm: 5
+  },
+  {
+    id: 'box-mailer-m',
+    code: 'MAILER-M',
+    name: 'Poly Mailer M (soft goods)',
+    lengthCm: 42,
+    widthCm: 32,
+    heightCm: 9,
+    maxWeightKg: 4,
+    boxCostEur: 0.19,
+    cardboardWeightKg: 0.04,
+    active: true,
+    containerType: 'mailer',
+    maxThicknessCm: 9
+  },
   {
     id: 'box-xxs',
     code: 'BOX-XXS',

@@ -146,10 +146,13 @@ export function checkSupportAndFragility(
       const contactArea = ox * oz;
 
       if (contactArea > EPSILON) {
-        // Fragile check:
-        // "If B.fragile === true, a new item must not rest on it
-        //  if item.fragile === false or item.weightKg > 0.6"
-        if (item.fragile) {
+        if (item.maxLoadAboveKg !== undefined) {
+          // Explicit crush limit: total weight resting directly on the supporter must stay within it.
+          if (loadRestingOn(item, placedItems) + candidateProduct.weightKg > item.maxLoadAboveKg + EPSILON) {
+            return false;
+          }
+        } else if (item.fragile) {
+          // Legacy rule: a fragile supporter only carries another fragile item up to 0.6 kg.
           if (!candidateProduct.fragile || candidateProduct.weightKg > 0.6) {
             return false;
           }
@@ -161,6 +164,51 @@ export function checkSupportAndFragility(
 
   const supportRatio = supportedArea / baseArea;
   return supportRatio >= 0.65 - EPSILON;
+}
+
+/** Total weight of placed items resting directly on top of `supporter`. */
+function loadRestingOn(supporter: PlacedItem, placedItems: PlacedItem[]): number {
+  const top = supporter.y + supporter.dy;
+  let load = 0;
+  for (const other of placedItems) {
+    if (other === supporter || Math.abs(other.y - top) > EPSILON) continue;
+    const ox = Math.min(supporter.x + supporter.dx, other.x + other.dx) - Math.max(supporter.x, other.x);
+    const oz = Math.min(supporter.z + supporter.dz, other.z + other.dz) - Math.max(supporter.z, other.z);
+    if (ox > EPSILON && oz > EPSILON) load += other.weightKg;
+  }
+  return load;
+}
+
+/** True when two compatibility groups must never share a carton. */
+export function groupsConflict(a: string | undefined, b: string | undefined): boolean {
+  const pair = new Set([a ?? 'standard', b ?? 'standard']);
+  return pair.has('chemical') && pair.has('food');
+}
+
+export interface DiagonalFit {
+  angleRad: number;
+  extentX: number;
+  extentZ: number;
+}
+
+const DIAGONAL_STEP_DEG = 5;
+
+/**
+ * Smallest axis-aligned footprint of an a×b rectangle rotated by θ inside a length×width floor, or null.
+ * Fit conditions: a·cosθ + b·sinθ ≤ length and a·sinθ + b·cosθ ≤ width.
+ */
+export function findDiagonalFit(a: number, b: number, length: number, width: number): DiagonalFit | null {
+  let best: DiagonalFit | null = null;
+  for (let deg = DIAGONAL_STEP_DEG; deg < 90; deg += DIAGONAL_STEP_DEG) {
+    const theta = (deg * Math.PI) / 180;
+    const extentX = a * Math.cos(theta) + b * Math.sin(theta);
+    const extentZ = a * Math.sin(theta) + b * Math.cos(theta);
+    if (extentX > length + EPSILON || extentZ > width + EPSILON) continue;
+    if (!best || extentX * extentZ < best.extentX * best.extentZ) {
+      best = { angleRad: theta, extentX, extentZ };
+    }
+  }
+  return best;
 }
 
 /**

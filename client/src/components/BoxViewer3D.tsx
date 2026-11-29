@@ -63,6 +63,7 @@ const AnimatedItem: React.FC<{
       <mesh
         ref={meshRef}
         position={[0, startY.current, 0]}
+        rotation={[0, item.rotationYRad || 0, 0]}
         onPointerOver={e => {
           e.stopPropagation();
           onPointerOver();
@@ -78,7 +79,7 @@ const AnimatedItem: React.FC<{
         castShadow
         receiveShadow
       >
-        <boxGeometry args={[item.dx, item.dy, item.dz]} />
+        <boxGeometry args={[item.bodyDx ?? item.dx, item.dy, item.bodyDz ?? item.dz]} />
         <meshStandardMaterial
           color={item.color}
           roughness={0.35}

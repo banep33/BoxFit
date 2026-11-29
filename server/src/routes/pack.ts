@@ -2,7 +2,8 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { packOrder } from '@boxfit/engine';
 import { unprocessable } from '../errors.js';
-import { getAllBoxes, getAllCarriers, getAllProducts } from '../db.js';
+import { tenantOf } from '../auth.js';
+import { getRepository } from '../storage/repository.js';
 
 const router = Router();
 
@@ -32,10 +33,12 @@ const packRequestSchema = z
 router.post('/', async (req, res, next) => {
   try {
     const validated = packRequestSchema.parse(req.body);
+    const tenantId = tenantOf(req);
+    const repo = await getRepository();
     const [products, boxes, carriers] = await Promise.all([
-      getAllProducts(),
-      getAllBoxes(),
-      getAllCarriers()
+      repo.getAllProducts(tenantId),
+      repo.getAllBoxes(tenantId),
+      repo.getAllCarriers(tenantId)
     ]);
 
     if (!carriers.some(carrier => carrier.id === validated.carrierId)) {

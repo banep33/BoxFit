@@ -1,44 +1,12 @@
-import { timingSafeEqual } from 'crypto';
 import cors from 'cors';
 import { NextFunction, Request, RequestHandler, Response } from 'express';
 import rateLimit from 'express-rate-limit';
 import { HttpError } from './errors.js';
 
-const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
-// Read-only computations that use POST only because they carry a body.
-const KEYLESS_POST_PATHS = new Set(['/api/pack', '/api/audit/batch']);
 const IDEMPOTENCY_TTL_MS = 10 * 60 * 1000;
 const IDEMPOTENCY_KEY_MAX_LENGTH = 128;
 
 export const isProduction = (): boolean => process.env.NODE_ENV === 'production';
-
-function keysMatch(provided: string | undefined, expected: string): boolean {
-  if (!provided) return false;
-  const a = Buffer.from(provided);
-  const b = Buffer.from(expected);
-  return a.length === b.length && timingSafeEqual(a, b);
-}
-
-/**
- * Shared-secret gate for every state-changing request. It protects internal deployments;
- * it is not per-user authentication. Without a configured key the API stays open in
- * development and fails closed in production.
- */
-export const apiKeyGuard: RequestHandler = (req: Request, _res: Response, next: NextFunction) => {
-  if (SAFE_METHODS.has(req.method) || KEYLESS_POST_PATHS.has(req.path)) return next();
-
-  const expected = process.env.BOXFIT_API_KEY;
-  if (!expected) {
-    if (isProduction()) {
-      return next(new HttpError(403, 'Mutations are disabled until BOXFIT_API_KEY is configured'));
-    }
-    return next();
-  }
-  if (!keysMatch(req.header('x-api-key'), expected)) {
-    return next(new HttpError(401, 'Missing or invalid API key'));
-  }
-  next();
-};
 
 export function createCors(): RequestHandler {
   const allowed = (process.env.BOXFIT_CORS_ORIGINS ?? '')

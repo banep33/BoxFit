@@ -26,6 +26,7 @@ import {
 import {
   TrendingDown,
   ShieldCheck,
+  FileText,
   ShieldAlert,
   Package,
   Sparkles,
@@ -174,9 +175,9 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
     }
   };
 
-  const handleAddRecommendedBox = async () => {
-    if (!auditData || auditData.fleetOptimization.recommendations.length === 0) return;
-    const rec = auditData.fleetOptimization.recommendations[0];
+  const handleAddRecommendedBox = async (index = 0) => {
+    const rec = auditData?.fleetOptimization.recommendations[index];
+    if (!rec) return;
     try {
       setIsAddingBox(true);
       await createBox({
@@ -318,6 +319,18 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
             <ShieldCheck className="w-4 h-4 text-ok-600" />
             PPWR Report CSV
           </a>
+
+          <a
+            href="/api/audit/compliance-report"
+            target="_blank"
+            rel="noreferrer"
+            data-testid="ppwr-dossier"
+            className="btn btn-secondary"
+            title="Open the print-ready EU PPWR compliance dossier (save as PDF from the print dialog)"
+          >
+            <FileText className="w-4 h-4 text-cobalt-600" />
+            PPWR Dossier (PDF/Print)
+          </a>
         </div>
       </header>
 
@@ -447,6 +460,51 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
             </div>
           )}
 
+          {auditData.fleetOptimization.swapSuggestion && (
+            <div className="panel px-4 py-3 text-caption text-ink-2 space-y-1" data-testid="swap-suggestion">
+              <div>
+                <strong className="text-ink">Fleet rationalisation:</strong> add{' '}
+                <span className="box-tag">{auditData.fleetOptimization.swapSuggestion.addBoxCode}</span>
+                {auditData.fleetOptimization.swapSuggestion.removeBoxCodes.length > 0 && (
+                  <>
+                    {' '}and retire{' '}
+                    {auditData.fleetOptimization.swapSuggestion.removeBoxCodes.map(code => (
+                      <span key={code} className="box-tag mr-1">{code}</span>
+                    ))}
+                  </>
+                )}
+              </div>
+              <div className="text-ink-3">
+                Shelf positions {auditData.fleetOptimization.swapSuggestion.shelfSlotsDelta > 0 ? '+' : ''}
+                {auditData.fleetOptimization.swapSuggestion.shelfSlotsDelta}, about €
+                {auditData.fleetOptimization.swapSuggestion.monthlySavingsEur.toFixed(2)} additional savings per month.
+              </div>
+            </div>
+          )}
+
+          {auditData.fleetOptimization.recommendations.length > 1 && (
+            <div className="panel px-4 py-3 space-y-2" data-testid="secondary-recommendation">
+              <div className="text-caption font-semibold text-ink">Complementary carton</div>
+              {auditData.fleetOptimization.recommendations.slice(1).map((extra, offset) => (
+                <div key={extra.suggestedBox.code} className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-caption text-ink-2 flex-1 min-w-[16rem]">
+                    <span className="box-tag mr-1.5">{extra.suggestedBox.code}</span>
+                    {extra.rationale}
+                  </p>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    disabled={isAddingBox}
+                    onClick={() => void handleAddRecommendedBox(offset + 1)}
+                  >
+                    <PlusCircle className="w-4 h-4" />
+                    Add to catalog
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
           {/* Recommendation hero */}
           {rec && (
             <section className="relative overflow-hidden rounded-panel bg-inverse text-white shadow-lift animate-rise-in">
@@ -493,7 +551,7 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
                   </dl>
 
                   <button
-                    onClick={handleAddRecommendedBox}
+                    onClick={() => void handleAddRecommendedBox(0)}
                     data-testid="add-recommended-box"
                     disabled={isAddingBox}
                     className="btn btn-lg bg-white text-slate-900 hover:bg-white/90 font-bold"
@@ -574,7 +632,7 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
               </div>
               <div className="flex items-center gap-2">
                 <span className="chip chip-warn">
-                  {procurementLogs.length} {procurementLogs.length === 1 ? 'dimenzija' : 'dimenzije'} ({procurementLogs.reduce((acc, l) => acc + (l.requestCount || 1), 0)} incidenata)
+                  {procurementLogs.length} {procurementLogs.length === 1 ? 'dimension' : 'dimensions'} ({procurementLogs.reduce((acc, l) => acc + (l.requestCount || 1), 0)} requests)
                 </span>
                 <button
                   onClick={loadProcurementLogs}
@@ -625,7 +683,7 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
                         </td>
                         <td>
                           <span className="chip chip-warn font-mono">
-                            {log.requestCount || 1}× {(log.requestCount || 1) === 1 ? 'zahtev' : 'zahteva'}
+                            {log.requestCount || 1}× {(log.requestCount || 1) === 1 ? 'request' : 'requests'}
                           </span>
                         </td>
                         <td className="text-right">
@@ -633,7 +691,7 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
                             onClick={() => handleAddProcurementBox(log)}
                             disabled={isAddingBox}
                             className="btn btn-sm btn-primary"
-                            title="Uvrsti ovu dimenziju u aktivni magacinski katalog"
+                            title="Add this size to the active warehouse catalog"
                           >
                             <PlusCircle className="w-3.5 h-3.5" />
                             Add to Fleet

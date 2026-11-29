@@ -56,15 +56,18 @@ npm run build
 
 | Variable | Where | Purpose |
 |---|---|---|
-| `BOXFIT_API_KEY` | server | Shared secret required in the `X-API-Key` header for every state-changing request (not `/api/pack` or `/api/audit/batch`). Unset in development leaves the API open, unset with `NODE_ENV=production` rejects all changes with 403. |
-| `VITE_API_KEY` | client build | The same key, sent by the web client. It is part of the bundle, so it is a deterrent for internal deployments and not user authentication. |
+| `DATABASE_URL` | server | PostgreSQL connection string. When unset, an embedded PostgreSQL (PGlite) stores data under `BOXFIT_DATA_DIR/pgdata`, so no database install is needed in development. The schema is `server/src/storage/schema.postgres.sql` and is applied on start. `BOXFIT_PG_MEMORY=1` keeps the embedded database in RAM, `BOXFIT_PG_SSL=1` enables TLS for a hosted server. |
+| `BOXFIT_AUTH_SECRET` | server | HMAC secret for session tokens. Required when `NODE_ENV=production`. |
+| `BOXFIT_AUTH_MODE` | server | `optional` (development default) lets anonymous requests act as the default admin; `required` always demands a login. Production is always `required`. |
+| `BOXFIT_ADMIN_EMAIL`, `BOXFIT_ADMIN_PASSWORD` | server | Creates a first admin account on start. Outside production three demo accounts (`admin@`, `manager@`, `packer@boxfit.local`, password `boxfit-demo` or `BOXFIT_DEMO_PASSWORD`) are seeded. |
+| `BOXFIT_API_KEY` | server | Optional legacy shared key (`X-API-Key`) that acts as an admin of the default tenant. Per-tenant integration keys are created by admins through `POST /api/api-keys`. |
 | `BOXFIT_CORS_ORIGINS` | server | Comma separated allowlist. Empty means same origin only (the Vite proxy or a reverse proxy). |
 | `BOXFIT_ALLOW_DEMO_RESET` | server | Set to `1` to allow `POST /api/demo/reset` in production (disabled by default). |
 | `BOXFIT_RATE_PACK`, `BOXFIT_RATE_AUDIT` | server | Requests per minute per client for `/api/pack` (600) and `/api/audit` (20). |
-| `BOXFIT_DATA_DIR`, `PORT` | server | SQLite location and listen port. |
+| `BOXFIT_DATA_DIR`, `PORT` | server | Data directory (embedded database, sample CSV) and listen port. |
 | `VITE_PORT`, `API_PORT` | client dev | Dev server port and the API port its proxy targets. |
 
-The app sets no cookies, loads its font and QR library from its own origin and runs no analytics (see `client/public/privacy.html`). Theme and the Article 24 exception log are stored in `localStorage`. `Ctrl+K` opens the command menu, `Alt+1/2/3` switches pages.
+The app sets one HttpOnly session cookie after sign-in and no tracking cookies, loads its font and QR library from its own origin and runs no analytics (see `client/public/privacy.html`). Theme and the Article 24 exception log are stored in `localStorage`. `Ctrl+K` opens the command menu, `Alt+1/2/3` switches pages.
 
 ---
 
@@ -82,10 +85,11 @@ boxfit-3d/
 │   │   └── fleetOptimizer.ts  # Batch simulation, void distribution & optimal box generation
 │   └── tests/
 │       └── engine.test.ts     # Vitest verification suite (120 orders stress test)
-├── server/         # Express REST API with sql.js WASM SQLite persistence
-│   ├── data/                  # SQLite database (boxfit.sqlite) & sampleOrders.csv
+├── server/         # Express REST API on PostgreSQL (PGlite embedded or DATABASE_URL)
+│   ├── data/                  # Embedded database (pgdata) & sampleOrders.csv
 │   └── src/
-│       ├── db.ts              # sql.js schema, repositories & persistence
+│       ├── storage/           # Repository interface, PostgreSQL implementation, schema.postgres.sql
+│       ├── auth.ts            # scrypt passwords, HS256 session tokens, RBAC (packer/manager/admin)
 │       ├── seedData.ts        # 18 SKUs, 6 boxes, 2 carriers, 4 presets, 120 CSV generator
 │       └── routes/            # /catalog, /pack, /audit, /demo
 └── client/         # React 18 + Vite + Tailwind CSS + Three.js / R3F + Recharts
@@ -118,7 +122,7 @@ boxfit-3d/
 ### 2. Batch Fleet Audit (Fleet Gap Optimizer)
 - Simulates historical warehouse orders (built-in 120 realistic sample orders or user-uploaded CSV).
 - **Discovers Catalog Dimension Gaps:** Detects problematic void clusters (e.g. gap between Box M and Box L) and algorithms suggest 1-2 new standard dimensions.
-- **One-Click Box Adoption:** Click *"Add This Box to Active Catalog"* to instantly insert the recommended box into SQLite and re-audit the fleet.
+- **One-Click Box Adoption:** Click *"Add This Box to Active Catalog"* to instantly insert the recommended box into the catalog database and re-audit the fleet.
 - **Executive KPIs:**
   - Projected Monthly Savings (scaled to 3,000 orders/mo).
   - EU PPWR violation reduction (e.g., 42% down to 6%).

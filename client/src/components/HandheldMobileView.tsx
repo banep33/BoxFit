@@ -1,7 +1,8 @@
+import { DEMO_SCENARIOS, scenarioById, scenarioFromText } from '../utils/demoScenarios.js';
 import React, { useState, useEffect, useRef } from 'react';
 import { BoxViewer3D } from './LazyBoxViewer3D.js';
 import { BoxType, CarrierTariff, DemoPreset, OrderItemInput, PackResponse, PlacedItem, Product } from '@boxfit/shared';
-import { fetchCatalog, fetchPresets, packOrderApi, logIdealBox } from '../api/client.js';
+import { fetchCatalog, fetchPresets, packOrderApi, logIdealBox, logPpwrException, logShipment } from '../api/client.js';
 import { playScannerBeep } from '../utils/beep.js';
 import { Html5Qrcode } from 'html5-qrcode';
 import { BrandMark, Dim, PpwrBadge, Swatch } from './ui.js';
@@ -122,6 +123,15 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
         const params = new URLSearchParams(window.location.search);
         const presetParam = params.get('preset');
         const orderParam = params.get('orderId');
+        const scenario = scenarioById(params.get('scenario'));
+
+        if (scenario) {
+          setCurrentOrderId(scenario.orderId);
+          setScannedItems(scenario.items);
+          setStage('manifest');
+          playScannerBeep();
+          return;
+        }
 
         if (orderParam || presetParam) {
           const matched = pres.find(p => p.id === presetParam);
@@ -281,6 +291,14 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
       } catch (e) {}
     }
 
+    const scenario = scenarioFromText(codeText);
+    if (scenario) {
+      setCurrentOrderId(scenario.orderId);
+      setScannedItems(scenario.items);
+      setStage('manifest');
+      return;
+    }
+
     let detectedOrderId = `ORD-2026-${Math.floor(1000 + Math.random() * 9000)}`;
     let matchedPreset: DemoPreset | undefined;
 
@@ -359,6 +377,47 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
   };
 
   const currentBox = packResult?.optimized.boxes[0];
+
+  /** Seals the order and writes the PPWR trail: shipment register entry, plus an Article 24 exception when void > 50%. */
+  const confirmPacked = async () => {
+    playScannerBeep();
+    setIsOrderSealed(true);
+    if (!packResult || !currentBox) return;
+
+    const isException = currentBox.emptySpacePct > 50;
+    const exceptionId = isException ? `PPWR-EXC-${new Date().getFullYear()}-${crypto.randomUUID().slice(0, 8).toUpperCase()}` : undefined;
+    const reason = isException
+      ? 'Article 24: no standard carton in the catalog meets the 50% empty-space limit. A request for a tailored carton was logged.'
+      : undefined;
+
+    if (isException && exceptionId) {
+      try {
+        await logPpwrException({
+          id: exceptionId,
+          orderId: currentOrderId,
+          boxCode: currentBox.box.code,
+          voidSpacePct: currentBox.emptySpacePct,
+          reason,
+          carrierId: selectedCarrierId
+        });
+      } catch (err) {
+        console.warn('PPWR exception log error:', err);
+      }
+    }
+    await logShipment({
+      orderId: currentOrderId,
+      boxCodes: packResult.optimized.boxes.map(b => b.box.code),
+      totalCostEur: packResult.optimized.totalCostEur,
+      voidSpacePct: currentBox.emptySpacePct,
+      ppwrStatus: isException ? 'EXEMPT_ART24' : packResult.optimized.ppwrCompliant ? 'PASS' : 'VIOLATION',
+      exceptionId,
+      reason,
+      carrierId: selectedCarrierId,
+      source: 'mobile',
+      cardboardSavedKg: packResult.savings.cardboardSavedKg
+    });
+  };
+
   const totalSteps = currentBox?.items.length || 1;
   const currentItem = currentBox?.items.find(it => it.stepOrder === visibleStep);
 
@@ -545,11 +604,7 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
               <button
                 type="button"
                 onClick={() =>
-                  handleSimulatedScan('ORD-2026-7510', [
-                    { productId: 'prod-yoga-kit', quantity: 2 },
-                    { productId: 'prod-usbc-hub', quantity: 2 },
-                    { productId: 'prod-face-cleanser', quantity: 1 }
-                  ])
+                  handleSimulatedScan(DEMO_SCENARIOS[0].orderId, DEMO_SCENARIOS[0].items)
                 }
                 data-testid="handheld-scenario-7510"
                 className="p-2.5 rounded-ctl bg-bay-3 border border-bay-line hover:border-[#34456A] active:scale-[0.98] text-left transition-all cursor-pointer flex items-center justify-between gap-2"
@@ -557,41 +612,41 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <span className="font-mono text-caption font-semibold text-cobalt-300">#ORD-7510</span>
-                    <span className="text-micro font-semibold text-cobalt-200">≥75% puno · 3D Koraci</span>
+                    <span className="text-micro font-semibold text-cobalt-200">≥75% full · 3D steps</span>
                   </div>
-                  <span className="block text-small font-semibold truncate">Tesno slaganje (3D uputstvo)</span>
+                  <span className="block text-small font-semibold truncate">Tight packing (3D guide)</span>
                 </div>
                 <ChevronRight className="w-4 h-4 text-bay-text shrink-0" />
               </button>
 
               <button
                 type="button"
-                onClick={() => handleSimulatedScan('ORD-2026-0042', 'preset-electronics')}
+                onClick={() => handleSimulatedScan(DEMO_SCENARIOS[1].orderId, DEMO_SCENARIOS[1].items)}
                 data-testid="handheld-scenario-0042"
                 className="p-2.5 rounded-ctl bg-bay-3 border border-bay-line hover:border-[#34456A] active:scale-[0.98] text-left transition-all cursor-pointer flex items-center justify-between gap-2"
               >
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <span className="font-mono text-caption font-semibold text-[#6EE7B7]">#ORD-0042</span>
-                    <span className="text-micro font-semibold text-[#6EE7B7]">51–74% puno · Lokacija</span>
+                    <span className="text-micro font-semibold text-[#6EE7B7]">51–74% full · Location</span>
                   </div>
-                  <span className="block text-small font-semibold truncate">Brzo pakovanje (Polica kutije)</span>
+                  <span className="block text-small font-semibold truncate">Fast pick (shelf + 1-tap confirm)</span>
                 </div>
                 <ChevronRight className="w-4 h-4 text-bay-text shrink-0" />
               </button>
 
               <button
                 type="button"
-                onClick={() => handleSimulatedScan('ORD-2026-9041', 'preset-bulky')}
+                onClick={() => handleSimulatedScan(DEMO_SCENARIOS[2].orderId, DEMO_SCENARIOS[2].items)}
                 data-testid="handheld-scenario-9041"
                 className="p-2.5 rounded-ctl bg-bay-3 border border-bay-line hover:border-[#34456A] active:scale-[0.98] text-left transition-all cursor-pointer flex items-center justify-between gap-2"
               >
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <span className="font-mono text-caption font-semibold text-[#FDA4AF]">#ORD-9041</span>
-                    <span className="text-micro font-semibold text-[#FDA4AF]">&gt;50% prazno · Član 24</span>
+                    <span className="text-micro font-semibold text-[#FDA4AF]">&gt;50% empty · Article 24</span>
                   </div>
-                  <span className="block text-small font-semibold truncate">Prekoračenje + Zahtev za kutiju</span>
+                  <span className="block text-small font-semibold truncate">Exception + new box request</span>
                 </div>
                 <ChevronRight className="w-4 h-4 text-bay-text shrink-0" />
               </button>
@@ -938,10 +993,7 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
             ) : (
               <div className="space-y-0.5">
                 <button
-                  onClick={() => {
-                    playScannerBeep();
-                    setIsOrderSealed(true);
-                  }}
+                  onClick={() => void confirmPacked()}
                   data-testid="handheld-confirm-packed"
                   className="btn btn-ok btn-lg w-full h-12"
                 >

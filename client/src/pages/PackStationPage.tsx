@@ -8,7 +8,7 @@ import {
   PlacedItem,
   Product
 } from '@boxfit/shared';
-import { fetchCatalog, fetchPresets, packOrderApi, logIdealBox, logPpwrException } from '../api/client.js';
+import { fetchCatalog, fetchPresets, packOrderApi, logIdealBox, logPpwrException, logShipment } from '../api/client.js';
 import { findLoggedException, logException, orderSignature } from '../utils/ppwrExceptions.js';
 import { PackKpiBar } from '../components/PackKpiBar.js';
 import { ComparisonCard } from '../components/ComparisonCard.js';
@@ -273,6 +273,27 @@ export const PackStationPage: React.FC<PackStationPageProps> = ({
     }
   };
 
+  const [registeredSignature, setRegisteredSignature] = useState<string | null>(null);
+
+  const registerShipment = async (status: 'PASS' | 'EXEMPT_ART24', exceptionId?: string) => {
+    if (!packResponse) return;
+    const signature = orderSignature(orderItems, selectedCarrierId);
+    const worst = Math.max(...packResponse.optimized.boxes.map(b => b.emptySpacePct));
+    setRegisteredSignature(signature);
+    await logShipment({
+      orderId: scannedOrderId || 'ORD-2026-9041',
+      boxCodes: packResponse.optimized.boxes.map(b => b.box.code),
+      totalCostEur: packResponse.optimized.totalCostEur,
+      voidSpacePct: worst,
+      ppwrStatus: status,
+      exceptionId,
+      reason: exceptionId ? 'Article 24.3(b) - Technical impossibility / fragile protection' : undefined,
+      carrierId: selectedCarrierId,
+      source: 'desktop',
+      cardboardSavedKg: packResponse.savings.cardboardSavedKg
+    });
+  };
+
   const handleLogException = async () => {
     const excId = logException(orderSignature(orderItems, selectedCarrierId));
     setPpwrExceptionLogged(excId);
@@ -309,6 +330,7 @@ export const PackStationPage: React.FC<PackStationPageProps> = ({
       } catch (err) {
         console.warn('PPWR exception/procurement logging error:', err);
       }
+      await registerShipment('EXEMPT_ART24', excId);
     }
   };
 
@@ -728,6 +750,26 @@ export const PackStationPage: React.FC<PackStationPageProps> = ({
                 </div>
               )}
             </section>
+          )}
+
+          {packResponse && packResponse.optimized.ppwrCompliant && (
+            <div className="flex items-center justify-between gap-3 rounded-panel border border-line bg-surface px-4 py-3">
+              <p className="text-caption text-ink-2">
+                {registeredSignature === orderSignature(orderItems, selectedCarrierId)
+                  ? 'Shipment registered in the PPWR compliance register.'
+                  : 'Confirm once the parcel is packed to add it to the PPWR compliance register.'}
+              </p>
+              <button
+                type="button"
+                onClick={() => void registerShipment('PASS')}
+                disabled={registeredSignature === orderSignature(orderItems, selectedCarrierId)}
+                data-testid="confirm-packed"
+                className="btn btn-primary btn-sm shrink-0"
+              >
+                <CheckCircle2 className="w-4 h-4" />
+                Confirm packed
+              </button>
+            </div>
           )}
 
           {/* 3D bay with docked transport */}

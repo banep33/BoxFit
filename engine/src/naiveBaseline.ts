@@ -139,7 +139,7 @@ function buildBaselineResult(
   const actualWeightKg = Number((itemsWeightKg + box.cardboardWeightKg * boxCount).toFixed(2));
   const dimWeightKg = Number((dimWeightPerBoxKg * boxCount).toFixed(2));
   const billableWeightKg = Number((billablePerBoxKg * boxCount).toFixed(2));
-  const shippingCostEur = Number((calculateShippingCost(Number(billablePerBoxKg.toFixed(2)), carrier) * boxCount).toFixed(2));
+  const shippingCostEur = Number((calculateShippingCost(Number(billablePerBoxKg.toFixed(2)), carrier, box) * boxCount).toFixed(2));
   const totalCostEur = Number((shippingCostEur + box.boxCostEur * boxCount).toFixed(2));
 
   return {

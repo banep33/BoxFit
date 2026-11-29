@@ -1,28 +1,22 @@
+import { randomUUID } from 'crypto';
+import fs from 'fs';
 import { Router } from 'express';
 import multer from 'multer';
 import { parse } from 'csv-parse/sync';
-import fs from 'fs';
+import { z } from 'zod';
 import { BatchOrderInput } from '@boxfit/shared';
-import { runBatchFleetAudit } from '@boxfit/engine';
+import { tenantOf } from '../auth.js';
 import { HttpError, unprocessable } from '../errors.js';
-import {
-  getAllBoxes,
-  getAllCarriers,
-  getAllProducts,
-  getSampleCsvFilePath,
-  insertProcurementLog,
-  getAllProcurementLogs,
-  resolveProcurementLogsByDimensions,
-  insertPpwrException,
-  getAllPpwrExceptions,
-  ProcurementLog
-} from '../db.js';
+import { buildComplianceCsv, buildComplianceReportHtml } from '../complianceReport.js';
+import { getSampleCsvFilePath } from '../sampleCsv.js';
+import { getRepository, ProcurementLog } from '../storage/repository.js';
+import { runAudit } from '../workers/auditRunner.js';
 
 const router = Router();
 
-const MAX_CSV_BYTES = 5 * 1024 * 1024;
-const MAX_CSV_ROWS = 5000;
-const MAX_ORDERS_PER_AUDIT = 1000;
+const MAX_CSV_BYTES = 10 * 1024 * 1024;
+const MAX_CSV_ROWS = 25_000;
+const MAX_ORDERS_PER_AUDIT = 5_000;
 const MONTHLY_VOLUME_TARGET = 3000;
 
 const upload = multer({
@@ -63,13 +57,71 @@ function parseOrdersCsv(csv: string, skuToProductId: Map<string, string>): Order
   return orders;
 }
 
+// ---------------- validation ----------------
+
+const shortText = (max: number) => z.string().trim().min(1).max(max);
+const dimension = z.number().positive().max(1000);
+const percent = z.number().min(0).max(100);
+const ppwrStatus = z.enum(['PASS', 'EXEMPT_ART24', 'VIOLATION']);
+
+const logIdealBoxSchema = z.object({
+  orderId: shortText(64),
+  usedBoxCode: shortText(40),
+  voidSpacePct: percent,
+  idealLengthCm: dimension,
+  idealWidthCm: dimension,
+  idealHeightCm: dimension,
+  potentialSavingsEur: z.number().min(0).max(100_000)
+});
+
+const resolveSchema = z.object({
+  idealLengthCm: dimension,
+  idealWidthCm: dimension,
+  idealHeightCm: dimension
+});
+
+const exceptionSchema = z.object({
+  id: shortText(64).optional(),
+  orderId: shortText(64),
+  boxCode: shortText(40),
+  voidSpacePct: percent,
+  reason: shortText(500),
+  carrierId: shortText(64)
+});
+
+const shipmentSchema = z.object({
+  id: shortText(64).optional(),
+  orderId: shortText(64),
+  boxCodes: z.array(shortText(40)).min(1).max(50),
+  totalCostEur: z.number().min(0).max(1_000_000),
+  voidSpacePct: percent,
+  ppwrStatus,
+  exceptionId: shortText(64).optional(),
+  reason: z.string().trim().max(500).optional(),
+  carrierId: shortText(64),
+  source: z.enum(['desktop', 'mobile', 'api']),
+  operatorId: shortText(64).optional(),
+  cardboardSavedKg: z.number().min(0).max(100_000).optional()
+});
+
+const isoDate = z.string().refine(value => !Number.isNaN(Date.parse(value)), 'Must be an ISO date');
+const shipmentFilterSchema = z.object({
+  from: isoDate.optional(),
+  to: isoDate.optional(),
+  status: ppwrStatus.optional()
+});
+
+// ---------------- routes ----------------
+
 // POST /api/audit/batch
 router.post('/batch', upload.single('csvFile'), async (req, res, next) => {
   try {
+    const tenantId = tenantOf(req);
+    const repo = await getRepository();
     const [products, boxes, carriers] = await Promise.all([
-      getAllProducts(),
-      getAllBoxes(),
-      getAllCarriers()
+      repo.getAllProducts(tenantId),
+      repo.getAllBoxes(tenantId),
+      repo.getAllCarriers(tenantId)
     ]);
     if (carriers.length === 0) throw new HttpError(409, 'No carriers are configured');
 
@@ -108,8 +160,12 @@ router.post('/batch', upload.single('csvFile'), async (req, res, next) => {
     }
 
     res.json(
-      runBatchFleetAudit(batchOrders, products, boxes, selectedCarrier, {
-        monthlyVolumeTarget: MONTHLY_VOLUME_TARGET
+      await runAudit({
+        orders: batchOrders,
+        products,
+        boxes,
+        carrier: selectedCarrier,
+        options: { monthlyVolumeTarget: MONTHLY_VOLUME_TARGET }
       })
     );
   } catch (err) {
@@ -128,34 +184,24 @@ router.get('/sample-csv', async (_req, res, next) => {
   }
 });
 
-// POST /api/audit/log-ideal-box (Logged from Handheld Terminal when Article 24 / PPWR violation occurs)
+// POST /api/audit/log-ideal-box (Handheld terminal, Article 24 / PPWR violation)
 router.post('/log-ideal-box', async (req, res, next) => {
   try {
-    const {
-      orderId,
-      usedBoxCode,
-      voidSpacePct,
-      idealLengthCm,
-      idealWidthCm,
-      idealHeightCm,
-      potentialSavingsEur
-    } = req.body;
-
+    const body = logIdealBoxSchema.parse(req.body);
     const log: ProcurementLog = {
-      id: `proc-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
-      orderId: orderId || 'ORD-2026-UNKNOWN',
+      id: `proc-${randomUUID()}`,
+      orderId: body.orderId,
       timestamp: new Date().toISOString(),
-      usedBoxCode: usedBoxCode || 'BOX-L',
-      voidSpacePct: Number(voidSpacePct) || 75,
-      idealLengthCm: Number(idealLengthCm) || 38,
-      idealWidthCm: Number(idealWidthCm) || 34,
-      idealHeightCm: Number(idealHeightCm) || 14,
-      potentialSavingsEur: Number(potentialSavingsEur) || 3.8,
+      usedBoxCode: body.usedBoxCode,
+      voidSpacePct: body.voidSpacePct,
+      idealLengthCm: body.idealLengthCm,
+      idealWidthCm: body.idealWidthCm,
+      idealHeightCm: body.idealHeightCm,
+      potentialSavingsEur: body.potentialSavingsEur,
       status: 'pending_procurement',
       requestCount: 1
     };
-
-    const savedLog = await insertProcurementLog(log);
+    const savedLog = await (await getRepository()).insertProcurementLog(tenantOf(req), log);
     res.json({ success: true, log: savedLog });
   } catch (err) {
     next(err);
@@ -165,11 +211,12 @@ router.post('/log-ideal-box', async (req, res, next) => {
 // POST /api/audit/procurement-logs/resolve
 router.post('/procurement-logs/resolve', async (req, res, next) => {
   try {
-    const { idealLengthCm, idealWidthCm, idealHeightCm } = req.body;
-    await resolveProcurementLogsByDimensions(
-      Number(idealLengthCm),
-      Number(idealWidthCm),
-      Number(idealHeightCm)
+    const body = resolveSchema.parse(req.body);
+    await (await getRepository()).resolveProcurementLogsByDimensions(
+      tenantOf(req),
+      body.idealLengthCm,
+      body.idealWidthCm,
+      body.idealHeightCm
     );
     res.json({ success: true });
   } catch (err) {
@@ -180,25 +227,24 @@ router.post('/procurement-logs/resolve', async (req, res, next) => {
 // GET /api/audit/procurement-logs
 router.get('/procurement-logs', async (req, res, next) => {
   try {
-    const logs = await getAllProcurementLogs();
-    res.json(logs);
+    res.json(await (await getRepository()).getAllProcurementLogs(tenantOf(req)));
   } catch (err) {
     next(err);
   }
 });
 
-// POST /api/audit/exceptions (Persist EU PPWR Article 24 exception for market surveillance)
+// POST /api/audit/exceptions (EU PPWR Article 24 exception for market surveillance)
 router.post('/exceptions', async (req, res, next) => {
   try {
-    const { id, orderId, boxCode, voidSpacePct, reason, carrierId } = req.body;
-    const record = await insertPpwrException({
-      id: id || `PPWR-EXC-2026-${Math.floor(1000 + Math.random() * 9000)}`,
-      orderId: String(orderId || 'ORD-2026-UNKNOWN'),
+    const body = exceptionSchema.parse(req.body);
+    const record = await (await getRepository()).insertPpwrException(tenantOf(req), {
+      id: body.id ?? `PPWR-EXC-${new Date().getFullYear()}-${randomUUID().slice(0, 8).toUpperCase()}`,
+      orderId: body.orderId,
       timestamp: new Date().toISOString(),
-      boxCode: String(boxCode || 'BOX-L'),
-      voidSpacePct: Number(voidSpacePct) || 55,
-      reason: String(reason || 'Article 24.3(b) - Technical impossibility / fragile protection'),
-      carrierId: String(carrierId || 'eu-express')
+      boxCode: body.boxCode,
+      voidSpacePct: body.voidSpacePct,
+      reason: body.reason,
+      carrierId: body.carrierId
     });
     res.status(201).json(record);
   } catch (err) {
@@ -209,57 +255,67 @@ router.post('/exceptions', async (req, res, next) => {
 // GET /api/audit/exceptions
 router.get('/exceptions', async (req, res, next) => {
   try {
-    const records = await getAllPpwrExceptions();
-    res.json(records);
+    res.json(await (await getRepository()).getAllPpwrExceptions(tenantOf(req)));
   } catch (err) {
     next(err);
   }
 });
 
-// GET /api/audit/export-compliance-csv (Download official EU PPWR Article 10/24 audit trail CSV)
+// POST /api/audit/shipments (central register of every packed shipment)
+router.post('/shipments', async (req, res, next) => {
+  try {
+    const body = shipmentSchema.parse(req.body);
+    const record = await (await getRepository()).insertShipment(tenantOf(req), {
+      ...body,
+      id: body.id ?? `SHP-${randomUUID()}`,
+      timestamp: new Date().toISOString(),
+      boxCount: body.boxCodes.length
+    });
+    res.status(201).json(record);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /api/audit/shipments?from=&to=&status=
+router.get('/shipments', async (req, res, next) => {
+  try {
+    const filter = shipmentFilterSchema.parse(req.query);
+    res.json(await (await getRepository()).listShipments(tenantOf(req), filter));
+  } catch (err) {
+    next(err);
+  }
+});
+
+async function loadCompliancePack(tenantId: string, query: unknown) {
+  const filter = shipmentFilterSchema.parse(query);
+  const repo = await getRepository();
+  const [shipments, exceptions, logs] = await Promise.all([
+    repo.listShipments(tenantId, filter),
+    repo.getAllPpwrExceptions(tenantId),
+    repo.getAllProcurementLogs(tenantId)
+  ]);
+  return { shipments, exceptions, logs, filter };
+}
+
+// GET /api/audit/export-compliance-csv
 router.get('/export-compliance-csv', async (req, res, next) => {
   try {
-    const [exceptions, logs] = await Promise.all([
-      getAllPpwrExceptions(),
-      getAllProcurementLogs()
-    ]);
-
-    const csvEscape = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    const rows: string[] = [
-      'record_type,record_id,order_id,timestamp,box_code,void_space_pct,carrier_or_ideal_box,occurrences,legal_basis_or_status'
-    ];
-
-    for (const exc of exceptions) {
-      rows.push([
-        'ARTICLE_24_EXCEPTION',
-        exc.id,
-        exc.orderId,
-        exc.timestamp,
-        exc.boxCode,
-        exc.voidSpacePct,
-        exc.carrierId,
-        1,
-        exc.reason
-      ].map(csvEscape).join(','));
-    }
-
-    for (const log of logs) {
-      rows.push([
-        'PROCUREMENT_GAP',
-        log.id,
-        log.orderId,
-        log.timestamp,
-        log.usedBoxCode,
-        log.voidSpacePct,
-        `${log.idealLengthCm}x${log.idealWidthCm}x${log.idealHeightCm}cm`,
-        log.requestCount || 1,
-        log.status
-      ].map(csvEscape).join(','));
-    }
-
+    const { shipments, exceptions, logs } = await loadCompliancePack(tenantOf(req), req.query);
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', 'attachment; filename="eu-ppwr-2025-40-compliance-audit.csv"');
-    res.send(rows.join('\n'));
+    res.send(buildComplianceCsv(shipments, exceptions, logs));
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /api/audit/compliance-report (print-ready HTML; save as PDF from the browser print dialog)
+router.get('/compliance-report', async (req, res, next) => {
+  try {
+    const { shipments, exceptions, logs, filter } = await loadCompliancePack(tenantOf(req), req.query);
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.send(buildComplianceReportHtml({ shipments, exceptions, logs, from: filter.from, to: filter.to }));
   } catch (err) {
     next(err);
   }

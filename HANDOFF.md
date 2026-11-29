@@ -34,15 +34,16 @@ boxfit-3d/
 ├── engine/                 # Pure TypeScript 3D Cartonization & Math Engine
 │   ├── src/packer3d.ts     # 3D bin packing, stability, rotation, PPWR validation
 │   └── src/index.ts
-├── server/                 # Express REST API + In-Memory SQLite (sql.js)
-│   ├── src/db.ts           # SQLite schema, tables (boxes, products, procurement_logs)
+├── server/                 # Express REST API on PostgreSQL (embedded PGlite or DATABASE_URL)
+│   ├── src/storage/        # Repository interface + PostgreSQL implementation + schema.postgres.sql (tenant-scoped tables)
+│   ├── src/auth.ts         # Users, roles (packer/manager/admin), session tokens, API keys
 │   ├── src/seedData.ts     # Default 6 standard boxes, catalog items, carriers
 │   ├── src/routes/
 │   │   ├── catalog.ts      # GET /api/catalog, box & product CRUD
 │   │   ├── pack.ts         # POST /api/pack (calls engine/packer3d)
 │   │   ├── audit.ts        # POST /api/audit/batch, /api/audit/log-ideal-box, /api/audit/procurement-logs
 │   │   └── demo.ts         # POST /api/demo/reset, GET /api/demo/presets
-│   └── data/               # Persistent SQLite file (boxfit.sqlite)
+│   └── data/               # Embedded PostgreSQL data (pgdata) and sampleOrders.csv
 └── client/                 # React 18 + Vite (HTTPS with basic-ssl) + Tailwind CSS
     ├── src/components/
     │   ├── BoxViewer3D.tsx         # Three.js canvas (@react-three/fiber, @react-three/drei)

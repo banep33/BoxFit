@@ -37,3 +37,6 @@ e2e/artifacts/
 
 # Local project analysis (not for GitHub)
 /project-analysis/
+
+# Embedded PostgreSQL (PGlite) data
+server/data/pgdata/
