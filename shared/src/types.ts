@@ -36,6 +36,21 @@ export interface CarrierTariff {
   dimDivisor: number;    // e.g. 5000 (L*W*H / 5000 = DIM kg)
   tiers: CarrierTier[];  // Sorted ascending by maxBillableKg
   overweightPerKgEur: number; // Fallback rate above max tier
+  fuelSurchargePct?: number; // Optional fuel surcharge % (e.g. 8 for 8%)
+  oversizeLengthCm?: number; // Longest side threshold (e.g. 120 cm or 50 cm)
+  oversizeFeeEur?: number;   // Fee when longest side > oversizeLengthCm
+  maxLengthPlusGirthCm?: number; // Length + 2*(Width + Height) threshold
+  girthFeeEur?: number;          // Fee when L+Girth exceeds threshold
+}
+
+export interface PpwrExceptionRecord {
+  id: string;
+  orderId: string;
+  timestamp: string;
+  boxCode: string;
+  voidSpacePct: number;
+  reason: string;
+  carrierId: string;
 }
 
 export interface OrderItemInput {
@@ -189,6 +204,7 @@ export interface BatchAuditResponse {
     ppwrFailRateAfterRecommendationPct: number;
     avgEmptySpaceAfterRecommendationPct: number;
     totalCardboardSavedKg: number;
+    redundantBoxCodes?: string[];
   };
   voidDistribution: {
     bucket: string; // "0-25%", "25-40%", "40-50%", "50-65%", "65%+"

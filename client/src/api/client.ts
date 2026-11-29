@@ -182,3 +182,17 @@ export async function resolveProcurementLogs(
     console.warn('Procurement log resolve failed:', err);
   }
 }
+
+export async function logPpwrException(payload: {
+  id?: string;
+  orderId: string;
+  boxCode: string;
+  voidSpacePct: number;
+  reason?: string;
+  carrierId: string;
+}): Promise<void> {
+  await request(`${API_BASE}/audit/exceptions`, 'Failed to persist PPWR exception', {
+    method: 'POST',
+    body: payload
+  });
+}

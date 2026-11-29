@@ -64,11 +64,16 @@ const carrierTierSchema = z.object({
 });
 
 const carrierSchema = z.object({
-  id: z.string(),
+  id: z.string().optional(),
   name: z.string().min(1),
   dimDivisor: z.number().positive(),
   overweightPerKgEur: z.number().nonnegative(),
-  tiers: z.array(carrierTierSchema).min(1)
+  tiers: z.array(carrierTierSchema).min(1),
+  fuelSurchargePct: z.number().nonnegative().optional(),
+  oversizeLengthCm: z.number().positive().optional(),
+  oversizeFeeEur: z.number().nonnegative().optional(),
+  maxLengthPlusGirthCm: z.number().positive().optional(),
+  girthFeeEur: z.number().nonnegative().optional()
 });
 
 // GET /api/catalog

@@ -48,6 +48,7 @@ export function runBatchFleetAudit(
   };
 
   let cardboardSavedTotalKg = 0;
+  const usedBoxIds = new Set<string>();
 
   for (const ord of orders) {
     const packRes = packOrder(
@@ -57,6 +58,9 @@ export function runBatchFleetAudit(
       [carrier]
     );
     cardboardSavedTotalKg += packRes.savings.cardboardSavedKg;
+    for (const pb of packRes.optimized.boxes) {
+      usedBoxIds.add(pb.box.id);
+    }
 
     const itemCount = ord.items.reduce((acc, it) => acc + it.quantity, 0);
     const naiveCost = packRes.naiveBaseline.totalCostEur;
@@ -253,6 +257,9 @@ export function runBatchFleetAudit(
     : optimizedAvgEmptySpacePct;
 
   const totalCardboardSavedKg = Number(bestWithCandidateCardboardSavedKg.toFixed(2));
+  const redundantBoxCodes = boxes
+    .filter(b => b.active && !usedBoxIds.has(b.id))
+    .map(b => b.code);
   const computeTimeMs = Number((performance.now() - startTime).toFixed(1));
 
   return {
@@ -277,7 +284,8 @@ export function runBatchFleetAudit(
       projectedMonthlySavingsEur,
       ppwrFailRateAfterRecommendationPct,
       avgEmptySpaceAfterRecommendationPct,
-      totalCardboardSavedKg
+      totalCardboardSavedKg,
+      redundantBoxCodes
     },
     voidDistribution,
     orders: orderSummaries,

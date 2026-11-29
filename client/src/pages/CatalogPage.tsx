@@ -52,6 +52,9 @@ export const CatalogPage: React.FC = () => {
   const [isBoxModalOpen, setIsBoxModalOpen] = useState<boolean>(false);
   const [editingBox, setEditingBox] = useState<BoxType | null>(null);
 
+  const [isCarrierModalOpen, setIsCarrierModalOpen] = useState<boolean>(false);
+  const [editingCarrier, setEditingCarrier] = useState<CarrierTariff | null>(null);
+
   useEffect(() => {
     loadCatalog();
   }, []);
@@ -177,6 +180,39 @@ export const CatalogPage: React.FC = () => {
     } catch (err: unknown) {
       setActive(box.active);
       setError(err instanceof Error ? err.message : 'Failed to toggle box status');
+    }
+  };
+
+  const handleSaveCarrier = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!editingCarrier) return;
+    const formData = new FormData(e.currentTarget);
+    const fuelRaw = String(formData.get('fuelSurchargePct') || '').trim();
+    const oversizeLenRaw = String(formData.get('oversizeLengthCm') || '').trim();
+    const oversizeFeeRaw = String(formData.get('oversizeFeeEur') || '').trim();
+
+    const updatedTiers = editingCarrier.tiers.map((t, idx) => ({
+      maxBillableKg: parseFloat(String(formData.get(`tier_kg_${idx}`) || t.maxBillableKg)),
+      priceEur: parseFloat(String(formData.get(`tier_price_${idx}`) || t.priceEur))
+    }));
+
+    const payload: Partial<CarrierTariff> = {
+      name: String(formData.get('name') || editingCarrier.name),
+      dimDivisor: parseFloat(String(formData.get('dimDivisor') || editingCarrier.dimDivisor)),
+      overweightPerKgEur: parseFloat(String(formData.get('overweightPerKgEur') || editingCarrier.overweightPerKgEur)),
+      tiers: updatedTiers,
+      ...(fuelRaw !== '' ? { fuelSurchargePct: parseFloat(fuelRaw) } : {}),
+      ...(oversizeLenRaw !== '' ? { oversizeLengthCm: parseFloat(oversizeLenRaw) } : {}),
+      ...(oversizeFeeRaw !== '' ? { oversizeFeeEur: parseFloat(oversizeFeeRaw) } : {})
+    };
+
+    try {
+      await updateCarrier(editingCarrier.id, payload);
+      setIsCarrierModalOpen(false);
+      setEditingCarrier(null);
+      loadCatalog();
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to save carrier tariff');
     }
   };
 
@@ -472,9 +508,26 @@ export const CatalogPage: React.FC = () => {
                           <Truck className="w-4 h-4 text-ink-3" />
                           {c.name}
                         </h3>
-                        <p className="panel-meta mt-0.5">DIM divisor {c.dimDivisor}</p>
+                        <p className="panel-meta mt-0.5">
+                          DIM divisor {c.dimDivisor}
+                          {c.fuelSurchargePct ? ` · Fuel +${c.fuelSurchargePct}%` : ''}
+                          {c.oversizeLengthCm && c.oversizeFeeEur ? ` · >${c.oversizeLengthCm}cm +€${c.oversizeFeeEur}` : ''}
+                        </p>
                       </div>
-                      <span className="chip chip-neutral tabular-nums">Overweight €{c.overweightPerKgEur}/kg</span>
+                      <div className="flex items-center gap-2">
+                        <span className="chip chip-neutral tabular-nums">Overweight €{c.overweightPerKgEur}/kg</span>
+                        <button
+                          onClick={() => {
+                            setEditingCarrier(c);
+                            setIsCarrierModalOpen(true);
+                          }}
+                          className="icon-btn"
+                          aria-label={`Edit ${c.name}`}
+                          title="Edit tariff & surcharges"
+                        >
+                          <Edit2 className="w-4 h-4" />
+                        </button>
+                      </div>
                     </div>
                     <div className="p-4">
                       <div className="grid grid-cols-[96px_1fr_64px] gap-x-3 text-micro text-ink-4 pb-1.5">
@@ -642,6 +695,63 @@ export const CatalogPage: React.FC = () => {
             </span>
           </label>
         </form>
+      </Modal>
+
+      {/* Edit Carrier Tariff Modal */}
+      <Modal
+        open={isCarrierModalOpen}
+        onClose={() => setIsCarrierModalOpen(false)}
+        icon={<Truck className="w-4 h-4" />}
+        title={editingCarrier ? `Edit ${editingCarrier.name}` : 'Edit carrier tariff'}
+        subtitle="Configure DIM divisor, fuel surcharge, oversize penalty and weight tiers."
+        footer={
+          <>
+            <button type="button" onClick={() => setIsCarrierModalOpen(false)} className="btn btn-secondary">
+              Cancel
+            </button>
+            <button type="submit" form="carrier-form" className="btn btn-primary">
+              <Check className="w-4 h-4" /> Save tariff
+            </button>
+          </>
+        }
+      >
+        {editingCarrier && (
+          <form id="carrier-form" onSubmit={handleSaveCarrier} className="space-y-4">
+            <Field label="Carrier name">
+              <input name="name" defaultValue={editingCarrier.name} required className="input" />
+            </Field>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="DIM divisor">
+                <input name="dimDivisor" type="number" step="100" min="1000" defaultValue={editingCarrier.dimDivisor} required className="input tabular-nums" />
+              </Field>
+              <Field label="Overweight (€/kg)">
+                <input name="overweightPerKgEur" type="number" step="0.1" min="0" defaultValue={editingCarrier.overweightPerKgEur} required className="input tabular-nums" />
+              </Field>
+            </div>
+            <div className="grid grid-cols-3 gap-3">
+              <Field label="Fuel surcharge (%)">
+                <input name="fuelSurchargePct" type="number" step="0.5" min="0" defaultValue={editingCarrier.fuelSurchargePct ?? 0} className="input tabular-nums" />
+              </Field>
+              <Field label="Oversize side (cm)">
+                <input name="oversizeLengthCm" type="number" step="1" min="10" defaultValue={editingCarrier.oversizeLengthCm ?? 120} className="input tabular-nums" />
+              </Field>
+              <Field label="Oversize fee (€)">
+                <input name="oversizeFeeEur" type="number" step="0.5" min="0" defaultValue={editingCarrier.oversizeFeeEur ?? 0} className="input tabular-nums" />
+              </Field>
+            </div>
+            <fieldset>
+              <legend className="field-label">Weight tiers (kg → €)</legend>
+              <div className="space-y-1.5 max-h-40 overflow-y-auto scroll-thin pr-1">
+                {editingCarrier.tiers.map((t, idx) => (
+                  <div key={idx} className="grid grid-cols-2 gap-2">
+                    <input name={`tier_kg_${idx}`} type="number" step="0.5" min="0.5" defaultValue={t.maxBillableKg} required className="input tabular-nums" />
+                    <input name={`tier_price_${idx}`} type="number" step="0.1" min="0" defaultValue={t.priceEur} required className="input tabular-nums" />
+                  </div>
+                ))}
+              </div>
+            </fieldset>
+          </form>
+        )}
       </Modal>
     </div>
   );

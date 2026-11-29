@@ -5,7 +5,8 @@ import { BoxType, CarrierTariff, PackedBoxResult, PlacedItem } from '@boxfit/sha
  */
 export function calculateShippingCost(
   billableWeightKg: number,
-  carrier: CarrierTariff
+  carrier: CarrierTariff,
+  box?: BoxType
 ): number {
   if (!carrier.tiers || carrier.tiers.length === 0) {
     return 0;
@@ -14,17 +15,43 @@ export function calculateShippingCost(
   // Tariffs are not guaranteed to arrive sorted; pick the lowest tier that fits.
   const tiers = [...carrier.tiers].sort((a, b) => a.maxBillableKg - b.maxBillableKg);
 
+  let baseCost = 0;
+  let matched = false;
   for (const tier of tiers) {
     if (billableWeightKg <= tier.maxBillableKg + 1e-4) {
-      return Number(tier.priceEur.toFixed(2));
+      baseCost = tier.priceEur;
+      matched = true;
+      break;
     }
   }
 
-  // Above highest tier: highest tier price + excess kg * overweight rate
-  const highestTier = tiers[tiers.length - 1];
-  const excessKg = billableWeightKg - highestTier.maxBillableKg;
-  const surcharge = Math.ceil(excessKg) * carrier.overweightPerKgEur;
-  return Number((highestTier.priceEur + surcharge).toFixed(2));
+  if (!matched) {
+    // Above highest tier: highest tier price + excess kg * overweight rate
+    const highestTier = tiers[tiers.length - 1];
+    const excessKg = billableWeightKg - highestTier.maxBillableKg;
+    baseCost = highestTier.priceEur + Math.ceil(excessKg) * carrier.overweightPerKgEur;
+  }
+
+  // Apply optional fuel surcharge
+  if (carrier.fuelSurchargePct && carrier.fuelSurchargePct > 0) {
+    baseCost = baseCost * (1 + carrier.fuelSurchargePct / 100);
+  }
+
+  // Apply optional dimensional surcharges (longest side & length+girth)
+  if (box) {
+    const dims = [box.lengthCm, box.widthCm, box.heightCm].sort((a, b) => b - a);
+    const longestSide = dims[0];
+    const lengthPlusGirth = longestSide + 2 * (dims[1] + dims[2]);
+
+    if (carrier.oversizeLengthCm && carrier.oversizeFeeEur && longestSide > carrier.oversizeLengthCm) {
+      baseCost += carrier.oversizeFeeEur;
+    }
+    if (carrier.maxLengthPlusGirthCm && carrier.girthFeeEur && lengthPlusGirth > carrier.maxLengthPlusGirthCm) {
+      baseCost += carrier.girthFeeEur;
+    }
+  }
+
+  return Number(baseCost.toFixed(2));
 }
 
 /**
@@ -55,7 +82,7 @@ export function calculateBoxMetrics(
 
   const billableWeightKg = Number(Math.max(actualWeightKg, dimWeightKg).toFixed(2));
 
-  const shippingCostEur = calculateShippingCost(billableWeightKg, carrier);
+  const shippingCostEur = calculateShippingCost(billableWeightKg, carrier, box);
   const totalCostEur = Number((shippingCostEur + box.boxCostEur).toFixed(2));
 
   return {

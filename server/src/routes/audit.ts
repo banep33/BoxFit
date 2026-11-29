@@ -13,6 +13,8 @@ import {
   insertProcurementLog,
   getAllProcurementLogs,
   resolveProcurementLogsByDimensions,
+  insertPpwrException,
+  getAllPpwrExceptions,
   ProcurementLog
 } from '../db.js';
 
@@ -180,6 +182,84 @@ router.get('/procurement-logs', async (req, res, next) => {
   try {
     const logs = await getAllProcurementLogs();
     res.json(logs);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/audit/exceptions (Persist EU PPWR Article 24 exception for market surveillance)
+router.post('/exceptions', async (req, res, next) => {
+  try {
+    const { id, orderId, boxCode, voidSpacePct, reason, carrierId } = req.body;
+    const record = await insertPpwrException({
+      id: id || `PPWR-EXC-2026-${Math.floor(1000 + Math.random() * 9000)}`,
+      orderId: String(orderId || 'ORD-2026-UNKNOWN'),
+      timestamp: new Date().toISOString(),
+      boxCode: String(boxCode || 'BOX-L'),
+      voidSpacePct: Number(voidSpacePct) || 55,
+      reason: String(reason || 'Article 24.3(b) - Technical impossibility / fragile protection'),
+      carrierId: String(carrierId || 'eu-express')
+    });
+    res.status(201).json(record);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /api/audit/exceptions
+router.get('/exceptions', async (req, res, next) => {
+  try {
+    const records = await getAllPpwrExceptions();
+    res.json(records);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /api/audit/export-compliance-csv (Download official EU PPWR Article 10/24 audit trail CSV)
+router.get('/export-compliance-csv', async (req, res, next) => {
+  try {
+    const [exceptions, logs] = await Promise.all([
+      getAllPpwrExceptions(),
+      getAllProcurementLogs()
+    ]);
+
+    const csvEscape = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const rows: string[] = [
+      'record_type,record_id,order_id,timestamp,box_code,void_space_pct,carrier_or_ideal_box,occurrences,legal_basis_or_status'
+    ];
+
+    for (const exc of exceptions) {
+      rows.push([
+        'ARTICLE_24_EXCEPTION',
+        exc.id,
+        exc.orderId,
+        exc.timestamp,
+        exc.boxCode,
+        exc.voidSpacePct,
+        exc.carrierId,
+        1,
+        exc.reason
+      ].map(csvEscape).join(','));
+    }
+
+    for (const log of logs) {
+      rows.push([
+        'PROCUREMENT_GAP',
+        log.id,
+        log.orderId,
+        log.timestamp,
+        log.usedBoxCode,
+        log.voidSpacePct,
+        `${log.idealLengthCm}x${log.idealWidthCm}x${log.idealHeightCm}cm`,
+        log.requestCount || 1,
+        log.status
+      ].map(csvEscape).join(','));
+    }
+
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="eu-ppwr-2025-40-compliance-audit.csv"');
+    res.send(rows.join('\n'));
   } catch (err) {
     next(err);
   }

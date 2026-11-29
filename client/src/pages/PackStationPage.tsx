@@ -8,7 +8,7 @@ import {
   PlacedItem,
   Product
 } from '@boxfit/shared';
-import { fetchCatalog, fetchPresets, packOrderApi, logIdealBox } from '../api/client.js';
+import { fetchCatalog, fetchPresets, packOrderApi, logIdealBox, logPpwrException } from '../api/client.js';
 import { findLoggedException, logException, orderSignature } from '../utils/ppwrExceptions.js';
 import { PackKpiBar } from '../components/PackKpiBar.js';
 import { ComparisonCard } from '../components/ComparisonCard.js';
@@ -274,7 +274,8 @@ export const PackStationPage: React.FC<PackStationPageProps> = ({
   };
 
   const handleLogException = async () => {
-    setPpwrExceptionLogged(logException(orderSignature(orderItems, selectedCarrierId)));
+    const excId = logException(orderSignature(orderItems, selectedCarrierId));
+    setPpwrExceptionLogged(excId);
     playScannerBeep();
 
     if (packResponse && packResponse.optimized.boxes[0]) {
@@ -286,17 +287,27 @@ export const PackStationPage: React.FC<PackStationPageProps> = ({
       const savings = rescue?.projectedSavingsEur || 3.5;
 
       try {
-        await logIdealBox({
-          orderId: scannedOrderId || 'ORD-2026-9041',
-          usedBoxCode: box.box.code,
-          voidSpacePct: box.emptySpacePct,
-          idealLengthCm: idealL,
-          idealWidthCm: idealW,
-          idealHeightCm: idealH,
-          potentialSavingsEur: savings
-        });
+        await Promise.all([
+          logPpwrException({
+            id: excId,
+            orderId: scannedOrderId || 'ORD-2026-9041',
+            boxCode: box.box.code,
+            voidSpacePct: box.emptySpacePct,
+            reason: 'Article 24.3(b) - Technical impossibility / fragile protection',
+            carrierId: selectedCarrierId
+          }),
+          logIdealBox({
+            orderId: scannedOrderId || 'ORD-2026-9041',
+            usedBoxCode: box.box.code,
+            voidSpacePct: box.emptySpacePct,
+            idealLengthCm: idealL,
+            idealWidthCm: idealW,
+            idealHeightCm: idealH,
+            potentialSavingsEur: savings
+          })
+        ]);
       } catch (err) {
-        console.warn('Procurement logging error:', err);
+        console.warn('PPWR exception/procurement logging error:', err);
       }
     }
   };

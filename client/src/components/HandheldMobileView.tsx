@@ -239,15 +239,20 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
     }
   };
 
-  const handleSimulatedScan = (orderId: string, presetId: string) => {
+  const handleSimulatedScan = (orderId: string, presetIdOrItems: string | OrderItemInput[]) => {
     playScannerBeep();
     if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
     setScanFlash(true);
     setTimeout(() => setScanFlash(false), 300);
 
-    const availablePresets = presetsRef.current.length > 0 ? presetsRef.current : presets;
-    const matched = availablePresets.find(p => p.id === presetId);
-    const items = matched ? matched.items : (availablePresets[0]?.items || []);
+    let items: OrderItemInput[];
+    if (Array.isArray(presetIdOrItems)) {
+      items = presetIdOrItems;
+    } else {
+      const availablePresets = presetsRef.current.length > 0 ? presetsRef.current : presets;
+      const matched = availablePresets.find(p => p.id === presetIdOrItems);
+      items = matched ? matched.items : (availablePresets[0]?.items || []);
+    }
     setCurrentOrderId(orderId);
     setScannedItems(items);
     setStage('manifest');
@@ -536,30 +541,59 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
               </span>
               <span className="text-micro text-bay-text">1 click</span>
             </div>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  handleSimulatedScan('ORD-2026-7510', [
+                    { productId: 'prod-yoga-kit', quantity: 2 },
+                    { productId: 'prod-usbc-hub', quantity: 2 },
+                    { productId: 'prod-face-cleanser', quantity: 1 }
+                  ])
+                }
+                data-testid="handheld-scenario-7510"
+                className="p-2.5 rounded-ctl bg-bay-3 border border-bay-line hover:border-[#34456A] active:scale-[0.98] text-left transition-all cursor-pointer flex items-center justify-between gap-2"
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-caption font-semibold text-cobalt-300">#ORD-7510</span>
+                    <span className="text-micro font-semibold text-cobalt-200">≥75% puno · 3D Koraci</span>
+                  </div>
+                  <span className="block text-small font-semibold truncate">Tesno slaganje (3D uputstvo)</span>
+                </div>
+                <ChevronRight className="w-4 h-4 text-bay-text shrink-0" />
+              </button>
+
               <button
                 type="button"
                 onClick={() => handleSimulatedScan('ORD-2026-0042', 'preset-electronics')}
                 data-testid="handheld-scenario-0042"
-                className="min-h-[64px] p-3 rounded-ctl bg-bay-3 border border-bay-line hover:border-[#34456A] active:scale-[0.98] text-left transition-all cursor-pointer"
+                className="p-2.5 rounded-ctl bg-bay-3 border border-bay-line hover:border-[#34456A] active:scale-[0.98] text-left transition-all cursor-pointer flex items-center justify-between gap-2"
               >
-                <span className="flex items-center justify-between mb-1">
-                  <span className="font-mono text-caption font-semibold text-[#6EE7B7]">#ORD-0042</span>
-                  <span className="text-micro font-semibold px-1.5 rounded text-[#6EE7B7]">PASS</span>
-                </span>
-                <span className="block text-small font-semibold truncate">Standard parcel</span>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-caption font-semibold text-[#6EE7B7]">#ORD-0042</span>
+                    <span className="text-micro font-semibold text-[#6EE7B7]">51–74% puno · Lokacija</span>
+                  </div>
+                  <span className="block text-small font-semibold truncate">Brzo pakovanje (Polica kutije)</span>
+                </div>
+                <ChevronRight className="w-4 h-4 text-bay-text shrink-0" />
               </button>
+
               <button
                 type="button"
                 onClick={() => handleSimulatedScan('ORD-2026-9041', 'preset-bulky')}
                 data-testid="handheld-scenario-9041"
-                className="min-h-[64px] p-3 rounded-ctl bg-bay-3 border border-bay-line hover:border-[#34456A] active:scale-[0.98] text-left transition-all cursor-pointer"
+                className="p-2.5 rounded-ctl bg-bay-3 border border-bay-line hover:border-[#34456A] active:scale-[0.98] text-left transition-all cursor-pointer flex items-center justify-between gap-2"
               >
-                <span className="flex items-center justify-between mb-1">
-                  <span className="font-mono text-caption font-semibold text-[#FDA4AF]">#ORD-9041</span>
-                  <span className="text-micro font-semibold px-1.5 rounded text-[#FDA4AF]">FAIL</span>
-                </span>
-                <span className="block text-small font-semibold truncate">Bulky goods</span>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-caption font-semibold text-[#FDA4AF]">#ORD-9041</span>
+                    <span className="text-micro font-semibold text-[#FDA4AF]">&gt;50% prazno · Član 24</span>
+                  </div>
+                  <span className="block text-small font-semibold truncate">Prekoračenje + Zahtev za kutiju</span>
+                </div>
+                <ChevronRight className="w-4 h-4 text-bay-text shrink-0" />
               </button>
             </div>
           </div>

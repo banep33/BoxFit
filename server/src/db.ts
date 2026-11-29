@@ -55,7 +55,9 @@ export function saveDb(): void {
   if (!dbInstance) return;
   const data = dbInstance.export();
   const buffer = Buffer.from(data);
-  fs.writeFileSync(DB_FILE, buffer);
+  const tmpFile = `${DB_FILE}.tmp`;
+  fs.writeFileSync(tmpFile, buffer);
+  fs.renameSync(tmpFile, DB_FILE);
 }
 
 function initSchema(db: Database): void {
@@ -117,11 +119,26 @@ function initSchema(db: Database): void {
       status TEXT NOT NULL,
       requestCount INTEGER NOT NULL DEFAULT 1
     );
+
+    CREATE TABLE IF NOT EXISTS ppwr_exceptions (
+      id TEXT PRIMARY KEY,
+      orderId TEXT NOT NULL,
+      timestamp TEXT NOT NULL,
+      boxCode TEXT NOT NULL,
+      voidSpacePct REAL NOT NULL,
+      reason TEXT NOT NULL,
+      carrierId TEXT NOT NULL
+    );
   `);
 
-  // Safe migration for existing databases lacking requestCount column
+  // Safe migrations for existing databases
   try {
     db.run('ALTER TABLE procurement_logs ADD COLUMN requestCount INTEGER NOT NULL DEFAULT 1;');
+  } catch {
+    // Column already exists
+  }
+  try {
+    db.run('ALTER TABLE carriers ADD COLUMN metaJson TEXT;');
   } catch {
     // Column already exists
   }
@@ -403,21 +420,25 @@ export async function deleteBox(id: string): Promise<boolean> {
 
 export async function getAllCarriers(): Promise<CarrierTariff[]> {
   const db = await getDb();
-  const res = db.exec('SELECT * FROM carriers');
+  const res = db.exec('SELECT id, name, dimDivisor, tiersJson, overweightPerKgEur, metaJson FROM carriers');
   if (res.length === 0) return [];
   const rows = res[0].values;
-  return rows.map(r => ({
-    id: String(r[0]),
-    name: String(r[1]),
-    dimDivisor: Number(r[2]),
-    tiers: JSON.parse(String(r[3])),
-    overweightPerKgEur: Number(r[4])
-  }));
+  return rows.map(r => {
+    const meta = r[5] ? JSON.parse(String(r[5])) : {};
+    return {
+      id: String(r[0]),
+      name: String(r[1]),
+      dimDivisor: Number(r[2]),
+      tiers: JSON.parse(String(r[3])),
+      overweightPerKgEur: Number(r[4]),
+      ...meta
+    };
+  });
 }
 
 export async function getCarrierById(id: string): Promise<CarrierTariff | null> {
   const db = await getDb();
-  const stmt = db.prepare('SELECT * FROM carriers WHERE id = ?');
+  const stmt = db.prepare('SELECT id, name, dimDivisor, tiersJson, overweightPerKgEur, metaJson FROM carriers WHERE id = ?');
   stmt.bind([id]);
   if (!stmt.step()) {
     stmt.free();
@@ -425,27 +446,37 @@ export async function getCarrierById(id: string): Promise<CarrierTariff | null> 
   }
   const r = stmt.get();
   stmt.free();
+  const meta = r[5] ? JSON.parse(String(r[5])) : {};
   return {
     id: String(r[0]),
     name: String(r[1]),
     dimDivisor: Number(r[2]),
     tiers: JSON.parse(String(r[3])),
-    overweightPerKgEur: Number(r[4])
+    overweightPerKgEur: Number(r[4]),
+    ...meta
   };
 }
 
 export async function upsertCarrier(c: CarrierTariff): Promise<void> {
   const db = await getDb();
+  const meta = {
+    ...(c.fuelSurchargePct !== undefined ? { fuelSurchargePct: c.fuelSurchargePct } : {}),
+    ...(c.oversizeLengthCm !== undefined ? { oversizeLengthCm: c.oversizeLengthCm } : {}),
+    ...(c.oversizeFeeEur !== undefined ? { oversizeFeeEur: c.oversizeFeeEur } : {}),
+    ...(c.maxLengthPlusGirthCm !== undefined ? { maxLengthPlusGirthCm: c.maxLengthPlusGirthCm } : {}),
+    ...(c.girthFeeEur !== undefined ? { girthFeeEur: c.girthFeeEur } : {})
+  };
   const stmt = db.prepare(`
-    INSERT OR REPLACE INTO carriers (id, name, dimDivisor, tiersJson, overweightPerKgEur)
-    VALUES (?, ?, ?, ?, ?)
+    INSERT OR REPLACE INTO carriers (id, name, dimDivisor, tiersJson, overweightPerKgEur, metaJson)
+    VALUES (?, ?, ?, ?, ?, ?)
   `);
   stmt.run([
     c.id,
     c.name,
     c.dimDivisor,
     JSON.stringify(c.tiers),
-    c.overweightPerKgEur
+    c.overweightPerKgEur,
+    JSON.stringify(meta)
   ]);
   stmt.free();
   saveDb();
@@ -610,6 +641,55 @@ export async function getAllProcurementLogs(): Promise<ProcurementLog[]> {
     potentialSavingsEur: Number(r[8]),
     status: String(r[9]),
     requestCount: Number(r[10]) || 1
+  }));
+}
+
+// ---------------- EU PPWR ARTICLE 24 EXCEPTIONS REPO ----------------
+
+export interface PpwrExceptionRow {
+  id: string;
+  orderId: string;
+  timestamp: string;
+  boxCode: string;
+  voidSpacePct: number;
+  reason: string;
+  carrierId: string;
+}
+
+export async function insertPpwrException(exc: PpwrExceptionRow): Promise<PpwrExceptionRow> {
+  const db = await getDb();
+  const stmt = db.prepare(`
+    INSERT OR REPLACE INTO ppwr_exceptions (id, orderId, timestamp, boxCode, voidSpacePct, reason, carrierId)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+  `);
+  stmt.run([
+    exc.id,
+    exc.orderId,
+    exc.timestamp,
+    exc.boxCode,
+    exc.voidSpacePct,
+    exc.reason,
+    exc.carrierId
+  ]);
+  stmt.free();
+  saveDb();
+  return exc;
+}
+
+export async function getAllPpwrExceptions(): Promise<PpwrExceptionRow[]> {
+  const db = await getDb();
+  const res = db.exec(
+    'SELECT id, orderId, timestamp, boxCode, voidSpacePct, reason, carrierId FROM ppwr_exceptions ORDER BY timestamp DESC'
+  );
+  if (res.length === 0) return [];
+  return res[0].values.map(r => ({
+    id: String(r[0]),
+    orderId: String(r[1]),
+    timestamp: String(r[2]),
+    boxCode: String(r[3]),
+    voidSpacePct: Number(r[4]),
+    reason: String(r[5]),
+    carrierId: String(r[6])
   }));
 }
 

@@ -459,46 +459,45 @@ function createMulberry32(seed: number) {
 }
 
 /**
- * Generates deterministic 120 orders CSV string and data structures.
- * ~35% of orders target the gap between Box M and Box L.
+ * Generates deterministic 120 orders CSV string and data structures modeled on
+ * a realistic omnichannel e-commerce distribution center (~55-65% manual PPWR fail rate,
+ * ~15-20% BoxFit PPWR fail rate on current catalog).
  */
 export function generateSampleOrdersCsv(): { csvContent: string; orders: { orderId: string; items: { productId: string; quantity: number }[] }[] } {
   const prng = createMulberry32(133742);
   const orders: { orderId: string; items: { productId: string; quantity: number }[] }[] = [];
   const lines: string[] = ['order_id,sku,quantity'];
 
-  const prodCount = SEED_PRODUCTS.length;
+  const skuById = new Map(SEED_PRODUCTS.map(p => [p.id, p.sku]));
+
+  const passingArchetypes: { productId: string; quantity: number }[][] = [
+    [{ productId: 'prod-linen-sheets', quantity: 1 }, { productId: 'prod-yoga-kit', quantity: 1 }, { productId: 'prod-usbc-hub', quantity: 2 }],
+    [{ productId: 'prod-glass-serum', quantity: 2 }, { productId: 'prod-face-cleanser', quantity: 2 }, { productId: 'prod-vitamin-jar', quantity: 1 }],
+    [{ productId: 'prod-headphones', quantity: 1 }, { productId: 'prod-yoga-kit', quantity: 1 }, { productId: 'prod-usbc-hub', quantity: 1 }],
+    [{ productId: 'prod-linen-sheets', quantity: 1 }, { productId: 'prod-bt-speaker', quantity: 1 }, { productId: 'prod-usbc-hub', quantity: 2 }],
+    [{ productId: 'prod-yoga-kit', quantity: 1 }, { productId: 'prod-headphones', quantity: 1 }],
+    [{ productId: 'prod-linen-sheets', quantity: 1 }, { productId: 'prod-bt-speaker', quantity: 3 }],
+    [{ productId: 'prod-yoga-kit', quantity: 2 }, { productId: 'prod-usbc-hub', quantity: 2 }, { productId: 'prod-face-cleanser', quantity: 1 }],
+    [{ productId: 'prod-ceramic-mug', quantity: 4 }]
+  ];
+
+  const gapArchetypes: { productId: string; quantity: number }[][] = [
+    [{ productId: 'prod-keyboard-box', quantity: 1 }, { productId: 'prod-smart-scale', quantity: 1 }, { productId: 'prod-ceramic-mug', quantity: 1 }],
+    [{ productId: 'prod-keyboard-box', quantity: 1 }, { productId: 'prod-yoga-kit', quantity: 1 }, { productId: 'prod-scented-candle', quantity: 1 }],
+    [{ productId: 'prod-smart-scale', quantity: 1 }, { productId: 'prod-headphones', quantity: 1 }, { productId: 'prod-ceramic-mug', quantity: 1 }]
+  ];
 
   for (let i = 1; i <= 120; i++) {
     const orderId = `ORD-2026-${String(i).padStart(4, '0')}`;
-    const orderItems: { productId: string; quantity: number }[] = [];
+    const isGap = i % 6 === 0; // ~16.7% realistic catalog-gap / Article 24 orders
+    const template = isGap
+      ? gapArchetypes[Math.floor(prng() * gapArchetypes.length)]
+      : passingArchetypes[Math.floor(prng() * passingArchetypes.length)];
 
-    // Bias ~35% of orders to fit precisely between Box M (10,560 cm3) and Box L (38,896 cm3)
-    const isGapOrder = i % 3 === 0;
-
-    let itemCount = isGapOrder
-      ? 3 + Math.floor(prng() * 3) // 3 to 5 items
-      : 2 + Math.floor(prng() * 4); // 2 to 5 items
-
-    const pickedProductIndices = new Set<number>();
-
-    // For gap orders, include bulkier items like Protein, Bed sheets, Scale
-    if (isGapOrder) {
-      const bulkyIndices = [0, 9, 17, 1]; // Protein, Scale, Linen Sheets, Shampoo
-      const pickBulky = bulkyIndices[Math.floor(prng() * bulkyIndices.length)];
-      pickedProductIndices.add(pickBulky);
-      orderItems.push({ productId: SEED_PRODUCTS[pickBulky].id, quantity: 1 });
-      lines.push(`${orderId},${SEED_PRODUCTS[pickBulky].sku},1`);
-    }
-
-    while (orderItems.length < itemCount) {
-      const idx = Math.floor(prng() * prodCount);
-      if (!pickedProductIndices.has(idx)) {
-        pickedProductIndices.add(idx);
-        const qty = 1 + (prng() < 0.25 ? 1 : 0); // Mostly 1, sometimes 2
-        orderItems.push({ productId: SEED_PRODUCTS[idx].id, quantity: qty });
-        lines.push(`${orderId},${SEED_PRODUCTS[idx].sku},${qty}`);
-      }
+    const orderItems = template.map(it => ({ ...it }));
+    for (const it of orderItems) {
+      const sku = skuById.get(it.productId) || it.productId;
+      lines.push(`${orderId},${sku},${it.quantity}`);
     }
 
     orders.push({ orderId, items: orderItems });

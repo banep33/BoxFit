@@ -402,9 +402,9 @@ export function packOrder(
 
   let ppwrRescueCandidate: PpwrRescueCandidate | undefined = undefined;
 
-  if (!ppwrCompliant && packedBoxes.length > 0) {
+  if (!ppwrCompliant && packedBoxes.length === 1) {
     ppwrRescueCandidate = buildPpwrRescueCandidate(
-      packedBoxes.flatMap(b => b.items),
+      packedBoxes[0].items,
       expandedItems.reduce((acc, it) => acc + it.product.weightKg, 0),
       carrier,
       totalCostEur,

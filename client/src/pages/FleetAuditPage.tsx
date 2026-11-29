@@ -308,6 +308,16 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
             <Download className="w-4 h-4" />
             Sample CSV
           </a>
+
+          <a
+            href="/api/audit/export-compliance-csv"
+            download="eu-ppwr-2025-40-compliance-audit.csv"
+            className="btn btn-secondary"
+            title="Export persisted EU PPWR Article 10 & Article 24 compliance report (CSV)"
+          >
+            <ShieldCheck className="w-4 h-4 text-ok-600" />
+            PPWR Report CSV
+          </a>
         </div>
       </header>
 
@@ -424,6 +434,18 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
               <div className="text-caption text-ink-3 mt-1">Less packaging material in this batch</div>
             </div>
           </section>
+
+          {auditData.fleetOptimization.redundantBoxCodes && auditData.fleetOptimization.redundantBoxCodes.length > 0 && (
+            <div className="panel px-4 py-3 flex flex-wrap items-center justify-between gap-2 bg-warn-50/40 border-warn-200">
+              <div className="text-caption text-ink-2">
+                <strong className="text-ink">Unused cartons in this batch:</strong>{' '}
+                {auditData.fleetOptimization.redundantBoxCodes.map(code => (
+                  <span key={code} className="box-tag mr-1.5">{code}</span>
+                ))}
+                <span className="text-ink-3">0 orders needed these sizes — candidates for removal from warehouse floor.</span>
+              </div>
+            </div>
+          )}
 
           {/* Recommendation hero */}
           {rec && (

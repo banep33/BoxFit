@@ -26,6 +26,25 @@ app.get('/api/health', (req: Request, res: Response) => {
   res.json({ status: 'healthy', timestamp: new Date().toISOString() });
 });
 
+// OpenAPI-style integration documentation endpoint for WMS/ERP & Shopify/WooCommerce webhooks
+app.get('/api/docs', (_req: Request, res: Response) => {
+  res.json({
+    name: 'BoxFit 3D Cartonization & EU PPWR API',
+    version: '1.1.0',
+    regulation: 'Regulation (EU) 2025/40 (PPWR <= 50% void ratio)',
+    authentication: 'Optional X-API-Key header when BOXFIT_API_KEY env var is configured',
+    endpoints: [
+      { method: 'POST', path: '/api/pack', description: 'Deterministic 3D cartonization, DIM pricing, and PPWR check for a single order' },
+      { method: 'POST', path: '/api/audit/batch', description: 'Batch CSV/JSON fleet audit & optimal carton candidate recommendation' },
+      { method: 'GET', path: '/api/audit/exceptions', description: 'Persisted EU PPWR Article 24 exception certificates' },
+      { method: 'POST', path: '/api/audit/exceptions', description: 'Record a persisted EU PPWR Article 24 exception' },
+      { method: 'GET', path: '/api/audit/export-compliance-csv', description: 'Download EU PPWR Article 10/24 compliance audit CSV' },
+      { method: 'GET', path: '/api/catalog', description: 'List products, carton fleet, and carrier DIM/surcharge tariffs' },
+      { method: 'PUT', path: '/api/carriers/:id', description: 'Update carrier DIM divisor, weight tiers, fuel surcharge, and oversize rules' }
+    ]
+  });
+});
+
 // Network info endpoint for Mobile QR code
 app.get('/api/network-info', (req: Request, res: Response) => {
   const interfaces = os.networkInterfaces();
