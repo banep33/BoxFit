@@ -232,6 +232,31 @@ describe('compliance exports', () => {
   });
 });
 
+describe('seeded procurement requests', () => {
+  it('should_give_the_most_recommended_carton_the_most_requests', async () => {
+    const logs = (await api.get('/api/audit/procurement-logs')).body as {
+      idealLengthCm: number; idealWidthCm: number; idealHeightCm: number; requestCount: number;
+    }[];
+    const audit = (await api.post('/api/audit/batch').field('carrierId', 'eu-express')).body;
+    const top = audit.fleetOptimization.recommendations[0].suggestedBox;
+    const match = logs.find(
+      l => l.idealLengthCm === top.lengthCm && l.idealWidthCm === top.widthCm && l.idealHeightCm === top.heightCm
+    );
+    expect(match).toBeDefined();
+    expect(match!.requestCount).toBe(Math.max(...logs.map(l => l.requestCount)));
+    expect(match!.requestCount).toBeGreaterThan(10);
+  });
+
+  it('should_not_recreate_a_request_once_the_carton_was_resolved_into_the_fleet', async () => {
+    const before = (await api.get('/api/audit/procurement-logs')).body[0];
+    await api.post('/api/audit/procurement-logs/resolve').send({
+      idealLengthCm: before.idealLengthCm, idealWidthCm: before.idealWidthCm, idealHeightCm: before.idealHeightCm
+    }).expect(200);
+    const after = (await api.get('/api/audit/procurement-logs')).body;
+    expect(after.some((l: { idealLengthCm: number }) => l.idealLengthCm === before.idealLengthCm && l.idealHeightCm === before.idealHeightCm)).toBe(false);
+  });
+});
+
 describe('carrier updates', () => {
   it('should_preserve_girth_and_oversize_fields_that_the_client_does_not_send', async () => {
     const tiers = [{ maxBillableKg: 5, priceEur: 6 }];

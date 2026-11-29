@@ -20,6 +20,7 @@ import {
   UserRecord
 } from './repository.js';
 import { createSqlClient, Row, SqlClient } from './sqlClient.js';
+import { buildSeedProcurementLogs, SEED_REQUEST_PREFIX } from '../seedRequests.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 // Works from both src/ (tsx) and dist/ (tsc output does not copy .sql files).
@@ -161,6 +162,7 @@ export class PostgresRepository implements Repository {
       const boxes = new Set((await tx.query('SELECT id FROM boxes WHERE tenant_id = $1', [tenantId])).map(r => String(r.id)));
       for (const p of SEED_PRODUCTS) if (!products.has(p.id)) await this.writeProduct(tx, tenantId, p);
       for (const b of SEED_BOXES) if (!boxes.has(b.id)) await this.writeBox(tx, tenantId, b);
+      await this.refreshSeedRequests(tx, tenantId);
     });
   }
 
@@ -204,6 +206,39 @@ export class PostgresRepository implements Repository {
     for (const p of SEED_PRODUCTS) await this.writeProduct(tx, tenantId, p);
     for (const b of SEED_BOXES) await this.writeBox(tx, tenantId, b);
     for (const c of SEED_CARRIERS) await this.writeCarrier(tx, tenantId, c);
+    await this.refreshSeedRequests(tx, tenantId);
+  }
+
+  /**
+   * Keeps the demo procurement requests in step with the sample orders. Only pending seed rows are rebuilt;
+   * dimensions that were already resolved, requested by a worker, or added to the catalog are left alone.
+   */
+  private async refreshSeedRequests(db: SqlClient, tenantId: string): Promise<void> {
+    await db.run(
+      `DELETE FROM procurement_logs WHERE tenant_id = $1 AND id LIKE $2 AND status = 'pending_procurement'`,
+      [tenantId, `${SEED_REQUEST_PREFIX}%`]
+    );
+    for (const log of buildSeedProcurementLogs()) {
+      const taken = await db.query(
+        `SELECT 1 AS found FROM procurement_logs
+           WHERE tenant_id = $1 AND ideal_length_cm = $2 AND ideal_width_cm = $3 AND ideal_height_cm = $4
+         UNION ALL
+         SELECT 1 FROM boxes
+           WHERE tenant_id = $1 AND length_cm = $2 AND width_cm = $3 AND height_cm = $4
+         LIMIT 1`,
+        [tenantId, log.idealLengthCm, log.idealWidthCm, log.idealHeightCm]
+      );
+      if (taken.length > 0) continue;
+      await db.run(
+        `INSERT INTO procurement_logs (tenant_id, id, order_id, timestamp, used_box_code, void_space_pct,
+           ideal_length_cm, ideal_width_cm, ideal_height_cm, potential_savings_eur, status, request_count)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+        [
+          tenantId, log.id, log.orderId, log.timestamp, log.usedBoxCode, log.voidSpacePct, log.idealLengthCm,
+          log.idealWidthCm, log.idealHeightCm, log.potentialSavingsEur, log.status, log.requestCount
+        ]
+      );
+    }
   }
 
   // ---------------- PRODUCTS ----------------
