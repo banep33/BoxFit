@@ -16,6 +16,8 @@ interface BoxViewer3DProps {
   cameraResetKey?: number;
   className?: string;
   fov?: number;
+  /** Values above 1 move the camera closer. */
+  zoom?: number;
 }
 
 // 3D Item Component with smooth placement lerp and highlight
@@ -186,7 +188,8 @@ export const BoxViewer3D: React.FC<BoxViewer3DProps> = ({
   onSelectItem,
   cameraResetKey = 0,
   className,
-  fov = 42
+  fov = 42,
+  zoom = 1
 }) => {
   // Sort items by stepOrder
   const sortedItems = useMemo(() => {
@@ -202,7 +205,7 @@ export const BoxViewer3D: React.FC<BoxViewer3DProps> = ({
 
   const maxDimension = Math.max(box.lengthCm, box.heightCm, box.widthCm);
   const isMobile = fov >= 48;
-  const cameraDistance = maxDimension * (isMobile ? 1.05 : 2.0);
+  const cameraDistance = (maxDimension * (isMobile ? 1.05 : 2.0)) / zoom;
 
   return (
     <div className={`relative w-full h-full bg-bay overflow-hidden select-none ${className || 'min-h-[300px]'}`}>

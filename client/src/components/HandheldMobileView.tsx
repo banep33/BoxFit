@@ -200,6 +200,15 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
     }
   }, [isCameraActive, stage]);
 
+  // Every return to the scan stage (e.g. "Scan next packing slip") restarts the live camera.
+  // If the browser refuses it without a tap, the error state keeps the manual button visible.
+  useEffect(() => {
+    if (stage === 'scan') {
+      setCameraError(null);
+      setIsCameraActive(true);
+    }
+  }, [stage]);
+
   const stopActiveCamera = async () => {
     if (scannerRef.current && scannerRef.current.isScanning) {
       try {
@@ -573,19 +582,24 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
 
                 <button
                   type="button"
+                  onClick={startLiveCamera}
+                  data-testid="handheld-start-live-camera"
+                  className="btn btn-primary btn-lg w-full mt-5 h-12"
+                >
+                  <RefreshCw className="w-5 h-5" />
+                  Start live camera
+                </button>
+                <button
+                  type="button"
                   onClick={() => {
                     setCameraError(null);
                     fileInputRef.current?.click();
                   }}
                   disabled={isScanningPhoto}
-                  className="btn btn-primary btn-lg w-full mt-5 h-12"
+                  className="bay-btn w-full h-11 mt-2"
                 >
-                  <Camera className="w-5 h-5" />
+                  <Camera className="w-4 h-4" />
                   {isScanningPhoto ? 'Scanning photo…' : 'Photograph QR code'}
-                </button>
-                <button type="button" onClick={startLiveCamera} className="bay-btn w-full h-11 mt-2">
-                  <RefreshCw className="w-4 h-4" />
-                  Start live camera
                 </button>
               </div>
             )}
@@ -892,7 +906,7 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
           {!isPpwrViolation && isTightFit && (
             <>
           {/* 3D canvas */}
-          <div className="relative flex-1 min-h-[200px] w-full">
+          <div className="relative flex-1 min-h-[300px] w-full">
             <BoxViewer3D
               box={currentBox.box}
               items={currentBox.items}
@@ -901,8 +915,9 @@ export const HandheldMobileView: React.FC<HandheldMobileViewProps> = ({
               isWireframe={isWireframe}
               hoveredItemId={hoveredItemId}
               onHoverItem={setHoveredItemId}
-              className="w-full h-full min-h-[200px]"
+              className="w-full h-full min-h-[300px]"
               fov={52}
+              zoom={1.3}
             />
             <button
               onClick={() => setIsExploded(prev => !prev)}
