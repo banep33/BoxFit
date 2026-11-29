@@ -45,9 +45,9 @@ describe('undoable delete', () => {
     await nav.open();
     await nav.goToCatalog();
     const catalog = new CatalogPage(driver());
-    await catalog.waitVisible(By.css('tbody tr'));
+    await catalog.waitVisible(By.css('[data-testid="catalog-page"] tbody tr'));
     const before = await catalog.rowCount();
-    await catalog.click(By.css('tbody tr:first-child button[aria-label^="Delete"]'));
+    await catalog.click(By.css('[data-testid="catalog-page"] tbody tr:first-child button[aria-label^="Delete"]'));
     await driver().wait(async () => (await catalog.rowCount()) === before - 1, 5000, 'row should disappear after delete');
 
     await catalog.clickText('button', 'Undo');

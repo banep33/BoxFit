@@ -33,6 +33,12 @@ async function failure(res: Response, fallback: string): Promise<Error> {
   return new Error(await errorMessage(res, fallback));
 }
 
+let dataVersion = 0;
+/** Counts successful writes that change data other pages show; pages kept alive in the background use it to know when to reload. */
+export function getDataVersion(): number {
+  return dataVersion;
+}
+
 async function request<T>(path: string, fallbackError: string, options: RequestOptions = {}): Promise<T> {
   const { method = 'GET', body, signal, idempotent = false } = options;
   const headers: Record<string, string> = {};
@@ -46,6 +52,7 @@ async function request<T>(path: string, fallbackError: string, options: RequestO
     signal
   });
   if (!res.ok) throw await failure(res, fallbackError);
+  if (method !== 'GET' && !path.endsWith('/pack')) dataVersion++;
   return res.json() as Promise<T>;
 }
 

@@ -72,7 +72,8 @@ function computeSeedProcurementLogs(now: number): ProcurementLog[] {
         fits &&
         ((res.optimized.ppwrCompliant && !base.optimized.ppwrCompliant) ||
           (res.optimized.ppwrCompliant === base.optimized.ppwrCompliant &&
-            res.optimized.totalCostEur < base.optimized.totalCostEur - MIN_GAIN_EUR));
+            res.optimized.totalCostEur < base.optimized.totalCostEur - MIN_GAIN_EUR &&
+            res.optimized.avgEmptySpacePct <= base.optimized.avgEmptySpacePct));
       if (!wins) continue;
       addTo(
         groups,

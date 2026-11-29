@@ -362,7 +362,9 @@ function evaluateCandidate(
     const candidateWins =
       (res.optimized.ppwrCompliant && !current.ppwrAfter) ||
       (res.optimized.ppwrCompliant === current.ppwrAfter &&
-        res.optimized.totalCostEur < current.optimizedCostEur - EPSILON);
+        res.optimized.totalCostEur < current.optimizedCostEur - EPSILON &&
+        // Never swap to a carton with more empty space just because it is priced lower.
+        res.optimized.avgEmptySpacePct <= current.optimizedEmptySpacePct + EPSILON);
     if (!candidateWins) return state;
 
     affected++;

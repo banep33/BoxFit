@@ -158,13 +158,17 @@
 
   /* Tables */
   .table {
-    @apply w-full text-left text-small;
+    @apply w-full text-center text-small;
   }
   .table thead th {
-    @apply sticky top-0 z-[1] bg-surface-2 text-caption font-medium text-ink-3 py-2.5 px-3 border-b border-line whitespace-nowrap;
+    @apply sticky top-0 z-[1] bg-surface-2 text-center text-caption font-medium text-ink-3 py-2.5 px-3 border-b border-line whitespace-nowrap;
   }
   .table tbody td {
-    @apply py-2.5 px-3 border-b border-line align-middle;
+    @apply py-2.5 px-3 border-b border-line align-middle text-center;
+  }
+  .table tbody td > .flex,
+  .table tbody td > .inline-flex {
+    @apply justify-center;
   }
   .table tbody tr {
     @apply transition-colors hover:bg-cobalt-50/40;

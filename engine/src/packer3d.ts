@@ -362,6 +362,15 @@ function partitionByCompatibility(items: ExpandedItem[]): ExpandedItem[][] {
   return [rest, food].filter(group => group.length > 0);
 }
 
+/** True when `a` is no bigger, no more expensive to bill and no emptier than `b`, and strictly better in at least one of them. */
+function isPhysicallyBetter(a: PackedBoxResult, b: PackedBoxResult): boolean {
+  const noWorse =
+    a.boxVolumeCm3 <= b.boxVolumeCm3 && a.billableWeightKg <= b.billableWeightKg && a.emptySpacePct <= b.emptySpacePct;
+  const better =
+    a.boxVolumeCm3 < b.boxVolumeCm3 || a.billableWeightKg < b.billableWeightKg || a.emptySpacePct < b.emptySpacePct;
+  return noWorse && better;
+}
+
 /** Single-box attempt across the catalog, then greedy multi-box split, for one compatible set of items. */
 function packPartition(
   items: ExpandedItem[],
@@ -378,6 +387,10 @@ function packPartition(
   }
 
   if (singleBoxCandidates.length > 0) {
+    // A carton that is larger, heavier to bill and emptier than another one that also fits is never a sensible pick,
+    // however cheap its price is (that would be a catalog pricing anomaly), so only physically undominated cartons compete.
+    const undominated = singleBoxCandidates.filter(c => !singleBoxCandidates.some(d => d !== c && isPhysicallyBetter(d, c)));
+    if (undominated.length > 0) singleBoxCandidates.splice(0, singleBoxCandidates.length, ...undominated);
     // Prefer EU PPWR compliant boxes, then lowest total cost (tie-breaker: lower empty space %)
     singleBoxCandidates.sort((a, b) => {
       if (a.ppwrCompliant !== b.ppwrCompliant) return a.ppwrCompliant ? -1 : 1;

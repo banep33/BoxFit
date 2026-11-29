@@ -352,9 +352,7 @@ export const CatalogPage: React.FC = () => {
                         <th>Dimensions (L × W × H)</th>
                         <th className="text-right">Weight</th>
                         <th>Handling</th>
-                        <th className="text-right">
-                          <span className="sr-only">Actions</span>
-                        </th>
+                        <th>Actions</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -443,9 +441,7 @@ export const CatalogPage: React.FC = () => {
                         <th className="text-right">Max weight</th>
                         <th className="text-right">Carton cost</th>
                         <th>In use</th>
-                        <th className="text-right">
-                          <span className="sr-only">Actions</span>
-                        </th>
+                        <th>Actions</th>
                       </tr>
                     </thead>
                     <tbody>

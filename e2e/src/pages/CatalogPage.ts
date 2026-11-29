@@ -24,6 +24,6 @@ export class CatalogPage extends BasePage {
   }
 
   async rowCount(): Promise<number> {
-    return (await this.driver.findElements(By.css('tbody tr'))).length;
+    return (await this.driver.findElements(By.css('[data-testid="catalog-page"] tbody tr'))).length;
   }
 }

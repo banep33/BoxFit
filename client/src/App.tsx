@@ -1,7 +1,7 @@
-import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { FleetAuditPage } from './pages/FleetAuditPage.js';
-import { resetDemoData, packOrderApi, fetchCatalog, fetchPresets } from './api/client.js';
+import { resetDemoData, packOrderApi, fetchCatalog, fetchPresets, getDataVersion } from './api/client.js';
 import { OrderItemInput, PackResponse } from '@boxfit/shared';
 import { Layers, BarChart3, Database, RotateCcw } from 'lucide-react';
 import { BrandMark } from './components/ui.js';
@@ -19,8 +19,10 @@ const PageSkeleton: React.FC = () => (
   </div>
 );
 
-const PackStationPage = lazy(() => import('./pages/PackStationPage.js').then(m => ({ default: m.PackStationPage })));
-const CatalogPage = lazy(() => import('./pages/CatalogPage.js').then(m => ({ default: m.CatalogPage })));
+const loadPackStation = () => import('./pages/PackStationPage.js');
+const loadCatalog = () => import('./pages/CatalogPage.js');
+const PackStationPage = lazy(() => loadPackStation().then(m => ({ default: m.PackStationPage })));
+const CatalogPage = lazy(() => loadCatalog().then(m => ({ default: m.CatalogPage })));
 
 type TabId = 'pack' | 'audit' | 'catalog';
 
@@ -32,9 +34,34 @@ const NAV_TABS: { id: TabId; label: string; short: string; icon: React.ElementTy
 
 export function App() {
   const [activeTab, setActiveTabState] = useState<TabId>('audit');
+  // Audit and catalog stay mounted once opened, so switching back is instant instead of re-fetching and re-auditing.
+  const [openedTabs, setOpenedTabs] = useState<ReadonlySet<TabId>>(() => new Set<TabId>(['audit']));
+  const [reloadKeys, setReloadKeys] = useState<Record<TabId, number>>({ audit: 0, pack: 0, catalog: 0 });
+  const activeTabRef = useRef<TabId>('audit');
+  const versionWhenLeft = useRef<Record<TabId, number>>({ audit: 0, pack: 0, catalog: 0 });
+
+  // Fetch the other tabs' code while the browser is idle so the first switch does not wait on the network.
+  useEffect(() => {
+    const preload = () => {
+      void loadCatalog();
+      void loadPackStation();
+    };
+    const idle = (window as Window & { requestIdleCallback?: (cb: () => void) => number }).requestIdleCallback;
+    if (idle) idle(preload);
+    else setTimeout(preload, 800);
+  }, []);
 
   // Crossfade between tabs with the View Transitions API when the browser and user allow it.
   const setActiveTab = useCallback((tab: TabId) => {
+    const previous = activeTabRef.current;
+    if (tab === previous) return;
+    versionWhenLeft.current[previous] = getDataVersion();
+    activeTabRef.current = tab;
+    // Something changed elsewhere while this tab was in the background: rebuild it so it shows current data.
+    if (tab !== 'pack' && versionWhenLeft.current[tab] !== getDataVersion()) {
+      setReloadKeys(keys => ({ ...keys, [tab]: keys[tab] + 1 }));
+    }
+    setOpenedTabs(opened => (opened.has(tab) ? opened : new Set(opened).add(tab)));
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (supportsViewTransitions && !reduceMotion) {
       (document as Document & { startViewTransition: (update: () => void) => unknown }).startViewTransition(() =>
@@ -257,8 +284,10 @@ export function App() {
 
       {/* Main */}
       <main className="flex-1 max-w-[1440px] w-full mx-auto px-3 sm:px-6 pt-4 sm:pt-5 pb-24 md:pb-8">
-        <div key={activeTab} className={supportsViewTransitions ? undefined : 'animate-fade-in'}>
-          {activeTab === 'audit' && <FleetAuditPage onInspectOrder={handleInspectIn3D} />}
+        <div>
+          <div hidden={activeTab !== 'audit'}>
+            <FleetAuditPage key={reloadKeys.audit} onInspectOrder={handleInspectIn3D} />
+          </div>
           <Suspense fallback={<PageSkeleton />}>
             {activeTab === 'pack' && (
               <PackStationPage
@@ -273,7 +302,11 @@ export function App() {
                 onBackToAudit={() => setActiveTab('audit')}
               />
             )}
-            {activeTab === 'catalog' && <CatalogPage />}
+            {openedTabs.has('catalog') && (
+              <div hidden={activeTab !== 'catalog'} data-testid="catalog-page">
+                <CatalogPage key={reloadKeys.catalog} />
+              </div>
+            )}
           </Suspense>
         </div>
       </main>

@@ -449,29 +449,6 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
             </div>
           )}
 
-          {auditData.fleetOptimization.recommendations.length > 1 && (
-            <div className="panel px-4 py-3 space-y-2" data-testid="secondary-recommendation">
-              <div className="text-caption font-semibold text-ink">Complementary carton</div>
-              {auditData.fleetOptimization.recommendations.slice(1).map((extra, offset) => (
-                <div key={extra.suggestedBox.code} className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-caption text-ink-2 flex-1 min-w-[16rem]">
-                    <span className="box-tag mr-1.5">{extra.suggestedBox.code}</span>
-                    {extra.rationale}
-                  </p>
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    disabled={isAddingBox}
-                    onClick={() => void handleAddRecommendedBox(offset + 1)}
-                  >
-                    <PlusCircle className="w-4 h-4" />
-                    Add to catalog
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-
           {/* Recommendation hero */}
           {rec && (
             <section className="relative overflow-hidden rounded-panel bg-inverse text-white shadow-lift animate-rise-in">
@@ -741,9 +718,7 @@ export const FleetAuditPage: React.FC<FleetAuditPageProps> = ({ onInspectOrder }
                       <th className="w-[120px]">BoxFit void</th>
                       <th className="text-right">Saved</th>
                       <th>EU PPWR</th>
-                      <th className="text-right">
-                        <span className="sr-only">Action</span>
-                      </th>
+                      <th>Actions</th>
                     </tr>
                   </thead>
                   <tbody>
