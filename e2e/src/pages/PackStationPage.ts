@@ -89,6 +89,11 @@ export class PackStationPage extends BasePage {
 
   async canvasSize(): Promise<{ width: number; height: number }> {
     const el = await this.waitVisible(this.canvas);
+    // react-three-fiber mounts the canvas at 0x0 and sizes it on its first resize callback, so wait for a real size.
+    await this.driver.wait(async () => {
+      const { width, height } = await el.getRect();
+      return width > 0 && height > 0;
+    }, 10000, 'canvas should get a non-zero size');
     const rect = await el.getRect();
     return { width: rect.width, height: rect.height };
   }
