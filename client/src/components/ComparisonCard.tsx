@@ -119,7 +119,7 @@ export const ComparisonCard: React.FC<ComparisonCardProps> = ({
         {/* Tailored / Recommended Box "What-If" Savings Comparison */}
         {rescueCandidate && !optimizedBox.ppwrCompliant && (
           <div className="mt-3 pt-3 border-t border-line/70">
-            <div className="rounded-ctl bg-ok-50/70 border border-ok-200 p-3 space-y-2">
+            <div className="rounded-ctl bg-ok-50/70 border border-ok-100 p-3 space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-caption font-semibold text-ink flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5 text-ok-600 shrink-0" />
@@ -130,7 +130,7 @@ export const ComparisonCard: React.FC<ComparisonCardProps> = ({
                 </span>
               </div>
 
-              <div className="grid grid-cols-3 gap-2 text-center bg-white rounded-ctl p-2 border border-line/80">
+              <div className="grid grid-cols-3 gap-2 text-center bg-surface rounded-ctl p-2 border border-line/80">
                 <div>
                   <div className="text-micro text-ink-3">New price</div>
                   <div className="text-small font-bold tabular-nums text-ink">
@@ -153,7 +153,7 @@ export const ComparisonCard: React.FC<ComparisonCardProps> = ({
 
               <div className="flex items-center justify-between text-micro text-ink-3">
                 <span>
-                  Prazan prostor: <strong className={rescueCandidate.emptySpacePct <= 50 ? 'text-ok-600' : 'text-warn-600'}>{rescueCandidate.emptySpacePct}%</strong>
+                  Empty space: <strong className={rescueCandidate.emptySpacePct <= 50 ? 'text-ok-600' : 'text-warn-600'}>{rescueCandidate.emptySpacePct}%</strong>
                 </span>
                 <span className="font-semibold text-ok-600">
                   {rescueCandidate.emptySpacePct <= 50 ? 'PPWR PASS (≤50%)' : 'Article 24 (lower DIM cost)'}

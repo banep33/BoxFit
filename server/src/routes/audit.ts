@@ -1,3 +1,4 @@
+import { withDemoOrdersFirst } from '../seedData.js';
 import { randomUUID } from 'crypto';
 import fs from 'fs';
 import { Router } from 'express';
@@ -159,15 +160,14 @@ router.post('/batch', upload.single('csvFile'), async (req, res, next) => {
       );
     }
 
-    res.json(
-      await runAudit({
-        orders: batchOrders,
-        products,
-        boxes,
-        carrier: selectedCarrier,
-        options: { monthlyVolumeTarget: MONTHLY_VOLUME_TARGET }
-      })
-    );
+    const audit = await runAudit({
+      orders: batchOrders,
+      products,
+      boxes,
+      carrier: selectedCarrier,
+      options: { monthlyVolumeTarget: MONTHLY_VOLUME_TARGET }
+    });
+    res.json({ ...audit, orders: withDemoOrdersFirst(audit.orders) });
   } catch (err) {
     next(err);
   }

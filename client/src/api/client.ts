@@ -33,6 +33,27 @@ async function failure(res: Response, fallback: string): Promise<Error> {
   return new Error(await errorMessage(res, fallback));
 }
 
+const STARTUP_RETRY_MS = 500;
+const STARTUP_RETRY_LIMIT = 60;
+
+/**
+ * `npm run dev` starts the page and the API together, and the first start also builds the database, so the page can ask
+ * before the API listens. Reads are retried for up to about 30 s instead of showing an empty page that needs a manual reset.
+ */
+async function getWhenServerIsUp(send: () => Promise<Response>, signal?: AbortSignal): Promise<Response> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const res = await send();
+      const proxyDown = res.status === 502 || res.status === 503 || res.status === 504 || (res.status === 500 && attempt < STARTUP_RETRY_LIMIT && (await res.clone().text()).trim() === '');
+      if (!proxyDown || attempt >= STARTUP_RETRY_LIMIT) return res;
+    } catch (err) {
+      if (signal?.aborted || attempt >= STARTUP_RETRY_LIMIT) throw err;
+    }
+    await new Promise(resolve => setTimeout(resolve, STARTUP_RETRY_MS));
+    if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+  }
+}
+
 let dataVersion = 0;
 /** Counts successful writes that change data other pages show; pages kept alive in the background use it to know when to reload. */
 export function getDataVersion(): number {
@@ -45,12 +66,14 @@ async function request<T>(path: string, fallbackError: string, options: RequestO
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (idempotent) headers['Idempotency-Key'] = crypto.randomUUID();
 
-  const res = await fetch(path, {
-    method,
-    headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
-    signal
-  });
+  const send = () =>
+    fetch(path, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal
+    });
+  const res = method === 'GET' ? await getWhenServerIsUp(send, signal) : await send();
   if (!res.ok) throw await failure(res, fallbackError);
   if (method !== 'GET' && !path.endsWith('/pack')) dataVersion++;
   return res.json() as Promise<T>;

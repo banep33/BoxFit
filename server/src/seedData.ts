@@ -485,6 +485,27 @@ export const SEED_PRESETS: DemoPreset[] = [
   }
 ];
 
+/**
+ * The first rows of the order table are what a demo opens with, so a few real orders that show the realistic range are listed
+ * first: one the engine rescues, one where it finds a better carton than the picker but the parcel still fails the 50% void
+ * limit (little can be done for a very small item), another failure it cannot improve, a pass, and so on. Only the display
+ * order changes; the audit itself runs on the dataset order.
+ */
+const DEMO_LEADING_ORDER_IDS = [
+  'OL-BD7F6DF0',
+  'OL-B31EA01E',
+  'OL-17072870',
+  'OL-A006EA86',
+  'OL-0D2F476F',
+  'OL-A7A0C8EB',
+  'OL-ECA3F5E4'
+];
+
+export function withDemoOrdersFirst<T extends { orderId: string }>(orders: T[]): T[] {
+  const leading = DEMO_LEADING_ORDER_IDS.flatMap(id => orders.filter(o => o.orderId === id));
+  return leading.length === 0 ? orders : [...leading, ...orders.filter(o => !DEMO_LEADING_ORDER_IDS.includes(o.orderId))];
+}
+
 /** Number of real orders in the sample audit dataset. */
 export const SAMPLE_ORDER_COUNT = REAL_ORDERS.length;
 
